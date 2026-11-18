@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kwinjira - Publistic Business</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#0a0f24">
+  <meta name="description" content="Injira muri Publistic Business kugurisha no kugura ibicuruzwa byawe.">
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="/js/font-loader.js" defer></script>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/auth.css">
+</head>
+<body>
+
+  <div class="auth-page">
+
+    <!-- Brand column -->
+    <aside class="auth-side">
+      <a href="/" class="auth-brand">
+        <span class="auth-brand-mark"><i data-icon="megaphone"></i></span>
+        <span>Publistic<em> Business</em></span>
+      </a>
+
+      <div>
+        <span class="auth-kicker">AI Commerce for Rwanda</span>
+        <h1>menyekanisha ibicuruzwa byawe ahantu hose.</h1>
+        <p class="lede">
+          Andika igicuruzwa ,AI ibandikire amabwiriza, hanyuma ukore post
+          kuri Facebook, Instagram, TikTok na whatsapp.
+        </p>
+
+        <div class="auth-points">
+          <div class="auth-point">
+            <span class="dot"><i data-icon="check"></i></span>
+            <span>
+              <span class="t block">AI ibandikire amabwiriza</span>
+              <span class="d block">Andika ibisobanuro, AI ikabyandika mu Kinyarwanda, igifaransa cyangwa Icyongereza.</span>
+            </span>
+          </div>
+          <div class="auth-point">
+            <span class="dot"><i data-icon="check"></i></span>
+            <span>
+              <span class="t block">Kohereza mu buryo bwihuse</span>
+              <span class="d block">ohereza ku mbunga, uze kwakira ubutumwa bw'abakiriya.</span>
+            </span>
+          </div>
+          <div class="auth-point">
+            <span class="dot"><i data-icon="check"></i></span>
+            <span>
+              <span class="t block">Amafaranga y'akaruke</span>
+              <span class="d block">Kwishyura ukoresheje Paypack (MTN MoMo cyangwa Airtel Money). Umukiriya aguheshe byihuse.</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-side-foot">
+       ufite Ibibazo? Twandikire ku <a href="mailto:publistic.rw">publistic.rw</a>
+        cyangwa <a href="tel:+250788645131">0788645131</a>.
+      </div>
+    </aside>
+
+    <!-- Form column -->
+    <main class="auth-body">
+      <div class="auth-form-wrap">
+
+        <div class="auth-mobile-brand">
+          <a href="/" class="auth-brand">
+            <span class="auth-brand-mark"><i data-icon="megaphone"></i></span>
+            <span>Publistic<em> Business</em></span>
+          </a>
+        </div>
+
+        <h2>Kwinjira</h2>
+        <p class="sub">Injira muburyo bwo kugaragaza ibicuruzwa byawe n'abakiriya bawe.</p>
+
+        <div id="alertBox" class="auth-alert hidden" role="alert" aria-live="polite"></div>
+
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label for="email">Email cyangwa Telefone</label>
+            <div class="input-wrap">
+              <input type="text" id="email" name="email" autocomplete="username"
+                     placeholder="name@email.com cyangwa 07XXXXXXXX"
+                     aria-describedby="emailMsg">
+            </div>
+            <p class="msg" id="emailMsg"></p>
+          </div>
+
+          <div class="field">
+            <label for="password">Ijambobanga</label>
+            <div class="input-wrap has-toggle">
+              <input type="password" id="password" name="password" autocomplete="current-password"
+                     placeholder="Byibura inyuguti 6" aria-describedby="passwordMsg">
+              <button type="button" id="toggleBtn" class="pw-toggle" aria-label="Erekana ijambobanga">
+                <i data-icon="eye"></i>
+              </button>
+            </div>
+            <p class="msg" id="passwordMsg"></p>
+          </div>
+
+          <div class="form-row">
+            <label class="form-check">
+              <input type="checkbox" id="remember">
+              <span>Nyibuke</span>
+            </label>
+            <a href="/forgot-password" class="auth-link">nibagiwe ijambobanga?</a>
+          </div>
+
+          <button type="submit" id="loginBtn" class="auth-submit">
+            <span id="loginBtnLabel">Kwinjira</span>
+          </button>
+        </form>
+
+        <div class="auth-divider">cyangwa</div>
+
+        <a href="/api/auth/google" class="auth-google">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.55-5.17 3.55-8.87z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.88-3c-1.08.73-2.46 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A11.99 11.99 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.29a7.13 7.13 0 0 1 0-4.58V6.62H1.29a11.99 11.99 0 0 0 0 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.43-3.44C17.95 1.19 15.24 0 12 0 7.29 0 3.18 2.53 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"/></svg>
+          Injira na Google
+        </a>
+
+        <p class="auth-foot">Ntabwo ufite konte? <a href="/register" class="auth-link">Iyandikishe hano</a></p>
+
+        <p class="auth-legal">
+          Byinjirira, wemera <a href="/terms" class="auth-link">amabwiriza</a> n'
+          <a href="/privacy" class="auth-link">ubwoko bw'ibisobanuro</a>.
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/fetch-guard.js"></script>
+<script src="/js/icons.js"></script>
+  <script>
+    (function () {
+      var form = document.getElementById('loginForm');
+      var emailInput = document.getElementById('email');
+      var passwordInput = document.getElementById('password');
+      var toggleBtn = document.getElementById('toggleBtn');
+      var alertBox = document.getElementById('alertBox');
+      var btn = document.getElementById('loginBtn');
+      var btnLabel = document.getElementById('loginBtnLabel');
+
+      var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      var PHONE_RE = /^07\d{8}$/;
+
+      function setFieldError(id, message) {
+        var input = document.getElementById(id);
+        var msg = document.getElementById(id + 'Msg');
+        if (message) {
+          input.setAttribute('aria-invalid', 'true');
+          msg.textContent = message;
+          msg.classList.add('show');
+        } else {
+          input.removeAttribute('aria-invalid');
+          msg.textContent = '';
+          msg.classList.remove('show');
+        }
+      }
+
+      function showAlert(message, type) {
+        var icon = type === 'error' ? 'close' : 'check';
+        alertBox.className = 'auth-alert ' + type;
+        alertBox.innerHTML = '<i data-icon="' + icon + '"></i><span></span>';
+        alertBox.querySelector('span').textContent = message;
+        if (window.IconLoader) window.IconLoader.apply(alertBox);
+      }
+
+      function hideAlert() {
+        alertBox.className = 'auth-alert hidden';
+        alertBox.textContent = '';
+      }
+
+      function setLoading(isLoading, label) {
+        btn.disabled = isLoading;
+        btnLabel.textContent = label;
+        var icon = btn.querySelector('i[data-icon]');
+        if (!icon) {
+          icon = document.createElement('i');
+          btn.insertBefore(document.createTextNode(' '), btnLabel);
+          btn.insertBefore(icon, btnLabel);
+        }
+        icon.setAttribute('data-icon', isLoading ? 'spinner' : 'arrowRight');
+        icon.className = isLoading ? 'spin' : '';
+        if (window.IconLoader) window.IconLoader.apply(btn);
+      }
+
+      emailInput.addEventListener('input', function () {
+        if (this.getAttribute('aria-invalid') === 'true') setFieldError('email', '');
+      });
+      passwordInput.addEventListener('input', function () {
+        if (this.getAttribute('aria-invalid') === 'true') setFieldError('password', '');
+      });
+
+      toggleBtn.addEventListener('click', function () {
+        var showing = passwordInput.type === 'password';
+        passwordInput.type = showing ? 'text' : 'password';
+        toggleBtn.setAttribute('aria-label', showing ? 'Hisha ijambobanga' : 'Erekana ijambobanga');
+        toggleBtn.innerHTML = '<i data-icon="' + (showing ? 'eyeOff' : 'eye') + '"></i>';
+        if (window.IconLoader) window.IconLoader.apply(toggleBtn);
+        passwordInput.focus();
+      });
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        hideAlert();
+
+        var email = emailInput.value.trim();
+        var password = passwordInput.value;
+
+        if (!email) {
+          setFieldError('email', 'Andika email cyangwa telefone yawe.');
+          emailInput.focus();
+          return;
+        }
+        if (!EMAIL_RE.test(email) && !PHONE_RE.test(email)) {
+          setFieldError('email', 'Email igomba kuba n’@ cyangwa telefone igomba gutangira na 07.');
+          emailInput.focus();
+          return;
+        }
+        if (!password) {
+          setFieldError('password', 'Andika ijambobanga ryawe.');
+          passwordInput.focus();
+          return;
+        }
+        if (password.length < 6) {
+          setFieldError('password', 'Ijambobanga rigomba kuba rifite inyuguti 6 cyangwa menshi.');
+          passwordInput.focus();
+          return;
+        }
+
+        setFieldError('email', '');
+        setFieldError('password', '');
+        setLoading(true, 'Kwinjira...');
+
+        fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email: email, password: password })
+        })
+          .then(function (res) {
+            return res.text().then(function (text) {
+              var data = {};
+              try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { error: text || 'Server error' }; }
+              return { ok: res.ok, data: data };
+            });
+          })
+          .then(function (res) {
+            if (!res.ok) throw new Error(res.data.error || 'Ijambobanga ryawe si ryiciro.');
+
+            localStorage.setItem('token', res.data.token);
+            localStorage.setItem('user', JSON.stringify(res.data.user));
+            showAlert(res.data.message || 'Wabashije kwinjira.', 'success');
+            btnLabel.textContent = 'Wabashije kwinjira...';
+
+            var role = res.data.user ? res.data.user.role : '';
+            var target = role === 'ADMIN' ? '/admin' : (role === 'CLIENT' ? '/client' : '/dashboard');
+            setTimeout(function () { window.location.assign(target); }, 900);
+          })
+          .catch(function (error) {
+            showAlert(error.message || 'Seriveri ntibyabaye reachable. Ongera ugerageze.', 'error');
+            setLoading(false, 'Kwinjira');
+            passwordInput.focus();
+          });
+      });
+    })();
+  </script>
+<script src="/js/ai-assistant.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marketplace - Publistic Business</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#0a0f24">
+  <meta name="description" content="Marketplace ya Publistic Business - Sura ibicuruzwa n'abacuruzi b'u Rwanda.">
+  <link rel="stylesheet" href="/css/tailwind.css">
+<script src="/js/fetch-guard.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="/js/font-loader.js" defer></script>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+  <!-- NAVBAR -->
+  <nav class="launch-nav text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16">
+        <a href="/" class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-brand-500/30">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m3 11 18-5v12L3 14v-3z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          </div>
+          <span class="text-xl font-bold">Publistic Business</span>
+        </a>
+        <div class="flex items-center gap-4">
+          <button onclick="toggleUIMode()" type="button" class="mode-toggle" title="Dark / Default mode" aria-label="Dark / Default mode">
+            <svg class="icon-light" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <svg class="icon-dark" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <div id="navLang"></div>
+          <a href="/" class="text-white/80 hover:text-white transition hidden sm:block">Home</a>
+          <a href="/client/hub" class="text-white/80 hover:text-white transition hidden sm:block">Client Hub</a>
+          <!-- Guest nav (shown when not logged in) -->
+          <div id="navGuest" class="flex items-center gap-4">
+            <a href="/login" class="text-white/80 hover:text-white transition hidden sm:block">Login</a>
+            <a href="/register" class="px-4 py-2 bg-white text-brand-700 hover:bg-brand-50 rounded-lg font-semibold transition shadow">Sign Up</a>
+          </div>
+          <!-- Logged-in client nav (hidden by default) -->
+          <div id="navClient" class="hidden items-center gap-3">
+            <!-- Notifications -->
+            <div class="relative" id="notifWrap">
+              <button id="notifBellBtn" onclick="toggleNotificationsPanel(event)" class="relative w-10 h-10 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="Amatangazo" aria-label="Amatangazo" aria-haspopup="true" aria-expanded="false">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.4-1.4A3 3 0 0018 12.8V11a6 6 0 10-12 0v1.8a3 3 0 00-1.6 2.8L3 17h5m7 0a3 3 0 11-6 0m6 0H9"/></svg>
+                <span id="notifBadge" class="hidden absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+              </button>
+
+              <div id="notifPanel" class="hidden absolute right-0 top-full mt-2 w-[360px] max-w-[92vw] bg-white rounded-2xl shadow-2xl z-[60] overflow-hidden border border-slate-200">
+                <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+                  <div class="min-w-0">
+                    <p class="font-extrabold text-slate-900 text-sm">Amatangazo</p>
+                    <p class="text-[11px] text-slate-400" id="notifSummary">Kurura amatangazo...</p>
+                  </div>
+                  <button onclick="markAllNotificationsRead()" class="text-[11px] font-bold text-brand-600 hover:text-brand-800 flex-shrink-0 ml-2">Tangura vyose</button>
+                </div>
+                <div id="notifList" class="max-h-[380px] overflow-y-auto divide-y divide-slate-100">
+                  <p class="text-center text-xs text-slate-400 py-6">Kurura amatangazo...</p>
+                </div>
+                <div class="px-4 py-2.5 border-t border-slate-100 text-center">
+                  <button onclick="toggleAllNotifications()" id="notifFooterBtn" class="text-xs font-bold text-brand-600 hover:text-brand-800">Raba vyose</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="relative">
+              <button onclick="toggleClientMenu()" class="flex items-center gap-2 bg-white/10 hover:bg-white/20 rounded-xl px-3 py-2 transition">
+                <div id="navAvatar" class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center font-bold text-sm">U</div>
+                <span id="navUserName" class="text-white font-semibold text-sm hidden md:block">User</span>
+                <svg class="w-4 h-4 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <div id="clientMenu" class="hidden absolute right-0 top-full mt-2 bg-white rounded-xl shadow-2xl py-2 w-48 z-50">
+                <div class="px-4 py-2 border-b">
+                  <p id="menuName" class="font-bold text-gray-800 text-sm">User</p>
+                  <p id="menuEmail" class="text-xs text-gray-400 truncate">user@email.com</p>
+                </div>
+                <a href="/client" class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                  Marketplace
+                </a>
+                <a href="/client/hub" class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1" stroke-width="2"/><rect x="14" y="3" width="7" height="5" rx="1" stroke-width="2"/><rect x="14" y="12" width="7" height="9" rx="1" stroke-width="2"/><rect x="3" y="16" width="7" height="5" rx="1" stroke-width="2"/></svg>
+                  Client Hub
+                </a>
+                <a href="/client#favorites" class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                  Favorites
+                </a>
+                <a href="/client#orders" class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+                  My Orders
+                </a>
+                <a href="/client#help" class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  Help
+                </a>
+                <hr class="my-1">
+<div id="menuDashboardLink" class="hidden">
+                  <a href="/dashboard" class="flex items-center gap-2 px-4 py-2.5 text-sm text-brand-600 hover:bg-brand-50 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+                    Seller Dashboard
+                  </a>
+                </div>
+                <div id="menuAdminLink" class="hidden">
+                  <a href="/admin" class="flex items-center gap-2 px-4 py-2.5 text-sm text-brand-600 hover:bg-brand-50 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Admin Panel
+                  </a>
+                </div>
+                <button onclick="clientLogout()" class="flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition w-full text-left">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                  Logout
+                </button>
+                <hr class="my-1">
+                <a href="#" onclick="openProfileSettings();return false;" class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                  Settings
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO + SEARCH -->
+  <section class="launch-nav text-white pb-2 pt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center gap-2 text-white/80 text-sm mb-2">
+        <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse inline-block"></span>
+        <span>Connect with merchants across Rwanda</span>
+      </div>
+      <h1 class="text-3xl md:text-4xl font-extrabold mb-3">Isoko / Merchant Marketplace</h1>
+      <p class="text-white/70 mb-6">Shakisha ibicuruzwa, vugana n'abacuruzi, urebe ubwoko bwose &mdash; search products, chat with merchants, and shop nationwide.</p>
+
+      <!-- TABS: Products / Sellers / Help -->
+      <div class="flex gap-3 mb-6 flex-wrap">
+        <button onclick="switchView('products')" id="tab-products" class="px-5 py-2.5 rounded-xl font-bold bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 text-white shadow-lg shadow-brand-500/30 transition">Products</button>
+        <button onclick="switchView('following')" id="tab-following" class="px-5 py-2.5 rounded-xl font-bold bg-white/10 text-white hover:bg-white/20 transition">Following</button>
+        <button onclick="switchView('sellers')" id="tab-sellers" class="px-5 py-2.5 rounded-xl font-bold bg-white/10 text-white hover:bg-white/20 transition">Merchants</button>
+        <button onclick="switchView('favorites')" id="tab-favorites" class="px-5 py-2.5 rounded-xl font-bold bg-white/10 text-white hover:bg-white/20 transition">Favorites</button>
+        <button onclick="switchView('orders')" id="tab-orders" class="px-5 py-2.5 rounded-xl font-bold bg-white/10 text-white hover:bg-white/20 transition">My Orders</button>
+        <button onclick="switchView('people')" id="tab-people" class="px-5 py-2.5 rounded-xl font-bold bg-white/10 text-white hover:bg-white/20 transition">People</button>
+        <button onclick="switchView('help')" id="tab-help" class="px-5 py-2.5 rounded-xl font-bold bg-white/10 text-white hover:bg-white/20 transition">Help</button>
+      </div>
+
+      <!-- Category Filter Buttons -->
+      <div id="categoryButtons" class="mb-4"></div>
+
+      <!-- Search Bar (Products) -->
+      <div id="productsSearch" class="flex flex-col md:flex-row gap-3 pb-8">
+        <div class="relative flex-1">
+          <input id="searchInput" type="text" placeholder="Search products..." class="w-full px-5 py-3 rounded-xl text-gray-900 shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-500/70">
+        </div>
+        <select id="categorySelect" class="px-4 py-3 rounded-xl text-gray-900 shadow-lg focus:outline-none bg-white">
+          <option value="">All Categories</option>
+          <option value="food">Food</option>
+          <option value="fashion">Fashion</option>
+          <option value="electronics">Electronics</option>
+          <option value="beauty">Beauty</option>
+          <option value="agriculture">Agriculture</option>
+          <option value="other">Other</option>
+        </select>
+        <select id="productLocationSelect" class="px-4 py-3 rounded-xl text-gray-900 shadow-lg focus:outline-none bg-white">
+          <option value="">All locations</option>
+          <option value="nearby">Near my location</option>
+        </select>
+        <button onclick="searchProducts()" class="px-6 py-3 bg-white hover:bg-brand-50 text-brand-700 font-bold rounded-xl shadow-lg transition">Search</button>
+      </div>
+
+      <!-- Search Bar (Sellers) -->
+      <div id="sellersSearch" class="flex flex-col md:flex-row gap-3 pb-8 hidden">
+        <div class="relative flex-1">
+          <input id="sellerSearchInput" type="text" placeholder="Search merchants..." class="w-full px-5 py-3 rounded-xl text-gray-900 shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-500/70">
+        </div>
+        <select id="sellerLocationSelect" class="px-4 py-3 rounded-xl text-gray-900 shadow-lg focus:outline-none bg-white">
+          <option value="">All locations</option>
+          <option value="nearby">Near me</option>
+        </select>
+        <select id="sellerRadiusSelect" class="px-4 py-3 rounded-xl text-gray-900 shadow-lg focus:outline-none bg-white">
+          <option value="5">Within 5 km</option>
+          <option value="10">Within 10 km</option>
+          <option value="25" selected>Within 25 km</option>
+          <option value="50">Within 50 km</option>
+          <option value="100">Within 100 km</option>
+        </select>
+        <button onclick="searchSellers()" class="px-6 py-3 bg-white hover:bg-brand-50 text-brand-700 font-bold rounded-xl shadow-lg transition">Search</button>
+      </div>
+
+      <!-- Location tools (Sellers) -->
+      <div id="sellersLocationBar" class="pb-6 hidden">
+        <div class="bg-white/10 backdrop-blur rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-3 text-white">
+          <div class="flex items-center gap-2 flex-1">
+            <span class="w-9 h-9 rounded-xl bg-brand-500/30 flex items-center justify-center flex-shrink-0">
+              <i data-icon="mapPin" class="w-5 h-5 text-brand-100"></i>
+            </span>
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-white" id="locationStatusTitle">Aho uri</p>
+              <p class="text-xs text-white/70" id="locationStatusText">Ntabwo ubikoraho - hitamo "Nkora hano" kugira ngo ubone abacuruzi bagufi.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="useMyLocationBtn" onclick="useMyLocation()" class="px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-sm font-bold rounded-xl shadow-lg transition flex items-center gap-2">
+              <i data-icon="mapPin" class="w-4 h-4"></i> Nkora hano (GPS)
+            </button>
+            <button id="clearLocationBtn" onclick="clearMyLocation()" class="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white text-sm font-bold rounded-xl transition hidden">
+              Jyeho aho nari
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search Bar (Help) -->
+      <div id="helpSearch" class="pb-4 hidden"></div>
+    </div>
+  </section>
+
+  <!-- PRODUCTS VIEW -->
+  <section id="view-products" class="py-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div id="resultInfo" class="text-slate-500 mb-4 text-sm"></div>
+      <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div class="text-center col-span-full py-16 text-slate-400">
+          <p class="text-xl">Loading products...</p>
+        </div>
+      </div>
+      <div id="emptyState" class="hidden text-center py-20 text-slate-400">
+        <div class="text-5xl mb-4 text-slate-300 flex justify-center"><svg class="w-14 h-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
+        <p class="text-xl">No products found. Try a different search.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOLLOWING VIEW -->
+  <section id="view-following" class="py-10 hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Abacuruzi ukurikira</h2>
+          <p class="text-slate-500 text-sm">Ibicuruzwa by'abacuruzi wamurikira. New products from the sellers you follow.</p>
+        </div>
+        <div id="followingInfo" class="text-slate-500 text-sm"></div>
+      </div>
+      <div id="followingGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+      <div id="followingEmpty" class="hidden text-center py-20 text-slate-400">
+        <div class="text-5xl mb-4 text-slate-300 flex justify-center"><i data-icon="users"></i></div>
+        <p class="text-xl">Nta mucuruzi ukurikira.</p>
+        <p class="text-sm mt-2">Kurikira umucuruzi kugira ngo ubone ibicuruzwa bye byo.</p>
+        <button onclick="switchView('sellers')" class="mt-4 px-5 py-2 bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-xl transition">Reba abacuruzi</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SELLERS VIEW -->
+  <section id="view-sellers" class="py-10 hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div id="sellerResultInfo" class="text-slate-500 mb-4 text-sm"></div>
+      <div id="sellersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+      <div id="sellersEmpty" class="hidden text-center py-20 text-slate-400">
+        <div class="text-5xl mb-4 text-slate-300 flex justify-center"><svg class="w-14 h-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <p class="text-xl">No merchants found.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAVORITES VIEW -->
+  <section id="view-favorites" class="py-10 hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div id="favoritesInfo" class="text-slate-500 mb-4 text-sm"></div>
+      <div id="favoritesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+      <div id="favoritesEmpty" class="hidden text-center py-20 text-slate-400">
+        <div class="text-5xl mb-4 text-slate-300 flex justify-center"><i data-icon="heart"></i></div>
+        <p class="text-xl">No favorites yet. Tap the heart on any product to save it here.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MY ORDERS VIEW -->
+  <section id="view-orders" class="py-10 hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div id="ordersInfo" class="text-slate-500 mb-4 text-sm"></div>
+      <div id="ordersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+      <div id="ordersEmpty" class="hidden text-center py-20 text-slate-400">
+        <div class="text-5xl mb-4 text-slate-300 flex justify-center"><i data-icon="box"></i></div>
+        <p class="text-xl">No orders yet. Open a product and tap "Request order".</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PEOPLE / FRIENDS VIEW -->
+  <section id="view-people" class="py-10 hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">People / Abantu</h2>
+          <p class="text-slate-500 text-sm">Shakisha abacuruzi cyangwa abakiriya, ukoze ubuhamya kandi uvugane nabo.</p>
+        </div>
+        <div id="peopleInfo" class="text-slate-500 text-sm"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 mb-5 flex flex-col md:flex-row gap-3">
+        <div class="relative flex-1">
+          <input id="peopleSearchInput" type="text" placeholder="Shakisha izina, boutique, ahantu cyangwa telefone..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/60 text-slate-900">
+        </div>
+        <select id="peopleRoleSelect" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 font-semibold focus:outline-none">
+          <option value="ALL">Bose / All</option>
+          <option value="SELLER">Abacuruzi / Sellers</option>
+          <option value="CLIENT">Abakiriya / Clients</option>
+        </select>
+        <button onclick="searchPeople()" class="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-xl transition">Shakisha</button>
+      </div>
+      <div id="peopleGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <div id="peopleEmpty" class="hidden text-center py-20 text-slate-400">
+        <div class="text-5xl mb-4 text-slate-300 flex justify-center"><svg class="w-14 h-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <p class="text-xl">Nta bantu babonetse. Gerageza ubundi buryo bwo gushakisha.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- HELP VIEW (rendered by JS) -->
+  <section id="view-help" class="py-10 hidden"></section>
+
+  <!-- PRODUCT DETAIL MODAL -->
+  <div id="productModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl my-8 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-slate-100">
+        <h2 class="font-extrabold text-slate-900">Igicuruzwa</h2>
+        <button onclick="closeProductModal()" class="text-slate-400 hover:text-slate-700 text-3xl leading-none">&times;</button>
+      </div>
+      <div id="productModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ORDER MODAL -->
+  <div id="orderModal" class="hidden fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this)closeOrderModal()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg my-8 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-slate-100">
+        <h2 class="font-extrabold text-slate-900">Gura / Saba</h2>
+        <button onclick="closeOrderModal()" class="text-slate-400 hover:text-slate-700 text-3xl leading-none">&times;</button>
+      </div>
+      <div id="orderModalBody"></div>
+    </div>
+  </div>
+
+  <!-- SELLER DETAIL MODAL -->
+  <div id="sellerModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg my-8">
+      <div id="sellerModalBody" class="p-6"></div>
+      <div class="px-6 pb-6">
+        <button onclick="closeSellerModal()" class="w-full py-3 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer mt-10">
+    <div class="footer-grid">
+      <div>
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m3 11 18-5v12L3 14v-3z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          </div>
+          <span class="text-lg font-bold text-white">Publistic Business</span>
+        </div>
+        <p class="text-slate-400 text-sm leading-relaxed" id="footerAbout">Loading...</p>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4 text-sm text-white">Contact</h4>
+        <p class="text-slate-400 text-sm" id="footerAddress">Loading...</p>
+        <p class="text-slate-400 text-sm mt-2" id="footerPhone">Loading...</p>
+        <p class="text-slate-400 text-sm mt-2" id="footerEmail">Loading...</p>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4 text-sm text-white">Links</h4>
+        <div class="space-y-2 text-slate-400 text-sm">
+          <a href="/register" class="block hover:text-white transition">Sign Up</a>
+          <a href="/login" class="block hover:text-white transition">Login</a>
+          <a href="/client/hub" class="block hover:text-white transition">Client Hub</a>
+        </div>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4 text-sm text-white">Follow Us</h4>
+        <div class="flex gap-3" id="footerSocial"></div>
+      </div>
+    </div>
+    <div class="footer-bottom text-slate-400" id="footerCopyright">&copy; 2026 Publistic Business. All rights reserved.</div>
+  </footer>
+
+  <!-- LIVE CHAT WIDGET -->
+  <div class="chat-widget">
+    <div id="chatWindow" class="chat-window hidden">
+      <div class="chat-header">
+        <div>
+          <p class="font-bold text-white">Live Chat</p>
+          <p class="text-xs text-white/70" id="chatSellerLabel">Chat with merchants</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="chatGlobalBtn" onclick="openGlobalChat()" title="Ikiganiro rusange"
+            class="text-[11px] font-bold bg-brand-500/30 text-brand-100 hover:bg-brand-500/40 px-2 py-1 rounded-full"
+            style="border:1px solid rgba(129,140,248,0.4)">
+            Group
+          </button>
+          <button onclick="toggleChat()" class="text-white/70 hover:text-white text-xl">&times;</button>
+        </div>
+      </div>
+      <div id="chatPref" class="chat-pref" style="display:none"></div>
+      <div id="chatMessages" class="chat-messages">
+        <p class="text-center text-xs text-gray-400 py-4">Start a conversation</p>
+      </div>
+      <div class="chat-input-area">
+        <input id="chatInput" type="text" placeholder="Type a message...">
+        <button onclick="pickChatFile()" class="chat-tool-btn" title="Ohereza ifoto cyangwa video">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M4 20h16M6 8a2 2 0 100-4 2 2 0 000 4z"/></svg>
+        </button>
+        <button onclick="toggleChatRecording()" class="chat-tool-btn" title="Koherereza ijwi">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-14 0m7 7v4m0-4a4 4 0 004-4m1-2a1 1 0 11-2 0m-3 0v3"/></svg>
+        </button>
+        <button onclick="sendChat()" class="chat-send-btn">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+        </button>
+      </div>
+      <input id="chatFile" type="file" accept="image/*,video/*,audio/*,application/pdf,.pdf" style="display:none">
+    </div>
+    <button onclick="toggleChat()" class="chat-toggle">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+    </button>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[300] space-y-2"></div>
+
+  <!-- PROFILE SETTINGS MODAL -->
+  <div id="profileModal" onclick="if(event.target===this)closeProfileSettings()"
+    style="display:none;position:fixed;inset:0;z-index:400;background:rgba(2,6,23,0.6);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6" style="max-height:92vh;overflow-y:auto;">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="font-bold text-gray-900 text-lg flex items-center gap-2">
+          <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          Settings
+        </h3>
+        <button onclick="closeProfileSettings()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="flex flex-col items-center gap-3 mb-6 p-5 rounded-xl" style="background:#eef2ff;border:1px dashed #c7d2fe;">
+        <div id="profilePv" style="width:88px;height:88px;border-radius:50%;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;overflow:hidden;flex-shrink:0;">U</div>
+        <label for="profileFile" class="text-sm font-semibold text-brand-600 hover:text-brand-800 cursor-pointer">Hitamo ifoto yawe</label>
+        <input type="file" id="profileFile" accept="image/*" class="hidden" onchange="previewClientAvatar(this)">
+        <p id="profileMsg" class="text-xs hidden"></p>
+      </div>
+
+      <div class="mb-5">
+        <label class="block text-sm font-semibold text-gray-700 mb-2">Izina (Username)</label>
+        <input type="text" id="profileName" class="input-field" placeholder="Izina ryawe">
+      </div>
+
+      <div class="flex gap-3">
+        <button onclick="closeProfileSettings()" class="btn-secondary flex-1 justify-center flex items-center gap-2">Guhagarika</button>
+        <button onclick="saveClientProfile()" class="btn-primary flex-1 flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          Bika
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/icons.js"></script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/motion.js"></script>
+  <script src="/js/live-client.js"></script>
+  <script src="/js/control-center.js"></script>
+  <script src="/js/client.js"></script>
+  <script>window.PUBLISTIC_SOCIAL_CONFIG = { showFriends: false, showFeed: false, showNotifications: false };</script>
+  <script src="/js/social-features.js"></script>
+<script src="/js/ai-assistant.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trading Videos - Publistic Business</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#0a0f24">
+  <meta name="description" content="Real trading and business videos from YouTube, curated for Publistic Business sellers and buyers.">
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <script src="/js/fetch-guard.js"></script>
+  <script src="/js/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="/js/font-loader.js" defer></script>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-slate-100 min-h-screen">
+  <nav class="launch-nav text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16 gap-3">
+        <a href="/" class="flex items-center gap-2 flex-shrink-0">
+          <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-brand-500/30">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m3 11 18-5v12L3 14v-3z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          </div>
+          <span class="text-xl font-bold">Publistic Business</span>
+        </a>
+        <div class="flex items-center gap-2 sm:gap-4">
+          <a href="/client" class="text-white/80 hover:text-white transition text-sm font-semibold hidden sm:block">Marketplace</a>
+          <a href="/spotlight" class="text-white/80 hover:text-white transition text-sm font-semibold hidden sm:block">Spotlight</a>
+          <a href="/videos" class="text-white font-bold text-sm bg-white/15 rounded-lg px-3 py-2">Videos</a>
+          <a href="/login" class="text-white/80 hover:text-white transition text-sm hidden md:block">Login</a>
+          <a href="/register" class="px-4 py-2 bg-white text-brand-700 hover:bg-brand-50 rounded-lg font-semibold transition shadow text-sm">Sign Up</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <section class="video-hero">
+      <div class="video-hero-copy">
+        <span class="video-eyebrow">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.8 4.7 12 4.7 12 4.7s-5.8 0-7.6.5a2.8 2.8 0 0 0-2 2A29.5 29.5 0 0 0 2 12a29.5 29.5 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.8.5 7.6.5 7.6.5s5.8 0 7.6-.5a2.8 2.8 0 0 0 2-2A29.5 29.5 0 0 0 22 12a29.5 29.5 0 0 0-.4-4.8zM10 15.5v-7l6 3.5-6 3.5z"/></svg>
+          Live from YouTube
+        </span>
+        <h1 id="videosTitle">Learn trading from real creators</h1>
+        <p id="videosSubtitle">Search real YouTube videos about trading, markets and growing a business. Every video links back to its original creator.</p>
+        <form id="videoSearchForm" class="video-search" role="search">
+          <input id="videoSearchInput" type="search" name="q" placeholder="Search trading videos..." autocomplete="off" aria-label="Search trading videos">
+          <button type="submit" class="btn-primary">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z"/></svg>
+            Search
+          </button>
+        </form>
+        <div class="video-quick-links" id="videoQuickLinks">
+          <button type="button" data-query="forex trading for beginners">Forex for beginners</button>
+          <button type="button" data-query="crypto trading basics">Crypto basics</button>
+          <button type="button" data-query="small business growth Rwanda">Business growth</button>
+          <button type="button" data-query="risk management trading">Risk management</button>
+        </div>
+      </div>
+      <div class="video-hero-art" aria-hidden="true">
+        <div class="video-art-card video-art-card-a"></div>
+        <div class="video-art-card video-art-card-b"></div>
+        <div class="video-art-play">
+          <svg class="w-9 h-9" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7L8 5z"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <section id="playerSection" class="hidden">
+      <div class="video-player-head">
+        <a href="/videos" class="video-back-link">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          All videos
+        </a>
+        <a id="videoExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="video-external-link">Open on YouTube</a>
+      </div>
+      <div class="video-player-grid">
+        <div class="video-player-shell">
+          <div id="playerFrame" class="video-player-frame"></div>
+        </div>
+        <aside class="video-player-meta">
+          <h2 id="playerTitle">Loading video...</h2>
+          <div id="playerChannel" class="video-player-channel"></div>
+          <div id="playerStats" class="video-player-stats"></div>
+          <p id="playerDescription" class="video-player-description"></p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="video-section">
+      <div class="video-section-head">
+        <div>
+          <p class="video-section-eyebrow" id="gridEyebrow">Curated results</p>
+          <h2 id="gridTitle">Trading videos</h2>
+        </div>
+        <span id="videoCount" class="video-count">Loading...</span>
+      </div>
+      <div id="videoGrid" class="yt-grid" aria-live="polite">
+        <div class="video-skeleton"></div>
+        <div class="video-skeleton"></div>
+        <div class="video-skeleton"></div>
+        <div class="video-skeleton"></div>
+        <div class="video-skeleton"></div>
+        <div class="video-skeleton"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer mt-10">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">
+          <div class="footer-brand-mark">P</div>
+          <span>Publistic Business</span>
+        </div>
+        <p class="text-slate-400 text-sm leading-relaxed" id="footerAbout">Publish your business to the world.</p>
+        <div class="flex gap-3 mt-4" id="footerSocial"></div>
+      </div>
+      <div>
+        <h4 class="footer-heading">Explore</h4>
+        <a href="/client" class="footer-link">Marketplace</a>
+        <a href="/videos" class="footer-link">Trading videos</a>
+        <a href="/spotlight" class="footer-link">Spotlight</a>
+        <a href="/register" class="footer-link">Start selling</a>
+      </div>
+      <div>
+        <h4 class="footer-heading">Contact</h4>
+        <p class="text-slate-400 text-sm" id="footerAddress">Kigali, Rwanda</p>
+        <p class="text-slate-400 text-sm mt-2" id="footerPhone"></p>
+        <p class="text-slate-400 text-sm mt-2" id="footerEmail"></p>
+      </div>
+    </div>
+    <div class="footer-bottom text-slate-400" id="footerCopyright">&copy; 2026 Publistic Business. All rights reserved.</div>
+  </footer>
+
+<script src="/js/icons.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/youtube.js"></script>
+  <script src="/js/live-client.js"></script>
+  <script src="/js/control-center.js"></script>
+  <script src="/js/videos-page.js"></script>
+  <script src="/js/ai-assistant.js" defer></script>
+</body>
+</html>

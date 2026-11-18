@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iyandikishe - Publistic Business</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#0a0f24">
+  <meta name="description" content="Fungura konte kuri Publistic Business ugurishe cyangwa ugure ibicuruzwa byawe.">
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="/js/font-loader.js" defer></script>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/auth.css">
+</head>
+<body>
+
+  <div class="auth-page">
+
+    <!-- Brand column -->
+    <aside class="auth-side">
+      <a href="/" class="auth-brand">
+        <span class="auth-brand-mark"><i data-icon="megaphone"></i></span>
+        <span>Publistic<em> Business</em></span>
+      </a>
+
+      <div>
+        <span class="auth-kicker">Start selling in minutes</span>
+        <h1>Fungura konte, utangire gucuruza mugihe gito cyane.</h1>
+        <p class="lede">
+          Andika igicuruzwa ,AI ibandikire amabwiriza, hanyuma ukore post
+          kuri Facebook, Instagram, TikTok na whatsapp.
+        </p>
+
+        <div class="auth-points">
+          <div class="auth-point">
+            <span class="dot"><i data-icon="check"></i></span>
+            <span>
+              <span class="t block">Imimerere yubusa</span>
+              <span class="d block">Gerageza ibintu byose ku buntu, kandi bidasabye ikarita yawe.</span>
+            </span>
+          </div>
+          <div class="auth-point">
+            <span class="dot"><i data-icon="check"></i></span>
+            <span>
+              <span class="t block">Kohereza mu buryo bwihuse</span>
+              <span class="d block">Sohereza ku mapanza, ukaze kwakira ubutumwa bw'abakiriya.</span>
+            </span>
+          </div>
+          <div class="auth-point">
+            <span class="dot"><i data-icon="check"></i></span>
+            <span>
+              <span class="t block">Amafaranga y'akaruke</span>
+              <span class="d block">Kwishyura ukoresheje Paypack (MTN MoMo cyangwa Airtel Money). Umukiriya aguheshe byihuse.</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-side-foot">
+        Ufite ikibazo? Twandikire ku <a href="mailto:publistic.rw">publistic.rw</a>
+        cyangwa <a href="tel:+250788645131">0788645131</a>.
+      </div>
+    </aside>
+
+    <!-- Form column -->
+    <main class="auth-body">
+      <div class="auth-form-wrap wide">
+
+        <div class="auth-mobile-brand">
+          <a href="/" class="auth-brand">
+            <span class="auth-brand-mark"><i data-icon="megaphone"></i></span>
+            <span>Publistic<em> Business</em></span>
+          </a>
+        </div>
+
+        <h2>Fungura konte</h2>
+        <p class="sub">Biratwara iminota mike, kandi amakuru yawe aba yifashishijwe gusa kujya no kohereza ibicuruzwa.</p>
+
+        <div id="alertBox" class="auth-alert hidden" role="alert" aria-live="polite"></div>
+
+        <form id="registerForm" novalidate>
+
+          <div class="form-section">
+            <span class="section-label">Ubwoko bwa konti</span>
+            <div class="role-grid">
+              <button type="button" id="roleSeller" class="role-card active" aria-pressed="true">
+                <span class="rc-icon"><i data-icon="store"></i></span>
+                <span>
+                  <span class="rc-t block">Umucuruzi</span>
+                  <span class="rc-s">Gucuruza, iminsi 7 kubuntu</span>
+                </span>
+                <span class="rc-check"><i data-icon="check"></i></span>
+              </button>
+              <button type="button" id="roleClient" class="role-card" aria-pressed="false">
+                <span class="rc-icon"><i data-icon="shopping"></i></span>
+                <span>
+                  <span class="rc-t block">Umuguzi</span>
+                  <span class="rc-s">Kugura &amp; kureba ibicuruzwa</span>
+                </span>
+                <span class="rc-check"><i data-icon="check"></i></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="field-grid">
+              <div class="field">
+                <label for="name">Izina</label>
+                <div class="input-wrap">
+                  <input type="text" id="name" name="name" autocomplete="name" placeholder="Jane">
+                </div>
+                <p class="msg" id="nameMsg"></p>
+              </div>
+              <div class="field">
+                <label for="location">Aho uri</label>
+                <div class="input-wrap">
+                  <input type="text" id="location" name="location" autocomplete="address-level2" placeholder="Kigali, Rwanda">
+                </div>
+                <p class="msg" id="locationMsg"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section" id="sellerVitals">
+            <div class="field-grid">
+              <div class="field">
+                <label for="businessName">Izina ry'umushinga</label>
+                <div class="input-wrap">
+                  <input type="text" id="businessName" name="businessName" autocomplete="organization" placeholder="Jane's Fashion Store">
+                </div>
+                <p class="msg" id="businessNameMsg"></p>
+              </div>
+              <div class="field">
+                <label for="businessType">Ubwoko bw'umushinga</label>
+                <div class="input-wrap">
+                  <select id="businessType" name="businessType">
+                    <option value="">Hitamo...</option>
+                    <option value="food">Ibiribwa / Food</option>
+                    <option value="fashion">Imyenda / Fashion</option>
+                    <option value="electronics">Ibikoresho / Electronics</option>
+                    <option value="beauty">Ubukwe / Beauty</option>
+                    <option value="agriculture">Ubuhinzi / Agriculture</option>
+                    <option value="other">Ibindi / Other</option>
+                  </select>
+                </div>
+                <p class="msg" id="businessTypeMsg"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="field-grid">
+              <div class="field">
+                <label for="email">Email</label>
+                <div class="input-wrap">
+                  <input type="email" id="email" name="email" autocomplete="email" placeholder="jane@example.com">
+                </div>
+                <p class="msg" id="emailMsg"></p>
+              </div>
+              <div class="field">
+                <label for="phone">Telefone <span class="hint">(si ngombwa)</span></label>
+                <div class="input-wrap">
+                  <input type="tel" id="phone" name="phone" autocomplete="tel" placeholder="07XXXXXXXX">
+                </div>
+                <p class="msg" id="phoneMsg"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="field-grid">
+              <div class="field">
+                <label for="password">Ijambobanga</label>
+                <div class="input-wrap has-toggle">
+                  <input type="password" id="password" name="password" autocomplete="new-password" placeholder="Byibura inyuguti 6">
+                  <button type="button" class="pw-toggle" data-toggle="password" aria-label="Erekana ijambobanga">
+                    <i data-icon="eye"></i>
+                  </button>
+                </div>
+                <div class="pw-strength" id="pwStrength">
+                  <div class="seg">
+                    <i class="s1"><span></span></i>
+                    <i class="s2"><span></span></i>
+                    <i class="s3"><span></span></i>
+                    <i class="s4"><span></span></i>
+                  </div>
+                  <div class="st-label"><span>Imbaraga z'ijambobanga</span><span class="st-text" id="stText"></span></div>
+                </div>
+                <p class="msg" id="passwordMsg"></p>
+              </div>
+              <div class="field">
+                <label for="confirmPassword">Emeza ijambobanga</label>
+                <div class="input-wrap has-toggle">
+                  <input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" placeholder="Andika nanone">
+                  <button type="button" class="pw-toggle" data-toggle="confirmPassword" aria-label="Erekana ijambobanga">
+                    <i data-icon="eye"></i>
+                  </button>
+                </div>
+                <p class="msg" id="confirmPasswordMsg"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="interests hidden" id="clientInterests">
+            <span class="section-label">Nibintu nkunda kugura</span>
+            <div id="interestChips">
+              <button type="button" data-inter="food" class="interest-chip"><i data-icon="box"></i> Ibiribwa</button>
+              <button type="button" data-inter="fashion" class="interest-chip"><i data-icon="pencil"></i> Imyenda</button>
+              <button type="button" data-inter="electronics" class="interest-chip"><i data-icon="smartphone"></i> Ibikoresho</button>
+              <button type="button" data-inter="beauty" class="interest-chip"><i data-icon="sparkles"></i> Ubukwe</button>
+              <button type="button" data-inter="agriculture" class="interest-chip"><i data-icon="chart"></i> Ubuhinzi</button>
+              <button type="button" data-inter="other" class="interest-chip"><i data-icon="plus"></i> Ibindi</button>
+            </div>
+          </div>
+
+          <button type="submit" id="registerBtn" class="auth-submit">
+            <span id="regBtnLabel">Fungura Konte (Iminsi 7 kubuntu)</span>
+          </button>
+        </form>
+
+        <div class="auth-divider">cyangwa</div>
+
+        <a href="/api/auth/google" class="auth-google">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.55-5.17 3.55-8.87z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.88-3c-1.08.73-2.46 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A11.99 11.99 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.29a7.13 7.13 0 0 1 0-4.58V6.62H1.29a11.99 11.99 0 0 0 0 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.43-3.44C17.95 1.19 15.24 0 12 0 7.29 0 3.18 2.53 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"/></svg>
+          Iyandikishe na Google
+        </a>
+
+        <p class="auth-foot">Usanzwe ufite konte? <a href="/login" class="auth-link">Kwinjira</a></p>
+
+        <p class="auth-legal">
+          Ukoresha urubuga, wemera <a href="/terms" class="auth-link">amabwiriza</a> n'
+          <a href="/privacy" class="auth-link">ubwoko bw'ibisobanuro</a>.
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/fetch-guard.js"></script>
+<script src="/js/icons.js"></script>
+  <script>
+    (function () {
+      var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      function validPhone(v) { return /^(\+?\d{7,15})$/.test(String(v).replace(/[\s-]/g, '')); }
+
+      var selectedRole = 'SELLER';
+      var selectedInterests = [];
+      var isSubmitting = false;
+
+      var form = document.getElementById('registerForm');
+      var nameEl = document.getElementById('name');
+      var locationEl = document.getElementById('location');
+      var bizNameEl = document.getElementById('businessName');
+      var bizTypeEl = document.getElementById('businessType');
+      var emailEl = document.getElementById('email');
+      var phoneEl = document.getElementById('phone');
+      var passEl = document.getElementById('password');
+      var confirmEl = document.getElementById('confirmPassword');
+      var alertBox = document.getElementById('alertBox');
+      var btn = document.getElementById('registerBtn');
+      var btnLabel = document.getElementById('regBtnLabel');
+
+      /* ---------- Helpers ---------- */
+      function setFieldError(id, message) {
+        var input = document.getElementById(id);
+        var msg = document.getElementById(id + 'Msg');
+        if (message) {
+          input.classList.add('invalid');
+          msg.textContent = message;
+          msg.classList.add('show');
+        } else {
+          input.classList.remove('invalid');
+          msg.textContent = '';
+          msg.classList.remove('show');
+        }
+      }
+
+      function fieldHasError(id) {
+        var msg = document.getElementById(id + 'Msg');
+        return msg && msg.classList.contains('show');
+      }
+
+      function showAlert(message, type) {
+        var icon = type === 'error' ? 'close' : 'check';
+        alertBox.className = 'auth-alert ' + type;
+        alertBox.innerHTML = '<i data-icon="' + icon + '"></i><span></span>';
+        alertBox.querySelector('span').textContent = message;
+        if (window.IconLoader) window.IconLoader.apply(alertBox);
+      }
+
+      function hideAlert() {
+        alertBox.className = 'auth-alert hidden';
+        alertBox.textContent = '';
+      }
+
+      function setLoading(isLoading, label) {
+        isSubmitting = isLoading;
+        btn.disabled = isLoading;
+        btnLabel.textContent = label;
+        var icon = btn.querySelector('i[data-icon]');
+        if (!icon) {
+          btn.insertBefore(document.createTextNode(' '), btnLabel);
+          icon = document.createElement('i');
+          icon.setAttribute('data-icon', isLoading ? 'spinner' : 'rocket');
+          btn.insertBefore(icon, btnLabel);
+        }
+        icon.setAttribute('data-icon', isLoading ? 'spinner' : 'rocket');
+        icon.className = isLoading ? 'spin' : '';
+        if (window.IconLoader) window.IconLoader.apply(btn);
+      }
+
+      function resetButton() {
+        setLoading(false, selectedRole === 'CLIENT' ? 'Fungura Konte' : 'Fungura Konte (Iminsi 7 yubusa)');
+      }
+
+      /* ---------- Role switch ---------- */
+      function selectRole(role) {
+        selectedRole = role;
+        var seller = document.getElementById('roleSeller');
+        var client = document.getElementById('roleClient');
+        seller.classList.toggle('active', role === 'SELLER');
+        client.classList.toggle('active', role === 'CLIENT');
+        seller.setAttribute('aria-pressed', role === 'SELLER');
+        client.setAttribute('aria-pressed', role === 'CLIENT');
+        document.getElementById('sellerVitals').style.display = role === 'SELLER' ? '' : 'none';
+        document.getElementById('clientInterests').classList.toggle('hidden', role !== 'CLIENT');
+        btnLabel.textContent = role === 'CLIENT' ? 'Fungura Konte' : 'Fungura Konte (Iminsi 7 yubusa)';
+      }
+      document.getElementById('roleSeller').addEventListener('click', function () { selectRole('SELLER'); });
+      document.getElementById('roleClient').addEventListener('click', function () { selectRole('CLIENT'); });
+
+      /* ---------- Password toggle ---------- */
+      document.querySelectorAll('[data-toggle]').forEach(function (toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+          var input = document.getElementById(toggleBtn.getAttribute('data-toggle'));
+          var showing = input.type === 'password';
+          input.type = showing ? 'text' : 'password';
+          toggleBtn.setAttribute('aria-label', showing ? 'Hisha ijambobanga' : 'Erekana ijambobanga');
+          toggleBtn.innerHTML = '<i data-icon="' + (showing ? 'eyeOff' : 'eye') + '"></i>';
+          if (window.IconLoader) window.IconLoader.apply(toggleBtn);
+          input.focus();
+        });
+      });
+
+      /* ---------- Password strength ---------- */
+      function strength(pw) {
+        var s = 0;
+        if (pw.length >= 8) s++;
+        if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++;
+        if (/\d/.test(pw)) s++;
+        if (/[^A-Za-z0-9]/.test(pw)) s++;
+        return s;
+      }
+
+      function updateStrength() {
+        var wrap = document.getElementById('pwStrength');
+        var segs = wrap.querySelectorAll('.seg i');
+        var s = strength(passEl.value);
+        var map = ['Yoroshye', 'Hagati', 'Iremewe', 'Ikomeye'];
+        var colors = ['#ef4444', '#f59e0b', '#10b981', '#22c55e'];
+        for (var i = 0; i < segs.length; i++) {
+          segs[i].classList.toggle('on' + (i + 1), s >= i + 1);
+        }
+        var st = document.getElementById('stText');
+        if (passEl.value.length > 0) {
+          st.textContent = s === 0 ? 'Yoroshye' : (s === 1 ? 'Yoroshye' : map[Math.min(3, s) - 1]);
+          st.style.color = colors[Math.min(3, s) - 1];
+        } else {
+          st.textContent = '';
+          st.style.color = '';
+        }
+        wrap.classList.toggle('show', passEl.value.length > 0);
+      }
+
+      /* ---------- Inline validation while typing ---------- */
+      nameEl.addEventListener('input', function () {
+        if (fieldHasError('name')) setFieldError('name', this.value.trim().length >= 2 ? '' : 'Izina rigomba kuba ry\'inyuguti 2 nibura.');
+      });
+      locationEl.addEventListener('input', function () {
+        if (fieldHasError('location')) setFieldError('location', this.value.trim().length >= 2 ? '' : 'Andika aho uri.');
+      });
+      bizNameEl.addEventListener('input', function () {
+        if (fieldHasError('businessName')) setFieldError('businessName', this.value.trim().length >= 2 ? '' : 'Andika izina ry\'igurizo ryawe.');
+      });
+      bizTypeEl.addEventListener('change', function () {
+        if (fieldHasError('businessType')) setFieldError('businessType', this.value ? '' : 'Hitamo ubwoko bw\'igurizo.');
+      });
+      emailEl.addEventListener('input', function () {
+        if (fieldHasError('email')) setFieldError('email', EMAIL_RE.test(this.value.trim()) ? '' : 'Email ntabwo ifite ishusho nziza.');
+      });
+      phoneEl.addEventListener('input', function () {
+        if (fieldHasError('phone') && (this.value.trim() === '' || validPhone(this.value))) setFieldError('phone', '');
+      });
+      passEl.addEventListener('input', function () {
+        updateStrength();
+        if (fieldHasError('password') && this.value.length >= 6) setFieldError('password', '');
+        if (confirmEl.value && confirmEl.value !== passEl.value && fieldHasError('confirmPassword')) {
+          setFieldError('confirmPassword', 'Ijambobanga ntabwo rihuye.');
+        }
+        if (confirmEl.value && confirmEl.value === passEl.value && fieldHasError('confirmPassword')) {
+          setFieldError('confirmPassword', '');
+        }
+      });
+      confirmEl.addEventListener('input', function () {
+        if (fieldHasError('confirmPassword')) setFieldError('confirmPassword', this.value === passEl.value ? '' : 'Ijambobanga ntabwo rihuye.');
+      });
+
+      /* ---------- Interests ---------- */
+      document.querySelectorAll('#interestChips [data-inter]').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          this.classList.toggle('active');
+          var inter = this.getAttribute('data-inter');
+          var idx = selectedInterests.indexOf(inter);
+          if (idx === -1) selectedInterests.push(inter);
+          else selectedInterests.splice(idx, 1);
+        });
+      });
+
+      /* ---------- Submit ---------- */
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (isSubmitting) return;
+        hideAlert();
+
+        var isClient = selectedRole === 'CLIENT';
+        var ok = {
+          name: nameEl.value.trim().length >= 2,
+          location: locationEl.value.trim().length >= 2,
+          businessName: isClient || bizNameEl.value.trim().length >= 2,
+          businessType: isClient || !!bizTypeEl.value,
+          email: EMAIL_RE.test(emailEl.value.trim()),
+          phone: phoneEl.value.trim() === '' || validPhone(phoneEl.value),
+          password: passEl.value.length >= 6,
+          confirmPassword: passEl.value === confirmEl.value
+        };
+
+        if (!ok.name) setFieldError('name', 'Izina rigomba kuba ry\'inyuguti 2 nibura.');
+        if (!ok.location) setFieldError('location', 'Andika aho uri.');
+        if (!ok.businessName) setFieldError('businessName', 'Andika izina ry\'igurizo ryawe.');
+        if (!ok.businessType) setFieldError('businessType', 'Hitamo ubwoko bw\'igurizo.');
+        if (!ok.email) setFieldError('email', 'Email ifite ishusho itari nziza. Ongera urebe.');
+        if (!ok.phone && phoneEl.value.trim() !== '') setFieldError('phone', 'Telefone ntabwo ifite ishusho nziza.');
+        if (!ok.password) {
+          setFieldError('password', 'Ijambobanga rigomba kuba 6 nibura.');
+          updateStrength();
+        }
+        if (!ok.confirmPassword) setFieldError('confirmPassword', 'Ijambobanga ntabwo rihuye.');
+
+        if (!ok.name || !ok.location || !ok.businessName || !ok.businessType || !ok.email || !ok.phone || !ok.password || !ok.confirmPassword) {
+          showAlert('Uzuza neza amakuru asabwa.', 'error');
+          return;
+        }
+
+        var payload = {
+          name: nameEl.value.trim(),
+          location: locationEl.value.trim(),
+          businessName: isClient ? '' : bizNameEl.value.trim(),
+          businessType: isClient ? '' : bizTypeEl.value,
+          email: emailEl.value.trim(),
+          phone: phoneEl.value.trim(),
+          password: passEl.value,
+          role: selectedRole,
+          interests: selectedInterests.join(',')
+        };
+
+        setLoading(true, 'Kwandika...');
+
+        fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(payload)
+        })
+          .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+          .then(function (res) {
+            resetButton();
+            if (!res.ok) {
+              showAlert(res.data.error || 'Hari ikibazo. Gerageza nanone.', 'error');
+              return;
+            }
+            btn.disabled = true;
+            btnLabel.textContent = 'Wabifashe neza...';
+            var icon = btn.querySelector('i[data-icon]');
+            icon.setAttribute('data-icon', 'check');
+            icon.className = '';
+            if (window.IconLoader) window.IconLoader.apply(btn);
+            showAlert(res.data.message || 'Konte yawe yafunguwe!', 'success');
+            if (res.data.token) localStorage.setItem('token', res.data.token);
+            var role = res.data.user && res.data.user.role;
+            var target = role === 'ADMIN' ? '/admin' : role === 'CLIENT' ? '/client' : '/dashboard';
+            setTimeout(function () { window.location.href = target; }, 1200);
+          })
+          .catch(function () {
+            resetButton();
+            showAlert('Seriveri ntibyabaye reachable. Gerageza nanone.', 'error');
+          });
+      });
+    })();
+  </script>
+<script src="/js/ai-assistant.js" defer></script>
+</body>
+</html>

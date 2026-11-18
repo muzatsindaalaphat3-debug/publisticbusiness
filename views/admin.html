@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Command Center - Publistic Business</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#0a0f24">
+  <meta name="description" content="Icyicaro cy'ubuyobozi bwa Publistic Business - Ibaruwa, amabwiriza, users na settings.">
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="/js/font-loader.js" defer></script>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    :root {
+      --cc-bg: #070a08;
+      --cc-panel: rgba(255,255,255,0.035);
+      --cc-border: rgba(255,255,255,0.09);
+      --cc-text: #e7efe9;
+      --cc-muted: #7f9488;
+      --cc-emerald: #10b981;
+      --cc-green: #22c55e;
+      --cc-gold: #f59e0b;
+      --cc-red: #ef4444;
+    }
+    body{background:var(--cc-bg);color:var(--cc-text);font-family:'Inter',system-ui,sans-serif;}
+    .cc-shell{display:flex;min-height:100vh;}
+    .cc-sidebar{width:268px;flex-shrink:0;position:fixed;inset:0 auto 0 0;background:linear-gradient(180deg,#0b120e 0%,#0d1410 60%,#09100c 100%);border-right:1px solid var(--cc-border);display:flex;flex-direction:column;z-index:40;transition:transform .3s ease;}
+    @media(max-width:1023px){.cc-sidebar{transform:translateX(-100%);}.cc-sidebar.open{transform:translateX(0);}}
+    .cc-main{flex:1;margin-left:268px;transition:margin .3s ease;}
+    @media(max-width:1023px){.cc-main{margin-left:0;padding-top:56px;}}
+    .cc-topbar{position:sticky;top:0;z-index:30;background:rgba(7,10,8,0.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--cc-border);}
+    .cc-brand{font-weight:900;letter-spacing:-0.5px;font-size:15px;}
+    .cc-brand .accent{color:var(--cc-gold);}
+    .cc-logo{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#10b981,#22c55e);box-shadow:0 6px 20px rgba(16,185,129,0.35);}
+    .cc-nav-section{font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:var(--cc-muted);padding:14px 20px 6px;}
+    .cc-nav-link{display:flex;align-items:center;gap:11px;padding:9px 16px;margin:1px 10px;border-radius:10px;color:#b9cbbf;font-size:13.5px;font-weight:600;transition:all .15s;border:1px solid transparent;}
+    .cc-nav-link:hover{background:rgba(255,255,255,0.06);color:#fff;}
+    .cc-nav-link.active{background:linear-gradient(90deg,rgba(16,185,129,0.16),rgba(16,185,129,0.04));color:#34d399;border-color:rgba(16,185,129,0.35);}
+    .cc-nav-link.active .nav-ico{color:var(--cc-gold);}
+    .cc-card{background:var(--cc-panel);border:1px solid var(--cc-border);border-radius:16px;}
+    .cc-kpi{background:linear-gradient(160deg,rgba(255,255,255,0.05),rgba(255,255,255,0.02));border:1px solid var(--cc-border);border-radius:16px;padding:16px 18px;transition:transform .15s,border-color .15s;position:relative;overflow:hidden;}
+    .cc-kpi:hover{transform:translateY(-2px);border-color:rgba(16,185,129,0.45);}
+    .cc-kpi .kpi-ico{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;}
+    .cc-kpi .kpi-val{font-weight:800;font-size:24px;line-height:1.2;}
+    .cc-kpi .kpi-label{font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--cc-muted);}
+    .icon-emerald{background:rgba(16,185,129,0.15);color:#34d399;}
+    .icon-gold{background:rgba(245,158,11,0.15);color:#fbbf24;}
+    .icon-red{background:rgba(239,68,68,0.15);color:#f87171;}
+    .icon-sky{background:rgba(56,189,248,0.15);color:#38bdf8;}
+    .icon-violet{background:rgba(167,139,250,0.15);color:#a78bfa;}
+    .cc-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:10px;font-weight:700;font-size:13px;transition:all .15s;border:1px solid transparent;cursor:pointer;}
+    .cc-btn-primary{background:linear-gradient(135deg,#10b981,#22c55e);color:#04120c;box-shadow:0 8px 22px rgba(16,185,129,0.3);}
+    .cc-btn-primary:hover{box-shadow:0 12px 30px rgba(16,185,129,0.42);}
+    .cc-btn-ghost{border-color:var(--cc-border);color:var(--cc-text);background:rgba(255,255,255,0.03);}
+    .cc-btn-ghost:hover{border-color:rgba(16,185,129,0.5);color:#34d399;}
+    .cc-btn-gold{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#1a1204;}
+    .cc-btn-danger{background:rgba(239,68,68,0.14);color:#f87171;border-color:rgba(239,68,68,0.35);}
+    .cc-btn-danger:hover{background:rgba(239,68,68,0.28);}
+    .cc-btn-success{background:rgba(16,185,129,0.14);color:#34d399;border-color:rgba(16,185,129,0.35);}
+    .cc-btn-success:hover{background:rgba(16,185,129,0.28);}
+    .cc-input{width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--cc-border);border-radius:10px;padding:9px 13px;font-size:13.5px;color:var(--cc-text);outline:none;transition:border-color .15s,box-shadow .15s;}
+    .cc-input:focus{border-color:var(--cc-emerald);box-shadow:0 0 0 3px rgba(16,185,129,0.15);}
+    .cc-input::placeholder{color:#5c6f64;}
+    .cc-select{appearance:none;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2334d399' stroke-width='2'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px;}
+    .cc-table{width:100%;font-size:13px;}
+    .cc-table thead th{font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--cc-muted);text-align:left;padding:11px 14px;border-bottom:1px solid var(--cc-border);font-weight:700;}
+    .cc-table tbody td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,0.05);vertical-align:middle;}
+    .cc-table tbody tr:hover{background:rgba(16,185,129,0.05);}
+    .cc-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:0.04em;border:1px solid transparent;}
+    .badge-green{background:rgba(16,185,129,0.14);color:#34d399;border-color:rgba(16,185,129,0.3);}
+    .badge-gold{background:rgba(245,158,11,0.14);color:#fbbf24;border-color:rgba(245,158,11,0.3);}
+    .badge-red{background:rgba(239,68,68,0.14);color:#f87171;border-color:rgba(239,68,68,0.3);}
+    .badge-sky{background:rgba(56,189,248,0.14);color:#38bdf8;border-color:rgba(56,189,248,0.3);}
+    .badge-slate{background:rgba(148,163,184,0.12);color:#94a3b8;border-color:rgba(148,163,184,0.25);}
+    .cc-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;background:linear-gradient(135deg,#10b981,#f59e0b);display:flex;align-items:center;justify-content:center;color:#04120c;font-weight:800;font-size:14px;flex-shrink:0;}
+    .cc-avatar-btn{cursor:pointer;transition:transform .12s,box-shadow .12s;border-radius:50%;line-height:0;}
+    .cc-avatar-btn:hover{transform:scale(1.07);box-shadow:0 0 0 3px rgba(16,185,129,0.35);}
+    .cc-user-link{cursor:pointer;transition:color .12s;}
+    .cc-user-link:hover{color:var(--cc-emerald);text-decoration:underline;}
+    .cc-modal-overlay{position:fixed;inset:0;z-index:90;background:rgba(2,4,3,0.7);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;}
+    .cc-modal-overlay.hidden{display:none !important;}
+    .cc-modal{width:100%;max-width:620px;max-height:92vh;overflow-y:auto;background:#0c1210;border:1px solid var(--cc-border);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,0.6);}
+    .cc-modal::-webkit-scrollbar{width:8px;}
+    .cc-modal::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:8px;}
+    .cc-stat-chip{background:rgba(255,255,255,0.04);border:1px solid var(--cc-border);border-radius:12px;padding:10px 12px;text-align:center;}
+    .cc-stat-chip .v{font-weight:800;font-size:17px;}
+    .cc-stat-chip .l{font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--cc-muted);}
+    .cc-preset{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:20px;border:1px solid var(--cc-border);background:rgba(255,255,255,0.03);cursor:pointer;font-size:12.5px;font-weight:600;transition:all .15s;}
+    .cc-preset:hover{border-color:rgba(16,185,129,0.5);color:#34d399;}
+    .cc-preset.active{border-color:var(--cc-emerald);color:#34d399;background:rgba(16,185,129,0.12);}
+    .cc-swatch{width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,0.25);flex-shrink:0;}
+    .cc-color-row{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.03);border:1px solid var(--cc-border);border-radius:12px;padding:10px 14px;}
+    .cc-thumb{border-radius:50%;width:40px;height:40px;object-fit:cover;border:2px solid var(--cc-border);cursor:pointer;}
+    .pv{--pv-primary:#6366f1;--pv-sidebar:#0a0f24;--pv-bg:#f1f5f9;--pv-font:'Inter',system-ui,sans-serif;}
+    .pv *{font-family:var(--pv-font);}
+    .cc-fade{animation:ccFade .3s ease-out;}
+    @keyframes ccFade{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+    .cc-chat-msg{max-width:78%;border-radius:16px;padding:10px 14px;font-size:13px;line-height:1.5;}
+    .cc-chat-admin{background:linear-gradient(135deg,#10b981,#15803d);color:#eafff4;border-bottom-right-radius:4px;}
+    .cc-chat-user{background:rgba(255,255,255,0.07);border-bottom-left-radius:4px;}
+    .cc-divider{border-color:var(--cc-border);}
+    .cc-scroll::-webkit-scrollbar{width:8px;}
+    .cc-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:8px;}
+    .cc-scroll::-webkit-scrollbar-track{background:transparent;}
+    .pulse-dot{animation:pulseDot 1.6s ease-in-out infinite;}
+    @keyframes pulseDot{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(34,197,94,0.5);}50%{opacity:0.6;box-shadow:0 0 0 5px rgba(34,197,94,0);}}
+  </style>
+</head>
+<body>
+
+  <div class="cc-shell">
+
+    <!-- ================= SIDEBAR ================= -->
+    <aside id="sidebar" class="cc-sidebar">
+      <div class="cc-brand flex items-center gap-3 px-5 py-5 border-b" style="border-color:var(--cc-border);">
+        <div class="cc-logo">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </div>
+        <div>
+          <div class="cc-brand">COMMAND <span class="accent">CENTER</span></div>
+          <div class="text-[10px]" style="color:var(--cc-emerald);">SUPER CONTROLLER</div>
+        </div>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto cc-scroll py-2">
+        <div class="cc-nav-section">Control</div>
+        <a href="#" onclick="showTab('overview');return false;" data-tab="overview" class="cc-nav-link active">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          Control Room
+        </a>
+
+        <div class="cc-nav-section">People</div>
+        <a href="#" onclick="showTab('users');return false;" data-tab="users" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          Users
+        </a>
+        <a href="#" onclick="showTab('deleted');return false;" data-tab="deleted" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          Deleted Users
+        </a>
+        <a href="#" onclick="showTab('orders');return false;" data-tab="orders" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+          Orders
+        </a>
+
+        <div class="cc-nav-section">Content</div>
+        <a href="#" onclick="showTab('posts');return false;" data-tab="posts" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          Posts
+        </a>
+        <a href="#" onclick="showTab('products');return false;" data-tab="products" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+          Products
+        </a>
+        <a href="#" onclick="showTab('media');return false;" data-tab="media" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          Media
+        </a>
+        <a href="#" onclick="showTab('socials');return false;" data-tab="socials" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+          Social Accounts
+        </a>
+
+        <div class="cc-nav-section">Finance</div>
+        <a href="#" onclick="showTab('transactions');return false;" data-tab="transactions" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+          Transactions
+        </a>
+        <a href="#" onclick="showTab('revenue');return false;" data-tab="revenue" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Revenue
+        </a>
+        <a href="#" onclick="showTab('subscriptions');return false;" data-tab="subscriptions" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          Subscriptions
+        </a>
+
+        <div class="cc-nav-section">Communications</div>
+        <a href="#" onclick="showTab('chat');return false;" data-tab="chat" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+          Live Chat
+        </a>
+        <a href="#" onclick="showTab('help');return false;" data-tab="help" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Help Messages
+        </a>
+
+        <div class="cc-nav-section">System</div>
+        <a href="#" onclick="showTab('footer');return false;" data-tab="footer" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l2-7 4 14 2-7h6"/></svg>
+          Footer Editor
+        </a>
+        <a href="#" onclick="showTab('ai');return false;" data-tab="ai" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          AI Assistant
+        </a>
+        <a href="#" onclick="showTab('theme');return false;" data-tab="theme" class="cc-nav-link">
+          <svg class="nav-ico w-[17px] h-[17px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
+          Appearance
+        </a>
+      </nav>
+
+      <div class="p-4 border-t" style="border-color:var(--cc-border);">
+        <div id="adminUserBox" class="flex items-center gap-3 px-1">
+          <div class="cc-avatar" id="adminAvatar">A</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[13px] font-bold truncate" id="adminName">Admin</div>
+            <div class="text-[10px] uppercase tracking-wider" style="color:var(--cc-gold);">Super Controller</div>
+          </div>
+          <button onclick="logout()" title="Logout" class="p-2 rounded-lg hover:bg-white/10 transition" style="color:#f87171;">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= MOBILE HEADER ================= -->
+    <div class="lg:hidden fixed top-0 left-0 right-0 z-50 cc-topbar flex items-center justify-between px-4" style="height:56px;">
+      <button onclick="document.getElementById('sidebar').classList.toggle('open')" style="color:var(--cc-emerald);">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <span class="cc-brand">COMMAND <span class="accent">CENTER</span></span>
+      <button onclick="logout()" style="color:#f87171;">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7"/></svg>
+      </button>
+    </div>
+
+    <!-- ================= MAIN ================= -->
+    <main class="cc-main">
+      <div class="cc-topbar hidden lg:flex items-center justify-between px-8 py-3">
+        <div id="topbarTitle" class="text-[15px] font-bold" style="color:var(--cc-emerald);">CONTROL ROOM</div>
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full inline-block pulse-dot" style="background:var(--cc-green);"></span>
+          <span class="text-xs" style="color:var(--cc-muted);">Live system monitor</span>
+        </div>
+      </div>
+
+      <div class="p-4 md:p-6 lg:p-8">
+
+        <!-- ===== CONTROL ROOM ===== -->
+        <div id="tab-overview" class="tab-content cc-fade">
+          <h1 class="text-2xl font-black tracking-tight">Control <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-yellow-400">Room</span></h1>
+          <p class="text-sm mt-1" style="color:var(--cc-muted);">Full command over every activity on the platform.</p>
+
+          <div id="overviewStats" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 mt-6"></div>
+          <div id="overviewStats2" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 mt-4"></div>
+
+          <div class="grid lg:grid-cols-3 gap-4 mt-6">
+            <div class="cc-card p-5 lg:col-span-1">
+              <h3 class="font-bold text-sm mb-4 flex items-center gap-2" style="color:var(--cc-gold);">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                System State
+              </h3>
+              <div id="systemInfo" class="space-y-3 text-sm"></div>
+            </div>
+
+            <div class="cc-card p-5 lg:col-span-2">
+              <h3 class="font-bold text-sm mb-4 flex items-center gap-2" style="color:var(--cc-gold);">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                Quick Command
+              </h3>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="quickActions"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== USERS ===== -->
+        <div id="tab-users" class="tab-content hidden cc-fade">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h1 class="text-2xl font-black tracking-tight">Users</h1>
+              <p class="text-sm mt-1" style="color:var(--cc-muted);">Every seller and client â€” activate, pause, delete, grant free access.</p>
+            </div>
+          </div>
+          <div id="usersMessage" class="hidden mb-3 text-sm"></div>
+          <div class="cc-card p-4 mb-4">
+            <div class="flex flex-col md:flex-row gap-3">
+              <input id="userSearch" class="cc-input flex-1" placeholder="Search name, email, phone, business...">
+              <select id="userRoleFilter" class="cc-input cc-select md:w-40"><option value="">All Roles</option><option value="SELLER">Seller</option><option value="CLIENT">Client</option></select>
+              <select id="userStatusFilter" class="cc-input cc-select md:w-44"><option value="">All Status</option><option value="active">Active</option><option value="paused">Paused</option><option value="free">Free Access</option></select>
+              <button onclick="filterUsers()" class="cc-btn cc-btn-primary">Search</button>
+              <button onclick="clearUserFilters()" class="cc-btn cc-btn-ghost">Reset</button>
+            </div>
+          </div>
+          <div class="cc-card overflow-x-auto">
+            <table class="cc-table">
+              <thead><tr><th>User</th><th class="hidden lg:table-cell">Business</th><th class="hidden md:table-cell">Phone</th><th>Role</th><th>State</th><th class="hidden lg:table-cell">Wallet</th><th>Actions</th></tr></thead>
+              <tbody id="usersBody"><tr><td colspan="7" class="text-center py-8" style="color:var(--cc-muted);">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ===== DELETED USERS ===== -->
+        <div id="tab-deleted" class="tab-content hidden cc-fade">
+          <h1 class="text-2xl font-black tracking-tight">Deleted Users</h1>
+          <p class="text-sm mt-1 mb-4" style="color:var(--cc-muted);">Soft-deleted accounts â€” restore to bring them back and reactivate.</p>
+          <div id="deletedMessage" class="hidden mb-3 text-sm"></div>
+          <div class="cc-card p-4 mb-4">
+            <div class="flex flex-col md:flex-row gap-3">
+              <input id="deletedSearch" class="cc-input flex-1" placeholder="Search deleted user name, email, business...">
+              <button onclick="filterDeletedUsers()" class="cc-btn cc-btn-primary">Search</button>
+            </div>
+          </div>
+          <div class="cc-card overflow-x-auto">
+            <table class="cc-table">
+              <thead><tr><th>User</th><th>Role</th><th>Deleted At</th><th>Actions</th></tr></thead>
+              <tbody id="deletedBody"><tr><td colspan="4" class="text-center py-8" style="color:var(--cc-muted);">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ===== ORDERS ===== -->
+        <div id="tab-orders" class="tab-content hidden cc-fade">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h1 class="text-2xl font-black tracking-tight">Orders</h1>
+              <p class="text-sm mt-1" style="color:var(--cc-muted);">Every purchase request across the marketplace.</p>
+            </div>
+          </div>
+          <div id="ordersMessage" class="hidden mb-3 text-sm"></div>
+          <div class="cc-card p-4 mb-4">
+            <div class="flex flex-col md:flex-row gap-3">
+              <input id="ordersSearch" class="cc-input flex-1" placeholder="Search product, client, seller...">
+              <select id="ordersStatusFilter" class="cc-input cc-select md:w-44"><option value="">All Status</option><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option></select>
+              <button onclick="filterOrders()" class="cc-btn cc-btn-primary">Search</button>
+              <button onclick="clearOrderFilters()" class="cc-btn cc-btn-ghost">Reset</button>
+            </div>
+          </div>
+          <div class="cc-card overflow-x-auto">
+            <table class="cc-table">
+              <thead><tr><th>Product</th><th class="hidden md:table-cell">Client</th><th class="hidden lg:table-cell">Seller</th><th>Status</th><th class="hidden xl:table-cell">Message</th><th>Actions</th></tr></thead>
+              <tbody id="ordersBody"><tr><td colspan="6" class="text-center py-8" style="color:var(--cc-muted);">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ===== POSTS ===== -->
+        <div id="tab-posts" class="tab-content hidden cc-fade">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h1 class="text-2xl font-black tracking-tight">Posts</h1>
+              <p class="text-sm mt-1" style="color:var(--cc-muted);">All seller posts â€” review, republish, or remove any content.</p>
+            </div>
+          </div>
+          <div id="postsMessage" class="hidden mb-3 text-sm"></div>
+          <div class="cc-card p-4 mb-4">
+            <div class="flex flex-col md:flex-row gap-3">
+              <input id="postSearch" class="cc-input flex-1" placeholder="Search title, seller, business...">
+              <select id="postStatusFilter" class="cc-input cc-select md:w-44"><option value="">All Status</option><option value="posted">Posted</option><option value="scheduled">Scheduled</option><option value="draft">Draft</option><option value="failed">Failed</option></select>
+              <button onclick="filterPosts()" class="cc-btn cc-btn-primary">Search</button>
+              <button onclick="clearPostFilters()" class="cc-btn cc-btn-ghost">Reset</button>
+            </div>
+          </div>
+          <div class="cc-card overflow-x-auto">
+            <table class="cc-table">
+              <thead><tr><th>Post</th><th class="hidden md:table-cell">Seller</th><th class="hidden lg:table-cell">Platforms</th><th>Status</th><th class="hidden xl:table-cell">Created</th><th>Actions</th></tr></thead>
+              <tbody id="postsBody"><tr><td colspan="6" class="text-center py-8" style="color:var(--cc-muted);">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ===== PRODUCTS ===== -->
+        <div id="tab-products" class="tab-content hidden cc-fade">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h1 class="text-2xl font-black tracking-tight">Marketplace Products</h1>
+              <p class="text-sm mt-1" style="color:var(--cc-muted);">Every seller product â€” photos, videos, pricing and availability.</p>
+            </div>
+          </div>
+          <div id="productsMessage" class="hidden mb-3 text-sm"></div>
+          <div class="cc-card p-4 mb-4">
+            <div class="flex flex-col md:flex-row gap-3">
+              <input id="productsSearch" class="cc-input flex-1" placeholder="Search product, seller, category...">
+              <select id="productsAvailFilter" class="cc-input cc-select md:w-44"><option value="">All Status</option><option value="true">Available</option><option value="false">Paused</option></select>
+              <button onclick="filterProducts()" class="cc-btn cc-btn-primary">Search</button>
+              <button onclick="clearProductFilters()" class="cc-btn cc-btn-ghost">Reset</button>
+            </div>
+          </div>
+          <div id="productsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- ===== MEDIA ===== -->
+        <div id="tab-media" class="tab-content hidden cc-fade">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h1 class="text-2xl font-black tracking-tight">Media</h1>
+              <p class="text-sm mt-1" style="color:var(--cc-muted);">Every image & video upload across the platform.</p>
+            </div>
+          </div>
+          <div id="mediaMessage" class="hidden mb-3 text-sm"></div>
+          <div class="cc-card p-4 mb-4">
+            <div class="flex flex-col md:flex-row gap-3">
+              <input id="mediaSearch" class="cc-input flex-1" placeholder="Search file, seller...">
+              <select id="mediaTypeFilter" class="cc-input cc-select md:w-44"><option value="">All Types</option><option value="image">Image</option><option value="video">Video</option></select>
+              <button onclick="filterMedia()" class="cc-btn cc-btn-primary">Search</button>
+              <button onclick="clearMediaFilters()" class="cc-btn cc-btn-ghost">Reset</button>
+            </div>
+          </div>
+          <div id="mediaGrid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
+          <div class="cc-card p-4 mt-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-lg font-black tracking-tight">YouTube trading videos</h2>
+                <p class="text-xs mt-1" style="color:var(--cc-muted);">Real YouTube Data API results. No simulated or sample videos.</p>
+              </div>
+              <a href="/videos" target="_blank" rel="noopener" class="cc-btn cc-btn-ghost px-3 py-1 text-xs">Open public page</a>
+            </div>
+            <form id="adminYoutubeForm" class="flex flex-col md:flex-row gap-3 mb-3" role="search">
+              <input id="adminYoutubeSearch" class="cc-input flex-1" value="trading" placeholder="Search real YouTube trading videos..." aria-label="Search YouTube videos">
+              <button type="submit" class="cc-btn cc-btn-primary">Search videos</button>
+            </form>
+            <p id="adminYoutubeStatus" class="text-sm mb-3" style="color:var(--cc-muted);">Loading real YouTube results...</p>
+            <div id="adminYoutubeGrid" class="yt-grid"></div>
+          </div>
+        </div>
+
+        <!-- ===== SOCIAL ACCOUNTS ===== -->
+        <div id="tab-socials" class="tab-content hidden cc-fade">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h1 class="text-2xl font-black tracking-tight">Social Accounts</h1>
+              <p class="text-sm mt-1" style="color:var(--cc-muted);">All connected social platforms of every seller.</p>
+            </div>
+          </div>
+          <div id="socialsMessage" class="hidden mb-3 text-sm"></div>
+          <div class="cc-card p-4 mb-4">
+            <div class="flex flex-col md:flex-row gap-3">
+              <input id="socialsSearch" class="cc-input flex-1" placeholder="Search account name, seller...">
+              <select id="socialsPlatformFilter" class="cc-input cc-select md:w-44"><option value="">All Platforms</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="whatsapp">WhatsApp</option><option value="twitter">Twitter/X</option><option value="youtube">YouTube</option></select>
+              <select id="socialsConnectedFilter" class="cc-input cc-select md:w-40"><option value="">All</option><option value="true">Connected</option><option value="false">Disconnected</option></select>
+              <button onclick="filterSocials()" class="cc-btn cc-btn-primary">Search</button>
+              <button onclick="clearSocialFilters()" class="cc-btn cc-btn-ghost">Reset</button>
+            </div>
+          </div>
+          <div class="cc-card overflow-x-auto">
+            <table class="cc-table">
+              <thead><tr><th>Account</th><th class="hidden md:table-cell">Owner</th><th>Platform</th><th>Status</th><th class="hidden lg:table-cell">Connected</th><th>Profile</th></tr></thead>
+              <tbody id="socialsBody"><tr><td colspan="6" class="text-center py-8" style="color:var(--cc-muted);">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ===== TRANSACTIONS ===== -->
+        <div id="tab-transactions" class="tab-content hidden cc-fade">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h1 class="text-2xl font-black tracking-tight">Transactions</h1>
+              <p class="text-sm mt-1" style="color:var(--cc-muted);">The full financial ledger of the platform.</p>
+            </div>
+          </div>
+          <div id="txSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4"></div>
+          <div class="cc-card p-4 mb-4">
+            <div class="flex flex-col md:flex-row gap-3">
+              <input id="txSearch" class="cc-input flex-1" placeholder="Search user, description, reference...">
+              <select id="txTypeFilter" class="cc-input cc-select md:w-40"><option value="">All Types</option><option value="subscription">Subscription</option><option value="topup">Top-up</option><option value="deduction">Deduction</option><option value="bonus">Bonus</option><option value="purchase">Purchase</option></select>
+              <select id="txStatusFilter" class="cc-input cc-select md:w-40"><option value="">All Status</option><option value="completed">Completed</option><option value="pending">Pending</option></select>
+              <button onclick="filterTransactions()" class="cc-btn cc-btn-primary">Search</button>
+              <button onclick="clearTxFilters()" class="cc-btn cc-btn-ghost">Reset</button>
+            </div>
+          </div>
+          <div class="cc-card overflow-x-auto">
+            <table class="cc-table">
+              <thead><tr><th>User</th><th>Type</th><th>Amount</th><th class="hidden md:table-cell">Description</th><th class="hidden lg:table-cell">Provider</th><th>Status</th><th class="hidden xl:table-cell">Date</th></tr></thead>
+              <tbody id="txBody"><tr><td colspan="7" class="text-center py-8" style="color:var(--cc-muted);">Loading...</td></tr></tbody>
+            </table>
+          </div>
+          <div id="txPagination" class="flex justify-center gap-2 mt-4"></div>
+        </div>
+
+        <!-- ===== REVENUE ===== -->
+        <div id="tab-revenue" class="tab-content hidden cc-fade">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h1 class="text-2xl font-black tracking-tight">Revenue</h1>
+              <p class="text-sm mt-1" style="color:var(--cc-muted);">Per-seller earnings from subscriptions and top-ups.</p>
+            </div>
+          </div>
+          <div id="revenueSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4"></div>
+          <div class="cc-card overflow-x-auto">
+            <table class="cc-table">
+              <thead><tr><th>Seller</th><th class="hidden md:table-cell">Business</th><th class="hidden lg:table-cell">Wallet</th><th>Products</th><th class="hidden lg:table-cell">Orders</th><th>Subscriptions</th><th>Top-ups</th><th>Total Paid</th></tr></thead>
+              <tbody id="revenueBody"><tr><td colspan="8" class="text-center py-8" style="color:var(--cc-muted);">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ===== SUBSCRIPTIONS ===== -->
+        <div id="tab-subscriptions" class="tab-content hidden cc-fade">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h1 class="text-2xl font-black tracking-tight">Subscriptions</h1>
+              <p class="text-sm mt-1" style="color:var(--cc-muted);">Seller subscription status and daily rate control.</p>
+            </div>
+          </div>
+
+          <div class="grid lg:grid-cols-3 gap-4 mb-4">
+            <div class="cc-card p-5 lg:col-span-1">
+              <h3 class="font-bold text-sm mb-1 flex items-center gap-2" style="color:var(--cc-gold);">Daily Subscription Rate</h3>
+              <p class="text-xs mb-4" style="color:var(--cc-muted);">Update the daily rate in RWF. Applies to all active sellers.</p>
+              <div class="flex gap-3">
+                <input id="dailyRateInput" type="number" min="0" class="cc-input">
+                <button onclick="saveDailyRate()" class="cc-btn cc-btn-primary whitespace-nowrap">Save</button>
+              </div>
+              <div id="rateMessage" class="hidden mt-3 text-sm"></div>
+              <div class="border-t mt-5 pt-4" style="border-color:var(--cc-border);">
+                <p class="text-xs" style="color:var(--cc-muted);">When a seller's wallet reaches 0 RWF, their products and posts are instantly paused until they top up or get free access.</p>
+              </div>
+            </div>
+            <div class="cc-card p-4 lg:col-span-2">
+              <div class="flex flex-col md:flex-row gap-3">
+                <input id="subsSearch" class="cc-input flex-1" placeholder="Search seller, business, email...">
+                <select id="subsStatusFilter" class="cc-input cc-select md:w-44"><option value="">All</option><option value="active">Active</option><option value="expired">Expired</option></select>
+                <button onclick="filterSubscriptions()" class="cc-btn cc-btn-primary">Search</button>
+                <button onclick="clearSubFilters()" class="cc-btn cc-btn-ghost">Reset</button>
+              </div>
+            </div>
+          </div>
+          <div id="subsMessage" class="hidden mb-3 text-sm"></div>
+          <div class="cc-card overflow-x-auto">
+            <table class="cc-table">
+              <thead><tr><th>Seller</th><th class="hidden lg:table-cell">Wallet</th><th>Tier</th><th>Expiry</th><th class="hidden lg:table-cell">Days Active</th><th>Status</th></tr></thead>
+              <tbody id="subsBody"><tr><td colspan="6" class="text-center py-8" style="color:var(--cc-muted);">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ===== LIVE CHAT ===== -->
+        <div id="tab-chat" class="tab-content hidden cc-fade">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h1 class="text-2xl font-black tracking-tight">Live Chat</h1>
+              <p class="text-sm mt-1" style="color:var(--cc-muted);">Monitor every conversation on the platform.</p>
+            </div>
+          </div>
+          <div id="chatStatsBar" class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-4"></div>
+          <div class="grid lg:grid-cols-3 gap-4">
+            <div class="cc-card lg:col-span-1 overflow-hidden">
+              <div class="px-4 py-3 border-b" style="border-color:var(--cc-border);"><h3 class="font-bold text-sm">Rooms</h3></div>
+              <div id="chatRoomsList" class="cc-scroll max-h-[520px] overflow-y-auto divide-y" style="border-color:var(--cc-border);"></div>
+            </div>
+            <div class="cc-card lg:col-span-2 flex flex-col">
+              <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color:var(--cc-border);">
+                <div>
+                  <h3 class="font-bold text-sm" id="chatRoomTitle">Select a room</h3>
+                  <p class="text-xs mt-0.5" id="chatRoomMeta" style="color:var(--cc-muted);"></p>
+                </div>
+                <button id="chatRoomActions" onclick="clearChatRoom()" class="cc-btn cc-btn-danger text-xs" style="display:none;">Clear Room</button>
+              </div>
+              <div id="chatMessagesView" class="cc-scroll flex-1 p-5 space-y-3 max-h-[440px] overflow-y-auto" style="min-height:260px;"></div>
+              <div class="p-3 border-t flex gap-2" style="border-color:var(--cc-border);">
+                <input id="chatSearchInput" class="cc-input flex-1" placeholder="Search in messages..." onkeyup="if(event.key==='Enter')searchChatMessages()">
+                <button onclick="searchChatMessages()" class="cc-btn cc-btn-ghost">Search</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== HELP MESSAGES ===== -->
+        <div id="tab-help" class="tab-content hidden cc-fade">
+          <h1 class="text-2xl font-black tracking-tight">Help Messages</h1>
+          <p class="text-sm mt-1 mb-4" style="color:var(--cc-muted);">Support requests from visitors and users.</p>
+          <div id="helpMessage" class="hidden mb-3 text-sm"></div>
+          <div id="helpMessagesList" class="grid gap-4"></div>
+        </div>
+
+        <!-- ===== FOOTER EDITOR ===== -->
+        <div id="tab-footer" class="tab-content hidden cc-fade">
+          <h1 class="text-2xl font-black tracking-tight">Footer <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-yellow-400">Editor</span></h1>
+          <p class="text-sm mt-1 mb-4" style="color:var(--cc-muted);">Change the footer on all pages whenever you want â€” it saves instantly.</p>
+          <div id="footerMessage" class="hidden mb-3 text-sm"></div>
+          <div class="cc-card p-6 max-w-3xl space-y-5">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider mb-2" style="color:var(--cc-muted);">About Text</label>
+              <textarea id="ftAbout" rows="3" class="cc-input" placeholder="About the platform..."></textarea>
+            </div>
+            <div class="grid md:grid-cols-2 gap-4">
+              <div><label class="block text-xs font-bold uppercase tracking-wider mb-2" style="color:var(--cc-muted);">Phone</label><input id="ftPhone" class="cc-input" placeholder="+250 7XX XXX XXX"></div>
+              <div><label class="block text-xs font-bold uppercase tracking-wider mb-2" style="color:var(--cc-muted);">Email</label><input id="ftEmail" class="cc-input" placeholder="info@publistic.rw"></div>
+            </div>
+            <div class="grid md:grid-cols-2 gap-4">
+              <div><label class="block text-xs font-bold uppercase tracking-wider mb-2" style="color:var(--cc-muted);">Address</label><input id="ftAddress" class="cc-input" placeholder="Kigali, Rwanda"></div>
+              <div><label class="block text-xs font-bold uppercase tracking-wider mb-2" style="color:var(--cc-muted);">Copyright</label><input id="ftCopyright" class="cc-input" placeholder="(c) PubliScite"></div>
+            </div>
+            <div class="border-t pt-5" style="border-color:var(--cc-border);">
+              <label class="block text-xs font-bold uppercase tracking-wider mb-2" style="color:var(--cc-gold);">Paypack Cash-out Phone</label>
+              <input id="ftAdminPhone" class="cc-input" placeholder="+250 7XX XXX XXX">
+            </div>
+            <div class="border-t pt-5" style="border-color:var(--cc-border);">
+              <label class="block text-xs font-bold uppercase tracking-wider mb-3" style="color:var(--cc-muted);">Social Links</label>
+              <div class="grid md:grid-cols-2 gap-4">
+                <div><label class="block text-xs mb-1" style="color:var(--cc-muted);">Facebook</label><input id="ftFb" class="cc-input" placeholder="https://facebook.com/..."></div>
+                <div><label class="block text-xs mb-1" style="color:var(--cc-muted);">Instagram</label><input id="ftIg" class="cc-input" placeholder="https://instagram.com/..."></div>
+                <div><label class="block text-xs mb-1" style="color:var(--cc-muted);">TikTok</label><input id="ftTt" class="cc-input" placeholder="https://tiktok.com/..."></div>
+                <div><label class="block text-xs mb-1" style="color:var(--cc-muted);">WhatsApp</label><input id="ftWa" class="cc-input" placeholder="https://wa.me/..."></div>
+                <div><label class="block text-xs mb-1" style="color:var(--cc-muted);">Twitter/X</label><input id="ftTw" class="cc-input" placeholder="https://twitter.com/..."></div>
+                <div><label class="block text-xs mb-1" style="color:var(--cc-muted);">YouTube</label><input id="ftYt" class="cc-input" placeholder="https://youtube.com/@..."></div>
+              </div>
+            </div>
+            <div>
+              <button onclick="saveFooter()" class="cc-btn cc-btn-gold">Publish Footer Changes</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== AI ASSISTANT ===== -->
+        <div id="tab-ai" class="tab-content hidden cc-fade">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h1 class="text-2xl font-black tracking-tight">Grok AI Assistant</h1>
+              <p class="text-sm mt-1" style="color:var(--cc-muted);">Caption generator and AI insights powered by xAI Grok.</p>
+            </div>
+          </div>
+          <div class="grid lg:grid-cols-2 gap-4">
+            <div class="cc-card p-6">
+              <h3 class="font-bold text-sm mb-4" style="color:var(--cc-gold);">Caption Generator</h3>
+              <div class="space-y-3">
+                <input id="aiProductName" class="cc-input" placeholder="Product name (e.g. Fresh Avocados)">
+                <input id="aiProductType" class="cc-input" placeholder="Product type (food, fashion, electronics...)">
+                <textarea id="aiDescription" rows="2" class="cc-input" placeholder="Description (optional)"></textarea>
+                <div class="grid grid-cols-2 gap-3">
+                  <select id="aiLanguage" class="cc-input cc-select"><option value="rw">Kinyarwanda</option><option value="en">English</option><option value="fr">French</option></select>
+                  <select id="aiPlatform" class="cc-input cc-select"><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="whatsapp">WhatsApp</option></select>
+                </div>
+                <select id="aiTone" class="cc-input cc-select"><option value="friendly, confident, professional">Friendly & Professional</option><option value="casual, fun, trendy">Casual & Fun</option><option value="formal, authoritative">Formal & Authoritative</option><option value="urgent, promotional, exciting">Promotional & Urgent</option></select>
+                <button onclick="generateAICaption()" id="aiCaptionBtn" class="cc-btn cc-btn-primary w-full justify-center">Generate Caption</button>
+              </div>
+              <div id="aiCaptionResult" class="mt-4 hidden">
+                <div class="rounded-xl p-4" style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);">
+                  <div class="flex items-center justify-between mb-2">
+                    <span id="aiCaptionSource" class="text-xs font-bold" style="color:var(--cc-emerald);">Grok Generated</span>
+                    <button onclick="copyAICaption()" class="text-xs" style="color:var(--cc-muted);">Copy</button>
+                  </div>
+                  <p id="aiCaptionText" class="text-sm whitespace-pre-wrap" style="color:var(--cc-text);"></p>
+                  <p id="aiCaptionHashtags" class="text-xs mt-2" style="color:var(--cc-gold);"></p>
+                </div>
+              </div>
+            </div>
+            <div class="cc-card p-6 flex flex-col">
+              <h3 class="font-bold text-sm mb-4" style="color:var(--cc-gold);">AI Chat</h3>
+              <div id="aiChatMessages" class="cc-scroll flex-1 space-y-3 mb-4 max-h-[350px] overflow-y-auto p-3 rounded-xl" style="background:rgba(0,0,0,0.25);border:1px solid var(--cc-border);"></div>
+              <div class="flex gap-2">
+                <input id="aiChatInput" class="cc-input flex-1" placeholder="Ask Grok anything..." onkeyup="if(event.key==='Enter')sendAIChat()">
+                <button onclick="sendAIChat()" id="aiChatBtn" class="cc-btn cc-btn-primary">Send</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== APPEARANCE / THEME ===== -->
+        <div id="tab-theme" class="tab-content hidden cc-fade">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h1 class="text-2xl font-black tracking-tight">Appearance <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-yellow-400">Manager</span></h1>
+              <p class="text-sm mt-1" style="color:var(--cc-muted);">Change the colors and look of the seller dashboard and client marketplace â€” applied instantly on every page.</p>
+            </div>
+          </div>
+          <div id="themeMsg" class="hidden mb-3 text-sm"></div>
+
+          <div class="grid lg:grid-cols-5 gap-4">
+            <div class="lg:col-span-2 space-y-4">
+              <div class="cc-card p-5">
+                <h3 class="font-bold text-sm mb-4 flex items-center gap-2" style="color:var(--cc-gold);">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+                  Quick Presets
+                </h3>
+                <div id="themePresetsRow" class="flex flex-wrap gap-2"></div>
+              </div>
+
+              <div class="cc-card p-5 space-y-4">
+                <h3 class="font-bold text-sm mb-4 flex items-center gap-2" style="color:var(--cc-gold);">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                  Custom Colors
+                </h3>
+                <div class="cc-color-row">
+                  <input id="themePrimary" type="color" value="#6366f1" class="w-9 h-9 rounded-lg cursor-pointer bg-transparent border" style="border-color:var(--cc-border);padding:0;">
+                  <div class="flex-1"><div class="font-bold text-[13px]">Primary Color</div><div class="text-[11px]" style="color:var(--cc-muted);">Buttons, links, highlights, active accents.</div></div>
+                </div>
+                <div class="cc-color-row">
+                  <input id="themeSidebar" type="color" value="#0a0f24" class="w-9 h-9 rounded-lg cursor-pointer bg-transparent border" style="border-color:var(--cc-border);padding:0;">
+                  <div class="flex-1"><div class="font-bold text-[13px]">Sidebar Color</div><div class="text-[11px]" style="color:var(--cc-muted);">Dark sidebar of the seller dashboard.</div></div>
+                </div>
+                <div class="cc-color-row">
+                  <input id="themeBg" type="color" value="#f1f5f9" class="w-9 h-9 rounded-lg cursor-pointer bg-transparent border" style="border-color:var(--cc-border);padding:0;">
+                  <div class="flex-1"><div class="font-bold text-[13px]">Page Background</div><div class="text-[11px]" style="color:var(--cc-muted);">Background of the seller & client pages.</div></div>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider mb-2" style="color:var(--cc-muted);">Font Family</label>
+                  <select id="themeFont" class="cc-input cc-select">
+                    <option value="Inter">Inter</option>
+                    <option value="Poppins">Poppins</option>
+                    <option value="Roboto">Roboto</option>
+                    <option value="Lato">Lato</option>
+                    <option value="Montserrat">Montserrat</option>
+                    <option value="Nunito">Nunito</option>
+                    <option value="Open Sans">Open Sans</option>
+                    <option value="Playfair Display">Playfair Display</option>
+                  </select>
+                </div>
+                <div class="flex gap-3 pt-1">
+                  <button onclick="saveTheme()" class="cc-btn cc-btn-gold flex-1 justify-center">Save & Apply</button>
+                  <button onclick="resetTheme()" class="cc-btn cc-btn-ghost">Reset to Default</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-3">
+              <div class="cc-card p-5 h-full">
+                <h3 class="font-bold text-sm mb-1 flex items-center gap-2" style="color:var(--cc-gold);">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+                  Live Preview
+                </h3>
+                <p class="text-[11px] mb-4" style="color:var(--cc-muted);">Updates as you pick colors â€” no save needed.</p>
+
+                <div id="themePreview" class="pv space-y-4">
+                  <div>
+                    <div class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--cc-muted);">Seller Dashboard</div>
+                    <div class="flex rounded-xl overflow-hidden border" style="border-color:var(--cc-border);height:150px;background:var(--pv-bg);">
+                      <div style="width:150px;background:var(--pv-sidebar);padding:12px;">
+                        <div style="font-size:9px;font-weight:800;color:var(--pv-primary);letter-spacing:0.5px;">PUBLISTIC</div>
+                        <div style="height:6px;width:70%;margin-top:14px;border-radius:3px;background:var(--pv-primary);opacity:0.95;"></div>
+                        <div style="height:6px;width:55%;margin-top:9px;border-radius:3px;background:rgba(255,255,255,0.25);"></div>
+                        <div style="height:6px;width:62%;margin-top:9px;border-radius:3px;background:rgba(255,255,255,0.25);"></div>
+                        <div style="height:6px;width:48%;margin-top:9px;border-radius:3px;background:rgba(255,255,255,0.25);"></div>
+                        <div style="margin-top:16px;height:18px;width:64px;border-radius:6px;background:var(--pv-primary);"></div>
+                      </div>
+                      <div style="flex:1;padding:12px;background:var(--pv-bg);">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                          <div style="height:10px;width:120px;border-radius:4px;background:var(--pv-sidebar);opacity:0.85;"></div>
+                          <div style="height:16px;width:70px;border-radius:7px;background:var(--pv-primary);"></div>
+                        </div>
+                        <div style="display:flex;gap:8px;margin-top:14px;">
+                          <div style="flex:1;height:64px;border-radius:10px;background:#ffffff;border:1px solid rgba(0,0,0,0.06);padding:8px;">
+                            <div style="height:6px;width:45%;border-radius:3px;background:var(--pv-primary);"></div>
+                            <div style="height:6px;width:70%;margin-top:6px;border-radius:3px;background:rgba(0,0,0,0.12);"></div>
+                            <div style="display:flex;gap:5px;margin-top:8px;"><div style="flex:1;height:6px;width:22px;border-radius:3px;background:var(--pv-primary);opacity:0.5;"></div><div style="flex:1;height:6px;border-radius:3px;background:rgba(0,0,0,0.1);"></div></div>
+                          </div>
+                          <div style="flex:1;height:64px;border-radius:10px;background:#ffffff;border:1px solid rgba(0,0,0,0.06);padding:8px;">
+                            <div style="height:6px;width:55%;border-radius:3px;background:var(--pv-primary);opacity:0.85;"></div>
+                            <div style="height:6px;width:65%;margin-top:6px;border-radius:3px;background:rgba(0,0,0,0.12);"></div>
+                            <div style="display:flex;gap:5px;margin-top:8px;"><div style="flex:1;height:6px;border-radius:3px;background:rgba(0,0,0,0.1);"></div><div style="flex:1;height:6px;border-radius:3px;background:var(--pv-primary);opacity:0.6;"></div></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--cc-muted);">Client Marketplace</div>
+                    <div class="rounded-xl overflow-hidden border" style="border-color:var(--cc-border);height:150px;background:var(--pv-bg);display:flex;flex-direction:column;">
+                      <div style="height:36px;background:#ffffff;border-bottom:1px solid rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:space-between;padding:0 12px;">
+                        <div style="font-size:9px;font-weight:800;color:var(--pv-primary);">SHOP</div>
+                        <div style="display:flex;gap:6px;">
+                          <div style="height:6px;width:34px;border-radius:3px;background:var(--pv-primary);opacity:0.4;"></div>
+                          <div style="height:6px;width:30px;border-radius:3px;background:rgba(0,0,0,0.12);"></div>
+                          <div style="height:6px;width:26px;border-radius:3px;background:rgba(0,0,0,0.12);"></div>
+                          <div style="height:16px;width:46px;border-radius:7px;background:var(--pv-primary);"></div>
+                        </div>
+                      </div>
+                      <div style="padding:10px 12px;">
+                        <div style="height:8px;width:58%;border-radius:4px;background:var(--pv-primary);opacity:0.85;"></div>
+                        <div style="height:6px;width:40%;margin-top:6px;border-radius:3px;background:rgba(0,0,0,0.12);"></div>
+                        <div style="display:flex;gap:8px;margin-top:10px;">
+                          <div style="height:56px;flex:1;border-radius:9px;background:#ffffff;border:1px solid rgba(0,0,0,0.06);"></div>
+                          <div style="height:56px;flex:1;border-radius:9px;background:#ffffff;border:1px solid rgba(0,0,0,0.06);"></div>
+                          <div style="height:56px;flex:1;border-radius:9px;background:#ffffff;border:1px solid rgba(0,0,0,0.06);"></div>
+                        </div>
+                        <div style="margin-top:10px;display:flex;justify-content:center;">
+                          <div style="height:20px;width:110px;border-radius:9px;background:var(--pv-primary);"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= USER DETAIL MODAL ================= -->
+  <div id="userModal" class="cc-modal-overlay hidden" onclick="if(event.target===this)closeUserModal()">
+    <div class="cc-modal">
+      <div class="p-6 pb-0">
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div id="umAvatar" class="cc-avatar" style="width:64px;height:64px;font-size:26px;">?</div>
+            <div>
+              <div class="text-xl font-black" id="umName">...</div>
+              <div class="text-[12px] flex items-center gap-2 mt-1" style="color:var(--cc-muted);">
+                <span id="umEmail">...</span>
+              </div>
+              <div class="flex items-center gap-2 mt-2" id="umBadges"></div>
+            </div>
+          </div>
+          <button onclick="closeUserModal()" class="p-2 rounded-lg hover:bg-white/10 transition" style="color:var(--cc-muted);">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2 mt-5" id="umStats"></div>
+      </div>
+
+      <div class="p-6">
+        <div class="grid md:grid-cols-2 gap-x-6 gap-y-3 text-[13px]" id="umDetails"></div>
+
+        <h3 class="font-bold text-sm mt-5 mb-3 flex items-center gap-2" style="color:var(--cc-gold);">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Recent Transactions
+        </h3>
+        <div id="umTx" class="text-[12px] space-y-2"></div>
+
+        <div class="flex flex-wrap gap-2 mt-6 pt-4 border-t" style="border-color:var(--cc-border);" id="umActions"></div>
+      </div>
+    </div>
+  </div>
+
+<script src="/js/fetch-guard.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/icons.js"></script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/motion.js"></script>
+  <script src="/js/youtube.js"></script>
+  <script src="/js/live-client.js"></script>
+  <script src="/js/upload-client.js"></script>
+  <script src="/js/control-center.js"></script>
+  <script src="/js/admin.js"></script>
+  <script src="/js/chat-widget.js"></script>
+  <script>window.PUBLISTIC_SOCIAL_CONFIG = { showFriends: false, showFeed: false };</script>
+  <script src="/js/social-features.js"></script>
+<script src="/js/ai-assistant.js" defer></script>
+</body>
+</html>
