@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="rw">
+<html lang="rw-RW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#0a0f24">
   <meta name="description" content="Icyicaro cy'ubuyobozi bwa Publistic Business - Ibaruwa, amabwiriza, users na settings.">
+  <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="/css/tailwind.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -247,6 +248,34 @@
           <div id="overviewStats" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 mt-6"></div>
           <div id="overviewStats2" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 mt-4"></div>
 
+          <div class="cc-card p-5 mt-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-sm flex items-center gap-2" style="color:var(--cc-gold);">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                  Merchant balance &amp; payout
+                </h3>
+                <p class="text-xs mt-1" style="color:var(--cc-muted);">Available Paypack cash balance collected from verified mobile-money payments.</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[10px] uppercase tracking-wider" style="color:var(--cc-muted);">Available</p>
+                <p class="text-2xl font-black text-emerald-400"><span id="merchantBalanceValue">—</span> <span class="text-sm">RWF</span></p>
+              </div>
+            </div>
+            <div class="grid md:grid-cols-3 gap-3 mt-4">
+              <input id="payoutPhone" class="cc-input" placeholder="Paypack cash-out phone (078...)" aria-label="Paypack cash-out phone">
+              <input id="payoutAmount" class="cc-input" type="number" min="1" max="5000000" step="1" placeholder="Amount RWF" aria-label="Payout amount">
+              <button id="payoutBtn" onclick="submitPayout()" class="cc-btn cc-btn-primary justify-center">Cash out with Paypack</button>
+            </div>
+            <div id="payoutMessage" class="hidden mt-3 text-sm"></div>
+            <div class="mt-5 overflow-x-auto">
+              <table class="cc-table w-full text-left">
+                <thead><tr><th>Payout</th><th>Phone</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody id="payoutHistoryBody"><tr><td colspan="5" style="color:var(--cc-muted);">Loading payout history...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
           <div class="grid lg:grid-cols-3 gap-4 mt-6">
             <div class="cc-card p-5 lg:col-span-1">
               <h3 class="font-bold text-sm mb-4 flex items-center gap-2" style="color:var(--cc-gold);">
@@ -406,7 +435,7 @@
                 <h2 class="text-lg font-black tracking-tight">YouTube trading videos</h2>
                 <p class="text-xs mt-1" style="color:var(--cc-muted);">Real YouTube Data API results. No simulated or sample videos.</p>
               </div>
-              <a href="/videos" target="_blank" rel="noopener" class="cc-btn cc-btn-ghost px-3 py-1 text-xs">Open public page</a>
+              <button type="button" onclick="var input=document.getElementById('adminYoutubeSearch');loadAdminYoutube(input?input.value:'trading');var grid=document.getElementById('adminYoutubeGrid');if(grid)grid.scrollIntoView({behavior:'smooth',block:'start'});" class="cc-btn cc-btn-ghost px-3 py-1 text-xs">Refresh here</button>
             </div>
             <form id="adminYoutubeForm" class="flex flex-col md:flex-row gap-3 mb-3" role="search">
               <input id="adminYoutubeSearch" class="cc-input flex-1" value="trading" placeholder="Search real YouTube trading videos..." aria-label="Search YouTube videos">
@@ -456,7 +485,8 @@
             <div class="flex flex-col md:flex-row gap-3">
               <input id="txSearch" class="cc-input flex-1" placeholder="Search user, description, reference...">
               <select id="txTypeFilter" class="cc-input cc-select md:w-40"><option value="">All Types</option><option value="subscription">Subscription</option><option value="topup">Top-up</option><option value="deduction">Deduction</option><option value="bonus">Bonus</option><option value="purchase">Purchase</option></select>
-              <select id="txStatusFilter" class="cc-input cc-select md:w-40"><option value="">All Status</option><option value="completed">Completed</option><option value="pending">Pending</option></select>
+              <select id="txProviderFilter" class="cc-input cc-select md:w-40"><option value="">All Providers</option><option value="paypack">Paypack</option><option value="wallet">Wallet</option><option value="admin">Admin</option><option value="system">System</option></select>
+              <select id="txStatusFilter" class="cc-input cc-select md:w-40"><option value="">All Status</option><option value="completed">Completed</option><option value="successful">Successful</option><option value="pending">Pending</option><option value="failed">Failed</option></select>
               <button onclick="filterTransactions()" class="cc-btn cc-btn-primary">Search</button>
               <button onclick="clearTxFilters()" class="cc-btn cc-btn-ghost">Reset</button>
             </div>

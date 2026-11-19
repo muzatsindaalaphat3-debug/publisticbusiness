@@ -4,7 +4,7 @@
 
 ## Overview
 
-Publistic Business ni urubuga rw'ikoranabuhanga rufasha abacuruzi bato mu Rwanda gupostinga no kumenyekanisha ibicuruzwa byabo ku mbuga nkoranyambaga (Facebook, Instagram, TikTok, WhatsApp) mu buryo bw'ikoranabuhanga.
+Publistic Business ni urubuga rw'ikoranabuhanga rufasha abacuruzi mu Rwanda kohereza kuri social media no kumenyekanisha ibicuruzwa byabo ku mbuga nkoranyambaga (Facebook, Instagram, TikTok, WhatsApp, youtube) mu buryo bw'ikoranabuhanga.
 
 ## Features
 

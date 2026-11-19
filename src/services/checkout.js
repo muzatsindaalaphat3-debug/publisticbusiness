@@ -4,8 +4,9 @@
 // (deposit) checkout and the Paypack cash-in webhook.
 // ============================================
 const prisma = require('../prisma');
-const { activateSubscription } = require('./subscriptions');
+const { activateSubscription, activateDailySubscription } = require('./subscriptions');
 const { getPlan } = require('./plans');
+const { daysCoveredByAmount, getDailyRate } = require('./dailyDeduction');
 const { increaseMerchantBalance } = require('./merchantBalance');
 const { emitToUser } = require('../socket/hub');
 
@@ -30,6 +31,73 @@ function parseMetadata(value) {
  * failure in plan activation rolls the wallet/transaction write back.
  */
 async function provisionService(tx, options) {
+  if (options.dailyDeposit) {
+    const amount = Number(options.amount || 0);
+    const configuredRate = Math.round(Number(options.dailyDeposit.dailyRate || 0));
+    const dailyRate = configuredRate > 0 ? configuredRate : await getDailyRate();
+    const days = daysCoveredByAmount(amount, dailyRate);
+    if (days < 1) {
+      const err = new Error(`Deposit must cover at least one day at ${dailyRate} RWF/day`);
+      err.code = 'MIN_DAILY_DEPOSIT';
+      err.status = 400;
+      throw err;
+    }
+
+    // The verified cash-in was already credited in full. Charge only the
+    // whole days purchased so any partial-day remainder stays in the wallet.
+    const charged = days * dailyRate;
+    const debit = await tx.user.updateMany({
+      where: { id: options.userId, walletBalance: { gte: charged }, deletedAt: null },
+      data: { walletBalance: { decrement: charged } }
+    });
+    if (debit.count === 0) {
+      const err = new Error('Insufficient balance for the daily subscription');
+      err.code = 'INSUFFICIENT_BALANCE';
+      err.status = 400;
+      throw err;
+    }
+
+    const chargeData = {
+      amount: charged,
+      type: 'subscription',
+      description: `Daily access - ${days} day(s) at ${dailyRate} RWF/day`,
+      status: 'completed',
+      metadata: safeMetadata({ source: 'daily_deposit', planCode: 'DAILY', days, dailyRate })
+    };
+    // Reuse the deposit transaction when available so the ledger shows one
+    // subscription charge instead of a deposit plus a duplicate charge.
+    const chargeTransaction = options.transactionId
+      ? await tx.transaction.update({ where: { id: options.transactionId }, data: chargeData })
+      : await tx.transaction.create({
+          data: {
+            userId: options.userId,
+            provider: 'wallet',
+            reference: `daily-${Date.now()}`,
+            ...chargeData
+          }
+        });
+
+    const activation = await activateDailySubscription({
+      userId: options.userId,
+      days,
+      pricePaid: charged,
+      dailyRate,
+      transactionId: options.transactionId || chargeTransaction.id,
+      tx
+    });
+
+    return {
+      provisioned: true,
+      plan: activation.plan,
+      subscription: activation.subscription,
+      invoice: activation.invoice,
+      days,
+      dailyRate,
+      charged,
+      remainder: amount - charged
+    };
+  }
+
   const planCode = String(options.planCode || '').trim().toUpperCase();
   if (!planCode) return { provisioned: false, reason: 'wallet_topup_only' };
 
@@ -274,7 +342,10 @@ async function completeCashin(input) {
 
     const provisioning = await provisionService(tx, {
       userId: input.userId,
-      planCode: metadata.planCode,
+      planCode: metadata.source === 'daily_deposit' ? null : metadata.planCode,
+      dailyDeposit: metadata.source === 'daily_deposit'
+        ? { dailyRate: metadata.dailyRate, days: metadata.days }
+        : null,
       amount: input.amount,
       transactionId: transaction.id
     });

@@ -57,8 +57,8 @@ router.post("/posts/:postId/like", async (req, res) => {
         data: {
           userId: post.userId,
           type: "like",
-          title: "Umuntu yakunda ipposti yawe",
-          message: `${liker.name} yakunda ipposti yawe '${post.title}'`,
+          title: "Umuntu yakunda iposti yawe",
+          message: `${liker.name} yakunda iposti yawe '${post.title}'`,
         },
       });
       emitDashboardActivity(post.userId, {
@@ -134,7 +134,7 @@ router.post("/posts/:postId/comment", async (req, res) => {
         data: {
           userId: post.userId,
           type: "comment",
-          title: "Ijambo rishya kuri ipposti",
+          title: "Ijambo rishya kuri iposti",
           message: `${commenter.name}: ${preview}`,
           link: "/dashboard#posts",
         },
@@ -236,8 +236,8 @@ router.post("/posts/:postId/repost", async (req, res) => {
         data: {
           userId: post.userId,
           type: "repost",
-          title: "Ipposti yawe yasangijwe",
-          message: `${repostUser.name} yasangize ipposti yawe '${post.title}'`,
+          title: "Iposti yawe yasangijwe",
+          message: `${repostUser.name} yasangize iposti yawe '${post.title}'`,
         },
       });
       emitDashboardActivity(post.userId, {

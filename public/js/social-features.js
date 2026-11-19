@@ -385,11 +385,11 @@
             '<div class="pbs-dd-sub">All Notifications</div>' +
           '</div>' +
           '<button class="mark-all" data-pbs-action="mark-all" title="Mark all as read">' +
-            icon('check') + ' Tangura vyose' +
+            icon('check') + ' Tangura byose' +
           '</button>' +
         '</div>' +
         '<div class="pbs-notif-list" id="pbsNotifList">' + notificationsListHTML() + '</div>' +
-        '<div class="pbs-dd-footer" id="pbsNotifFooter" data-pbs-action="load-all-notif" role="button">Raba vyose</div>' +
+        '<div class="pbs-dd-footer" id="pbsNotifFooter" data-pbs-action="load-all-notif" role="button">Raba byose</div>' +
       '</div>' +
     '</div>';
   }
@@ -419,8 +419,8 @@
       footer.textContent = 'Raba nkeya';
     } else {
       footer.textContent = notifTotal > notifs.length
-        ? 'Raba vyose (' + notifTotal + ')'
-        : 'Raba vyose';
+        ? 'Raba byose (' + notifTotal + ')'
+        : 'Raba byose';
     }
   }
 
@@ -454,8 +454,6 @@
       });
   }
 
-  // "Raba vyose" loads the complete history inside the dropdown,
-  // clicking again collapses it back to the latest 40.
   function toggleAllNotifications() {
     notifShowAll = !notifShowAll;
     var footer = document.getElementById('pbsNotifFooter');

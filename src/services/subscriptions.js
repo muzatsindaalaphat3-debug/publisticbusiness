@@ -6,7 +6,7 @@
 // with the global Prisma client.
 // ============================================
 const prisma = require('../prisma');
-const { getPlan } = require('./plans');
+const { getPlan, ensureDefaultPlans } = require('./plans');
 const { invoiceNumber } = require('../utils/slug');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -101,6 +101,85 @@ async function activateSubscription(opts) {
   }
 
   return { plan, subscription, invoice };
+}
+
+async function activateDailySubscription(opts) {
+  const db = opts.tx || prisma;
+
+  const now = new Date();
+  const days = Math.max(1, Math.floor(Number(opts.days || 0)));
+  const pricePaid = Number(opts.pricePaid || 0);
+  const dailyRate = Number(opts.dailyRate || 0);
+  const existing = await db.subscription.findUnique({ where: { userId: opts.userId } });
+
+  const activeExisting = existing
+    && existing.status === 'active'
+    && existing.endsAt
+    && new Date(existing.endsAt) > now;
+  const keepPlan = activeExisting && existing.planCode !== 'DAILY';
+  const planCode = keepPlan ? existing.planCode : 'DAILY';
+  let plan = await getPlan(planCode, db);
+  if (!plan || plan.code !== planCode) {
+    await ensureDefaultPlans(db);
+    plan = await getPlan(planCode, db);
+  }
+  // Paid plans keep their tier; extra days stack onto the current end date so
+  // a seller never loses time by depositing again.
+  const base = activeExisting ? new Date(existing.endsAt) : now;
+  const endsAt = new Date(base.getTime() + days * DAY_MS);
+
+  const subscription = await db.subscription.upsert({
+    where: { userId: opts.userId },
+    update: {
+      planCode: plan.code,
+      status: 'active',
+      startsAt: activeExisting ? existing.startsAt : now,
+      endsAt,
+      pricePaid,
+      transactionId: opts.transactionId || existing?.transactionId || null
+    },
+    create: {
+      userId: opts.userId,
+      planCode: plan.code,
+      status: 'active',
+      startsAt: now,
+      endsAt,
+      pricePaid,
+      transactionId: opts.transactionId || null
+    }
+  });
+
+  const invoice = await db.invoice.create({
+    data: {
+      userId: opts.userId,
+      number: invoiceNumber(),
+      amount: pricePaid,
+      description: `Daily access - ${days} day(s) at ${dailyRate} RWF/day`,
+      status: 'paid',
+      planCode: plan.code,
+      transactionId: opts.transactionId || null
+    }
+  });
+
+  await db.user.update({
+    where: { id: opts.userId },
+    data: {
+      subscriptionTier: plan.code.toLowerCase(),
+      subscriptionExpiry: endsAt,
+      subscribedAt: now,
+      freeTrialExpiry: null,
+      dailyDeduction: dailyRate,
+      isPaused: false,
+      isActive: true
+    }
+  });
+
+  await db.product.updateMany({
+    where: { userId: opts.userId, isAvailable: false },
+    data: { isAvailable: true }
+  });
+
+  return { provisioned: true, plan: plan.code, subscription, invoice, days, pricePaid };
 }
 
 /**
@@ -226,6 +305,7 @@ async function purchaseWithWallet(userId, planCode, req) {
 
 module.exports = {
   activateSubscription,
+  activateDailySubscription,
   qualifyReferral,
   listInvoices,
   referralRewardFor,

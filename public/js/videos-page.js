@@ -30,6 +30,30 @@
     countEl.textContent = text;
   }
 
+  function setMeta(selector, value) {
+    const element = document.querySelector(selector);
+    if (element && value) element.setAttribute('content', String(value).replace(/\s+/g, ' ').trim().slice(0, 320));
+  }
+
+  function absoluteImage(value) {
+    if (!value) return new URL('/og-default.png', window.location.origin).href;
+    try { return new URL(value, window.location.origin).href; } catch (error) { return value; }
+  }
+
+  function updateVideoSeo(video) {
+    const title = `${video.title || 'Trading video'} - Publistic Business`;
+    const description = String(video.description || '').trim() || `Watch ${video.title || 'this trading video'} from ${video.channelTitle || 'YouTube'} on Publistic Business.`;
+    const image = absoluteImage(video.thumbnail);
+    document.title = title;
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', description);
+    setMeta('meta[property="og:image"]', image);
+    setMeta('meta[name="twitter:title"]', title);
+    setMeta('meta[name="twitter:description"]', description);
+    setMeta('meta[name="twitter:image"]', image);
+  }
+
   function showSkeletons() {
     grid.innerHTML = UI.skeletonGrid(6);
   }
@@ -73,7 +97,7 @@
     playerStats.textContent = stats.join(' · ');
     playerDescription.textContent = video.description || 'No description provided by the creator.';
     externalLink.href = video.url || `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`;
-    document.title = `${video.title || 'Trading video'} - Publistic Business`;
+    updateVideoSeo(video);
     titleEl.textContent = 'Watch and learn';
     subtitleEl.textContent = 'This video is streamed directly from YouTube. Creator credit and rights stay with the original channel.';
     if (gridEyebrow) gridEyebrow.textContent = 'Keep watching';

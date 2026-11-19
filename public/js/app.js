@@ -231,7 +231,7 @@ function bindCaptionDemo() {
       document.querySelector('#captionLangs .demo-chip.active').dataset.lang === 'rw';
     const name = (input && input.value ? input.value.trim() : '') || 'My Product';
     const caption = rw
-      ? name + ' — biri ku isoko uyu munsi! Iitanze ukoresheje mobile money. Gutwara byihuse mu Rwanda. #ShopRwanda #Publistic'
+      ? name + ' — biri ku isoko uyu munsi! Ohereza ukoresheje mobile money. Gutwara byihuse mu Rwanda. #ShopRwanda #Publistic'
       : name + ' — now in stock! Order today via mobile money. Fast delivery across Rwanda. #ShopRwanda #Publistic';
     demoBusy = true;
     btn.disabled = true;

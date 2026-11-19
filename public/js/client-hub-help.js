@@ -202,7 +202,7 @@
         <div>
           <div class="flex items-center justify-between gap-2 mb-2">
             <h4 class="font-extrabold text-slate-900 flex items-center gap-2">${icon('message', 'w-5 h-5 text-brand-600')} Ibibazo bikunze kubazwa</h4>
-            <a href="/client#help" class="text-xs font-bold text-brand-600 hover:text-brand-800">Help yuzuye &rarr;</a>
+            <a href="/help" class="text-xs font-bold text-brand-600 hover:text-brand-800">Help yuzuye &rarr;</a>
           </div>
           <div class="space-y-2">
             ${FAQS.map((faq) => `

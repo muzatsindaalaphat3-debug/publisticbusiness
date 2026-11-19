@@ -221,7 +221,7 @@ model SellerFollow {
 }
 
 // ============================================
-// POST - Ipposti y'umucuruzi (requires 1 image + 1 video)
+// POST - Iposti y'umucuruzi (requires 1 image + 1 video)
 // ============================================
 model Post {
   id       String  @id @default(uuid())
@@ -493,7 +493,7 @@ model FriendRequest {
 }
 
 // ============================================
-// POST_LIKE - Ukoresha yakunda ipposti
+// POST_LIKE - Ukoresha yakunda iposti
 // ============================================
 model PostLike {
   id        String   @id @default(uuid())
@@ -508,7 +508,7 @@ model PostLike {
 }
 
 // ============================================
-// POST_COMMENT - Ijambo kuri ipposti
+// POST_COMMENT - Ijambo kuri iposti
 // ============================================
 model PostComment {
   id        String   @id @default(uuid())
@@ -524,7 +524,7 @@ model PostComment {
 }
 
 // ============================================
-// POST_REPOST - Gusubiramo gusangiza ipposti
+// POST_REPOST - Gusubiramo gusangiza iposti
 // ============================================
 model PostRepost {
   id        String   @id @default(uuid())

@@ -11,7 +11,9 @@ const paypack = require('../services/paypack');
 const { checkoutFromWallet, recordPendingCashin, safeMetadata } = require('../services/checkout');
 const { isRwandanPhone, normalizeRwandanPhone } = require('../utils/phone');
 const { getPlan, ensureDefaultPlans } = require('../services/plans');
-const { activateSubscription, purchaseWithWallet } = require('../services/subscriptions');
+const { activateSubscription, activateDailySubscription, purchaseWithWallet } = require('../services/subscriptions');
+const { getDailyRate, daysCoveredByAmount } = require('../services/dailyDeduction');
+const { increaseMerchantBalance } = require('../services/merchantBalance');
 const { audit } = require('../utils/audit');
 const { emitToUser } = require('../socket/hub');
 
@@ -44,6 +46,16 @@ function httpError(message, status, code) {
   err.status = status;
   err.code = code;
   return err;
+}
+
+// Paypack rejects Idempotency-Key values longer than 32 characters.
+function shortReference(prefix) {
+  return `${prefix}-${crypto.randomBytes(12).toString('hex')}`;
+}
+
+function isDailyPurpose(value) {
+  const purpose = String(value || '').toLowerCase();
+  return purpose === 'daily' || purpose === 'daily_subscription' || purpose === 'daily-access';
 }
 
 /**
@@ -181,7 +193,7 @@ router.post('/checkout', authMiddleware, async (req, res) => {
     return res.status(err.status).json({ error: err.message, code: err.code });
   }
 
-  const checkoutReference = String(req.body.idempotencyKey || `CHK-${crypto.randomUUID()}`).slice(0, 180);
+  const checkoutReference = String(req.body.idempotencyKey || shortReference('CHK')).slice(0, 32);
 
   let paypackResult;
   try {
@@ -263,11 +275,14 @@ router.get('/wallet', authMiddleware, requireRole('SELLER', 'ADMIN'), async (req
     const trialRemainingDays = inFreeTrial
       ? Math.max(0, Math.ceil((new Date(user.freeTrialExpiry) - now) / (1000 * 60 * 60 * 24)))
       : 0;
+    const dailyRate = await getDailyRate();
 
     res.json({
       success: true,
       wallet: {
         balance: user.walletBalance,
+        dailyRate,
+        daysFromBalance: dailyRate > 0 ? Math.floor(Number(user.walletBalance || 0) / dailyRate) : 0,
         subscriptionTier: user.subscriptionTier,
         subscriptionExpiry: user.subscriptionExpiry,
         isSubscribed,
@@ -286,12 +301,41 @@ router.get('/wallet', authMiddleware, requireRole('SELLER', 'ADMIN'), async (req
   }
 });
 
+// GET /api/payments/daily-plan - current admin rate and days preview
+router.get('/daily-plan', authMiddleware, requireRole('SELLER', 'ADMIN'), async (req, res) => {
+  try {
+    const dailyRate = await getDailyRate();
+    const amount = Number(req.query.amount);
+    res.json({
+      success: true,
+      dailyRate,
+      minDeposit: dailyRate,
+      days: Number.isFinite(amount) ? daysCoveredByAmount(amount, dailyRate) : null
+    });
+  } catch (error) {
+    console.error('Daily plan error:', error);
+    res.status(500).json({ error: 'Failed to load daily rate' });
+  }
+});
+
 // POST /api/payments/topup - start a real Paypack cash-in
 router.post('/topup', authMiddleware, requireRole('SELLER', 'ADMIN'), async (req, res) => {
   try {
     const amount = parseAmount(req.body.amount, { min: MIN_TOPUP_RWF });
     if (!amount) {
       return res.status(400).json({ error: `Amount must be between ${MIN_TOPUP_RWF} and ${MAX_TOPUP_RWF} RWF` });
+    }
+
+    const daily = isDailyPurpose(req.body.purpose);
+    const dailyRate = daily ? await getDailyRate() : null;
+    const days = daily ? daysCoveredByAmount(amount, dailyRate) : 0;
+    if (daily && days < 1) {
+      return res.status(400).json({
+        error: `Deposit at least ${dailyRate} RWF to buy one day of access (current rate: ${dailyRate} RWF/day).`,
+        code: 'MIN_DAILY_DEPOSIT',
+        dailyRate,
+        minDeposit: dailyRate
+      });
     }
 
     const phone = await resolveActivePaymentPhone({
@@ -306,7 +350,7 @@ router.post('/topup', authMiddleware, requireRole('SELLER', 'ADMIN'), async (req
       return res.status(setupError.status).json({ error: setupError.message, code: setupError.code });
     }
 
-    const topupReference = String(req.body.idempotencyKey || `TOP-${crypto.randomUUID()}`).slice(0, 180);
+    const topupReference = String(req.body.idempotencyKey || shortReference(daily ? 'DLY' : 'TOP')).slice(0, 32);
     const result = await paypack.cashin({
       number: phone,
       amount,
@@ -319,30 +363,40 @@ router.post('/topup', authMiddleware, requireRole('SELLER', 'ADMIN'), async (req
       data: {
         userId: req.userId,
         amount,
-        type: 'topup',
-        description: `Paypack deposit of ${amount} RWF to ${phone} - pending confirmation`,
+        type: daily ? 'subscription' : 'topup',
+        description: daily
+          ? `Daily access deposit of ${amount} RWF for ${days} day(s) at ${dailyRate} RWF/day - pending confirmation`
+          : `Paypack deposit of ${amount} RWF to ${phone} - pending confirmation`,
         status: 'pending',
         provider: 'paypack',
-        reference
+        reference,
+        metadata: safeMetadata(daily
+          ? { paymentMethod: 'momo', source: 'daily_deposit', dailyRate, days }
+          : { paymentMethod: 'momo', source: 'wallet_topup' })
       }
     });
 
     await audit({
       actorId: req.userId,
-      action: 'payment.topup_initiated',
+      action: daily ? 'payment.daily_deposit_initiated' : 'payment.topup_initiated',
       targetType: 'Transaction',
       targetId: request.id,
-      metadata: { amount, phone, reference, provider: 'paypack' },
+      metadata: { amount, phone, reference, provider: 'paypack', dailyRate, days },
       req
     });
 
     res.json({
       success: true,
-      message: `A ${amount} RWF payment request was sent to ${phone}. Confirm it on your phone. Your wallet is credited only after Paypack confirms the payment.`,
+      message: daily
+        ? `A ${amount} RWF payment request was sent to ${phone}. After Paypack confirms it, ${days} day(s) of access will be added at ${dailyRate} RWF/day.`
+        : `A ${amount} RWF payment request was sent to ${phone}. Confirm it on your phone. Your wallet is credited only after Paypack confirms the payment.`,
       requestId: request.id,
       reference,
       provider: 'paypack',
       pending: true,
+      purpose: daily ? 'daily' : 'wallet',
+      dailyRate: daily ? dailyRate : undefined,
+      days: daily ? days : undefined,
       paymentInstructions: paymentSteps(phone, amount, reference)
     });
   } catch (error) {
@@ -570,7 +624,7 @@ router.post('/subscribe-plan', authMiddleware, requireRole('SELLER', 'ADMIN'), a
         return res.status(setupError.status).json({ error: setupError.message, code: setupError.code });
       }
 
-      const planReference = String(req.body.idempotencyKey || `PLAN-${crypto.randomUUID()}`).slice(0, 180);
+      const planReference = String(req.body.idempotencyKey || shortReference('PLAN')).slice(0, 32);
       const result = await paypack.cashin({
         number: phone,
         amount: plan.priceRwf,
@@ -802,15 +856,23 @@ router.post('/paypack-webhook', async (req, res) => {
       });
     }
 
-    let pendingPlanCode = null;
+    let pendingMetadata = {};
     if (pending?.metadata) {
       try {
-        const parsed = JSON.parse(pending.metadata);
-        if (parsed && parsed.planCode) pendingPlanCode = String(parsed.planCode).toUpperCase();
+        pendingMetadata = JSON.parse(pending.metadata) || {};
       } catch (err) {
         // Ignore malformed metadata and treat it as a normal top-up.
       }
     }
+    const pendingPlanCode = pendingMetadata.planCode
+      ? String(pendingMetadata.planCode).toUpperCase()
+      : null;
+    const isDailyDeposit = pendingMetadata.source === 'daily_deposit';
+    const dailyRate = isDailyDeposit
+      ? Math.max(1, Math.round(Number(pendingMetadata.dailyRate) || 0) || await getDailyRate())
+      : 0;
+    const dailyDays = isDailyDeposit ? daysCoveredByAmount(amount, dailyRate) : 0;
+    const dailyCharge = dailyDays * dailyRate;
 
     const plan = pendingPlanCode ? await getPlan(pendingPlanCode) : null;
     const shouldActivate = Boolean(plan && plan.code === pendingPlanCode && amount >= plan.priceRwf);
@@ -830,8 +892,78 @@ router.post('/paypack-webhook', async (req, res) => {
           }
         });
 
+        // Real money is now held by Paypack on the platform's behalf.
+        await increaseMerchantBalance(tx, amount);
+
         let creditAmount = amount;
         let description;
+
+        if (isDailyDeposit && dailyDays > 0) {
+          const extra = amount - dailyCharge;
+          description = `Daily access - ${dailyDays} day(s) at ${dailyRate} RWF/day (${phone})`;
+          const metadata = safeMetadata({
+            ...pendingMetadata,
+            source: 'daily_deposit',
+            planCode: 'DAILY',
+            days: dailyDays,
+            dailyRate
+          });
+
+          if (pending) {
+            await tx.transaction.update({
+              where: { id: pending.id },
+              data: { amount: dailyCharge, type: 'subscription', status: 'completed', description, metadata }
+            });
+          } else {
+            await tx.transaction.create({
+              data: {
+                userId: user.id,
+                amount: dailyCharge,
+                type: 'subscription',
+                description,
+                status: 'completed',
+                provider: 'paypack',
+                reference: ref,
+                metadata
+              }
+            });
+          }
+
+          if (extra > 0) {
+            await tx.user.update({ where: { id: user.id }, data: { walletBalance: { increment: extra } } });
+            await tx.transaction.create({
+              data: {
+                userId: user.id,
+                amount: extra,
+                type: 'topup',
+                description: `Extra amount from daily deposit - ${extra} RWF (${phone})`,
+                status: 'completed',
+                provider: 'paypack',
+                reference: `${ref}-extra`
+              }
+            });
+          }
+
+          const activation = await activateDailySubscription({
+            userId: user.id,
+            days: dailyDays,
+            pricePaid: dailyCharge,
+            dailyRate,
+            transactionId: pending?.id || null,
+            tx
+          });
+
+          return {
+            duplicate: false,
+            daily: true,
+            days: dailyDays,
+            dailyRate,
+            subscription: activation.subscription,
+            plan: { code: 'DAILY', name: 'Daily' },
+            creditAmount: extra,
+            extra
+          };
+        }
 
         if (shouldActivate) {
           const extra = amount - plan.priceRwf;
@@ -928,7 +1060,16 @@ router.post('/paypack-webhook', async (req, res) => {
       }
     }
 
-    if (outcome.subscription) {
+    if (outcome.daily) {
+      await notify(
+        user.id,
+        'Daily access activated',
+        `${outcome.days} day(s) added at ${outcome.dailyRate} RWF/day. Access is active until ${outcome.subscription.endsAt.toLocaleDateString()}.`,
+        'system',
+        '/dashboard#wallet'
+      );
+      console.log(`[PAYPACK] Added ${outcome.days} daily day(s) for user ${user.id}`);
+    } else if (outcome.subscription) {
       await notify(
         user.id,
         'Plan activated',
@@ -942,7 +1083,7 @@ router.post('/paypack-webhook', async (req, res) => {
       console.log(`[PAYPACK] Credited ${amount} RWF to user ${user.id} (${phone})`);
     }
     emitToUser(user.id, 'wallet:changed', {
-      reason: outcome.subscription ? 'plan_payment' : 'topup',
+      reason: outcome.daily ? 'daily_deposit' : (outcome.subscription ? 'plan_payment' : 'topup'),
       amount,
       creditAmount: outcome.creditAmount,
       at: new Date().toISOString()

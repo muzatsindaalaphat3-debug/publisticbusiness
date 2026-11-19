@@ -10,9 +10,37 @@ const prisma = require('../prisma');
 
 const LEGACY_DAILY_DEDUCTION = String(process.env.LEGACY_DAILY_DEDUCTION || 'false').toLowerCase() === 'true';
 
-async function getDailyRate() {
+async function getDailyRate({ fallback = 200 } = {}) {
   const setting = await prisma.systemSetting.findUnique({ where: { key: 'DAILY_SUBSCRIPTION_RATE' } });
-  return setting ? parseInt(setting.value, 10) || 0 : 200;
+  const value = parseInt(setting ? setting.value : fallback, 10);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+/**
+ * How many full subscription days a deposit buys at the configured rate.
+ * A partial day is not granted, so the remainder can stay in the wallet.
+ */
+function daysCoveredByAmount(amount, dailyRate) {
+  const value = Number(amount);
+  const rate = Number(dailyRate);
+  if (!Number.isFinite(value) || !Number.isFinite(rate) || value <= 0 || rate <= 0) return 0;
+  return Math.floor(value / rate);
+}
+
+async function notifySubscriptionEnded(userId) {
+  try {
+    await prisma.notification.create({
+      data: {
+        userId,
+        title: 'Subscription ended',
+        message: 'Your paid access has ended. Top up again or choose a plan to continue selling.',
+        type: 'system',
+        link: '/dashboard#wallet'
+      }
+    });
+  } catch (err) {
+    console.error(`[DailyDeduction] notification failed for ${userId}:`, err.message);
+  }
 }
 
 async function pauseSeller(userId) {
@@ -63,7 +91,7 @@ async function fallbackExpiredPaidPlans(now) {
         { freeTrialExpiry: { lt: now } }
       ]
     },
-    select: { id: true, planSubscription: { select: { status: true, endsAt: true } } }
+    select: { id: true, subscriptionTier: true, planSubscription: { select: { status: true, endsAt: true } } }
   });
 
   let moved = 0;
@@ -73,6 +101,10 @@ async function fallbackExpiredPaidPlans(now) {
       && seller.planSubscription.endsAt
       && new Date(seller.planSubscription.endsAt) > now;
     if (stillPaid) continue;
+
+    if (seller.subscriptionTier && seller.subscriptionTier !== 'free') {
+      await notifySubscriptionEnded(seller.id);
+    }
 
     await prisma.user.update({
       where: { id: seller.id },
@@ -103,7 +135,7 @@ async function expireFreeTrials(now = new Date()) {
         { subscriptionExpiry: { lt: now } }
       ]
     },
-    select: { id: true, isPaused: true, planSubscription: { select: { status: true, endsAt: true } } }
+    select: { id: true, isPaused: true, subscriptionTier: true, planSubscription: { select: { status: true, endsAt: true } } }
   });
 
   let moved = 0;
@@ -113,6 +145,10 @@ async function expireFreeTrials(now = new Date()) {
       && seller.planSubscription.endsAt
       && new Date(seller.planSubscription.endsAt) > now;
     if (stillPaid) continue;
+
+    if (seller.subscriptionTier && seller.subscriptionTier !== 'free') {
+      await notifySubscriptionEnded(seller.id);
+    }
 
     await prisma.user.update({
       where: { id: seller.id },
@@ -237,6 +273,7 @@ function startDailyCron() {
 
 module.exports = {
   getDailyRate,
+  daysCoveredByAmount,
   pauseSeller,
   activateSeller,
   runDailyDeduction,

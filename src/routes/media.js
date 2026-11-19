@@ -25,11 +25,19 @@ router.get('/youtube-trading', async (req, res) => {
     const q = String(req.query.q || 'trading').slice(0, 100);
     const limit = Math.min(Math.max(Number(req.query.limit) || 8, 1), 25);
     const videos = await searchTradingVideos(q, limit);
-    res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=300');
-    res.json({ success: true, videos, count: videos.length, source: 'youtube_data_api' });
+    const source = videos.source || 'youtube_data_api';
+    res.set('Cache-Control', source === 'youtube_data_api' ? 'public, max-age=120, stale-while-revalidate=300' : 'public, max-age=60');
+    res.json({
+      success: true,
+      videos,
+      count: videos.length,
+      source,
+      degraded: Boolean(videos.degraded)
+    });
   } catch (error) {
     const code = error && error.code ? error.code : null;
-    res.status(code === 'NOT_CONFIGURED' ? 503 : 502).json({
+    const status = code === 'NOT_CONFIGURED' ? 503 : code === 'YOUTUBE_QUOTA_EXCEED' ? 403 : 502;
+    res.status(status).json({
       error: error.message || 'Failed to pull YouTube videos',
       code
     });

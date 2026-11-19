@@ -12,6 +12,8 @@ const {
   isValidPlanCode
 } = require('../src/utils/validate');
 const { DEFAULT_PLANS } = require('../src/services/plans');
+const { daysCoveredByAmount } = require('../src/services/dailyDeduction');
+const { activateDailySubscription } = require('../src/services/subscriptions');
 const paypack = require('../src/services/paypack');
 const { verifySignature, classifyProviderError } = paypack;
 const { isRwandanPhone, normalizeRwandanPhone } = require('../src/utils/phone');
@@ -93,16 +95,110 @@ test('slug and plan code validators work', () => {
 test('default plans have expected codes and prices', () => {
   const expected = {
     FREE: 0,
+    DAILY: 0,
     STARTER: 3000,
     GROWTH: 5000,
     PRO: 10000,
     BUSINESS: 20000
   };
-  assert.equal(DEFAULT_PLANS.length, 5);
+  assert.equal(DEFAULT_PLANS.length, 6);
   for (const plan of DEFAULT_PLANS) {
     assert.equal(plan.priceRwf, expected[plan.code]);
     assert.ok(plan.quotas.aiRequests > 0);
   }
+});
+
+test('daily deposits convert whole days at the admin rate', () => {
+  assert.equal(daysCoveredByAmount(2000, 200), 10);
+  assert.equal(daysCoveredByAmount(1999, 200), 9);
+  assert.equal(daysCoveredByAmount(200, 200), 1);
+  assert.equal(daysCoveredByAmount(199, 200), 0);
+  assert.equal(daysCoveredByAmount(0, 200), 0);
+  assert.equal(daysCoveredByAmount(2000, 0), 0);
+  assert.equal(daysCoveredByAmount('1500', '500'), 3);
+});
+
+function fakeSubscriptionDb(existing, plans) {
+  const calls = { upsert: null, user: null };
+  return {
+    calls,
+    subscriptionPlan: {
+      findUnique: async ({ where }) => plans[where.code] || null
+    },
+    subscription: {
+      findUnique: async () => existing,
+      upsert: async (args) => {
+        calls.upsert = args;
+        return { id: 'sub-1', ...(args.create || args.update) };
+      }
+    },
+    invoice: {
+      create: async (args) => ({ id: 'inv-1', ...args.data })
+    },
+    user: {
+      update: async (args) => {
+        calls.user = args;
+        return { id: args.where.id };
+      }
+    },
+    product: {
+      updateMany: async () => ({ count: 0 })
+    }
+  };
+}
+
+const dailyPlan = {
+  code: 'DAILY',
+  name: 'Daily',
+  priceRwf: 0,
+  intervalDays: 1,
+  features: [],
+  quotas: { aiRequests: 10, products: 5, scheduledPosts: 5, socialAccounts: 1 }
+};
+
+test('daily deposits stack days onto an active daily subscription', async () => {
+  const startsAt = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const endsAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+  const db = fakeSubscriptionDb(
+    { userId: 'u1', planCode: 'DAILY', status: 'active', startsAt, endsAt },
+    { DAILY: dailyPlan }
+  );
+
+  const result = await activateDailySubscription({
+    userId: 'u1', days: 3, pricePaid: 600, dailyRate: 200, transactionId: 'tx-1', tx: db
+  });
+
+  assert.equal(result.plan, 'DAILY');
+  assert.equal(db.calls.upsert.update.planCode, 'DAILY');
+  assert.equal(db.calls.upsert.update.startsAt, startsAt);
+  assert.equal(
+    Math.round((db.calls.upsert.update.endsAt - endsAt) / (24 * 60 * 60 * 1000)),
+    3
+  );
+  assert.equal(db.calls.user.data.subscriptionTier, 'daily');
+  assert.equal(db.calls.user.data.dailyDeduction, 200);
+});
+
+test('daily deposits keep an active paid plan tier', async () => {
+  const startsAt = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+  const endsAt = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+  const starterPlan = { ...dailyPlan, code: 'STARTER', name: 'Starter', priceRwf: 3000 };
+  const db = fakeSubscriptionDb(
+    { userId: 'u2', planCode: 'STARTER', status: 'active', startsAt, endsAt },
+    { STARTER: starterPlan }
+  );
+
+  const result = await activateDailySubscription({
+    userId: 'u2', days: 2, pricePaid: 400, dailyRate: 200, tx: db
+  });
+
+  assert.equal(result.plan, 'STARTER');
+  assert.equal(db.calls.upsert.update.planCode, 'STARTER');
+  assert.equal(
+    Math.round((db.calls.upsert.update.endsAt - endsAt) / (24 * 60 * 60 * 1000)),
+    2
+  );
+  assert.equal(db.calls.user.data.subscriptionTier, 'starter');
 });
 
 test('Paypack signature verification accepts only the correct HMAC', () => {

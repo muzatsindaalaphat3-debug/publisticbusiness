@@ -75,6 +75,7 @@ function sendAIError(res, result, context) {
 
 const AI_PLATFORMS = new Set(['facebook', 'instagram', 'tiktok', 'whatsapp']);
 const LANG_NAMES = { rw: 'Kinyarwanda', en: 'English', fr: 'French' };
+const RW_LANGUAGE_RULE = 'When writing in Kinyarwanda, use standard Rwandan Kinyarwanda (rw-RW), not Kirundi or Burundian spelling. Use Rwandan forms such as "umunsi", "byose", "hitamo", "RWF" and "+250"; never use "umusi", "vyose" or "hitamwo".';
 
 function cleanPlatform(value, fallback = 'facebook') {
   const platform = String(value || '').toLowerCase();
@@ -288,6 +289,7 @@ You are a capable, professional, general-purpose assistant. You can answer ANY q
 
 How to answer:
 - Reply in the SAME language as the user's latest message: Kinyarwanda, English or French. The current interface language is ${langName}; use it only when the message is too short or ambiguous. If the user writes in Kinyarwanda, answer in Kinyarwanda; if in English, answer in English; if in French, answer in French.
+- ${RW_LANGUAGE_RULE}
 - Be disciplined, respectful and professional at all times. Never insult, discriminate, argue or use slang. Stay calm and helpful even if the user is frustrated.
 - Be accurate and honest. Never invent facts, prices, statistics or policies. If you are unsure, say what you do know and clearly state what you are unsure about.
 - Remember the conversation: the earlier turns below are your memory. If the user says "that", "it", "the same", "and the price?", resolve it from the previous messages and stay consistent. Reuse the user's name, business and preferences when they told you.
@@ -342,8 +344,8 @@ ${isDeep ? '\nThe user explicitly asked for a DEEP answer. Provide a comprehensi
 
       const fallback = {
         rw: supportPhone
-          ? `Murakoze kubaza! Kuri ubu umuyobozi w'ubufasha wa AI ntabwo ashobora gusubiza. Ushobora guhamagara ${supportPhone} cyangwa kohereza ubutumwa kuri iyi paji, turi hano kuguha umusaruro!`
-          : "Murakoze kubaza! Kuri ubu umuyobozi w'ubufasha wa AI ntabwo ashobora gusubiza. Nyamuneka kohereza ubutumwa kuri iyi paji y'ubufasha, turi hano kuguha umusaruro!",
+          ? `Murakoze kubaza! Kuri ubu umufasha wa AI ntashobora gusubiza. Ushobora guhamagara ${supportPhone} cyangwa kohereza ubutumwa kuri iyi paji, turi hano kugufasha!`
+          : "Murakoze kubaza! Kuri ubu umufasha wa AI ntashobora gusubiza. Nyamuneka kohereza ubutumwa kuri iyi paji y'ubufasha, turi hano kugufasha!",
         en: supportPhone
           ? `Thank you for your question! Our AI assistant is temporarily unavailable. Please call ${supportPhone} or send us a message on this Help page so we can assist you. We are here to help!`
           : 'Thank you for your question! Our AI assistant is temporarily unavailable. Please send us a message on this Help page so we can assist you. We are here to help!',
@@ -487,11 +489,11 @@ Description: ${description || productName}
 Tone: ${tone || 'friendly, confident, professional'}
 ${platformHints[plat] ? 'Platform style: ' + platformHints[plat] : ''}
 Include a short call to action and include relevant hashtags.
-Keep it natural and authentic for the Rwanda market. Do NOT include the product name unless it sounds natural.
+Keep it natural and authentic for the Rwanda market. ${RW_LANGUAGE_RULE} Do NOT include the product name unless it sounds natural.
 Just return the caption text, nothing else.`;
 
     const aiResult = await callAI([
-      { role: 'system', content: 'You are a multilingual social media caption expert for African small business marketing. You generate posts in Kinyarwanda, English, and French.' },
+      { role: 'system', content: 'You are a multilingual social media caption expert for African small business marketing. You generate posts in Kinyarwanda, English, and French. ' + RW_LANGUAGE_RULE },
       { role: 'user', content: aiPrompt }
     ], { temperature: 0.8, maxTokens: 900 });
 
@@ -567,7 +569,7 @@ router.post('/translate', aiLimiter, async (req, res) => {
     const fromLang = LANG_NAMES[fromCode];
 
     const aiTranslation = await callAI([
-      { role: 'system', content: 'You are a professional translator. Translate text between English, Kinyarwanda, and French accurately and naturally.' },
+      { role: 'system', content: 'You are a professional translator. Translate text between English, Kinyarwanda, and French accurately and naturally. ' + RW_LANGUAGE_RULE },
       { role: 'user', content: `Translate this from ${fromLang} to ${toLang}. Return ONLY the translated text:\n\n"${text}"` }
     ], { temperature: 0.2, maxTokens: 1200 });
 
@@ -630,7 +632,7 @@ router.post('/hashtags', aiLimiter, async (req, res) => {
     const aiResult = await callAI([
       {
         role: 'system',
-        content: 'You write concise, relevant social media hashtags for Rwandan small businesses. Return only a JSON array of hashtag strings. No commentary.'
+        content: 'You write concise, relevant social media hashtags for Rwandan small businesses. Return only a JSON array of hashtag strings. No commentary. ' + RW_LANGUAGE_RULE
       },
       {
         role: 'user',
@@ -712,11 +714,11 @@ router.post('/campaign', aiLimiter, async (req, res) => {
     const aiResult = await callAI([
       {
         role: 'system',
-        content: 'You are a practical social media campaign planner for small businesses in Rwanda. Be specific, budget-aware and honest. Never invent platform policies or guaranteed results.'
+        content: 'You are a practical social media campaign planner for small businesses in Rwanda. Be specific, budget-aware and honest. Never invent platform policies or guaranteed results. ' + RW_LANGUAGE_RULE
       },
       {
         role: 'user',
-        content: `Build a ${days}-day campaign plan in ${LANG_NAMES[lang]}.
+        content: `Build a ${days}-day campaign plan in ${LANG_NAMES[lang]}. ${RW_LANGUAGE_RULE}
 Business: ${sanitizeText(business || 'small business', 200)}
 Goal: ${sanitizeText(goal, 500)}
 Audience: ${sanitizeText(audience || 'local customers', 300)}
@@ -782,7 +784,7 @@ router.post('/calendar', aiLimiter, async (req, res) => {
       },
       {
         role: 'user',
-        content: `Create a ${dayCount}-day content calendar in ${LANG_NAMES[lang]} for this business.
+        content: `Create a ${dayCount}-day content calendar in ${LANG_NAMES[lang]} for this business. ${RW_LANGUAGE_RULE}
 Business: ${sanitizeText(business || 'small business', 200)}
 Platforms: ${platformList.length ? platformList.join(', ') : 'facebook, instagram'}
 Products: ${productList.length ? productList.join(', ') : 'general products'}

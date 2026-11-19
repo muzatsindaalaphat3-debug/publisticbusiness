@@ -1,16 +1,12 @@
 <!DOCTYPE html>
-<html lang="rw">
+<html lang="rw-RW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Marketplace - Publistic Business</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#0a0f24">
-  <meta name="description" content="Marketplace ya Publistic Business - Sura ibicuruzwa n'abacuruzi b'u Rwanda.">
+  <%- include('partials/seo-head.html', { seo: seo }) %>
   <link rel="stylesheet" href="/css/tailwind.css">
-<script src="/js/fetch-guard.js"></script>
-<script src="/socket.io/socket.io.js"></script>
-<script src="/js/theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <script src="/js/font-loader.js" defer></script>
@@ -56,13 +52,13 @@
                     <p class="font-extrabold text-slate-900 text-sm">Amatangazo</p>
                     <p class="text-[11px] text-slate-400" id="notifSummary">Kurura amatangazo...</p>
                   </div>
-                  <button onclick="markAllNotificationsRead()" class="text-[11px] font-bold text-brand-600 hover:text-brand-800 flex-shrink-0 ml-2">Tangura vyose</button>
+                  <button onclick="markAllNotificationsRead()" class="text-[11px] font-bold text-brand-600 hover:text-brand-800 flex-shrink-0 ml-2">Tangura byose</button>
                 </div>
                 <div id="notifList" class="max-h-[380px] overflow-y-auto divide-y divide-slate-100">
                   <p class="text-center text-xs text-slate-400 py-6">Kurura amatangazo...</p>
                 </div>
                 <div class="px-4 py-2.5 border-t border-slate-100 text-center">
-                  <button onclick="toggleAllNotifications()" id="notifFooterBtn" class="text-xs font-bold text-brand-600 hover:text-brand-800">Raba vyose</button>
+                  <button onclick="toggleAllNotifications()" id="notifFooterBtn" class="text-xs font-bold text-brand-600 hover:text-brand-800">Raba byose</button>
                 </div>
               </div>
             </div>
@@ -94,7 +90,7 @@
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
                   My Orders
                 </a>
-                <a href="/client#help" class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition">
+                <a href="/help" class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   Help
                 </a>
@@ -138,7 +134,7 @@
       <h1 class="text-3xl md:text-4xl font-extrabold mb-3">Isoko / Merchant Marketplace</h1>
       <p class="text-white/70 mb-6">Shakisha ibicuruzwa, vugana n'abacuruzi, urebe ubwoko bwose &mdash; search products, chat with merchants, and shop nationwide.</p>
 
-      <!-- TABS: Products / Sellers / Help -->
+      <!-- TABS: Products / Sellers -->
       <div class="flex gap-3 mb-6 flex-wrap">
         <button onclick="switchView('products')" id="tab-products" class="px-5 py-2.5 rounded-xl font-bold bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 text-white shadow-lg shadow-brand-500/30 transition">Products</button>
         <button onclick="switchView('following')" id="tab-following" class="px-5 py-2.5 rounded-xl font-bold bg-white/10 text-white hover:bg-white/20 transition">Following</button>
@@ -146,7 +142,6 @@
         <button onclick="switchView('favorites')" id="tab-favorites" class="px-5 py-2.5 rounded-xl font-bold bg-white/10 text-white hover:bg-white/20 transition">Favorites</button>
         <button onclick="switchView('orders')" id="tab-orders" class="px-5 py-2.5 rounded-xl font-bold bg-white/10 text-white hover:bg-white/20 transition">My Orders</button>
         <button onclick="switchView('people')" id="tab-people" class="px-5 py-2.5 rounded-xl font-bold bg-white/10 text-white hover:bg-white/20 transition">People</button>
-        <button onclick="switchView('help')" id="tab-help" class="px-5 py-2.5 rounded-xl font-bold bg-white/10 text-white hover:bg-white/20 transition">Help</button>
       </div>
 
       <!-- Category Filter Buttons -->
@@ -215,8 +210,6 @@
         </div>
       </div>
 
-      <!-- Search Bar (Help) -->
-      <div id="helpSearch" class="pb-4 hidden"></div>
     </div>
   </section>
 
@@ -320,9 +313,6 @@
       </div>
     </div>
   </section>
-
-  <!-- HELP VIEW (rendered by JS) -->
-  <section id="view-help" class="py-10 hidden"></section>
 
   <!-- PRODUCT DETAIL MODAL -->
   <div id="productModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
@@ -467,6 +457,9 @@
     </div>
   </div>
 
+  <script src="/js/fetch-guard.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/theme.js"></script>
   <script src="/js/icons.js"></script>
   <script src="/js/i18n.js"></script>
   <script src="/js/motion.js"></script>

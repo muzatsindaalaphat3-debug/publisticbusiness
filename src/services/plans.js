@@ -6,7 +6,7 @@
 
 const prisma = require('../prisma');
 
-const PLAN_CODES = ['FREE', 'STARTER', 'GROWTH', 'PRO', 'BUSINESS'];
+const PLAN_CODES = ['FREE', 'DAILY', 'STARTER', 'GROWTH', 'PRO', 'BUSINESS'];
 
 // `null` limit means "effectively unlimited" for a small business.
 // Prices are suggestions; the administrator can edit them in the database
@@ -25,6 +25,22 @@ const DEFAULT_PLANS = [
       '5 scheduled posts / month',
       '1 social account',
       'Public mini-store'
+    ],
+    quotas: { aiRequests: 10, products: 5, scheduledPosts: 5, socialAccounts: 1 }
+  },
+  {
+    code: 'DAILY',
+    name: 'Daily',
+    description: 'Flexible daily access paid through Paypack mobile money.',
+    priceRwf: 0,
+    intervalDays: 1,
+    isActive: false,
+    sortOrder: 1,
+    features: [
+      'Pay only for the days you need',
+      'Instant activation after Paypack confirmation',
+      'Same selling tools while active',
+      'Automatic pause when days run out'
     ],
     quotas: { aiRequests: 10, products: 5, scheduledPosts: 5, socialAccounts: 1 }
   },
@@ -136,9 +152,9 @@ function defaultsFor(code) {
  * Insert any missing default plans. Existing rows (including admin edits) are
  * never overwritten.
  */
-async function ensureDefaultPlans() {
+async function ensureDefaultPlans(db = prisma) {
   for (const plan of DEFAULT_PLANS) {
-    await prisma.subscriptionPlan.upsert({
+    await db.subscriptionPlan.upsert({
       where: { code: plan.code },
       update: {},
       create: {
@@ -159,11 +175,11 @@ async function listPlans({ activeOnly = true } = {}) {
   return plans.map(normalizePlan);
 }
 
-async function getPlan(code) {
+async function getPlan(code, db = prisma) {
   const normalized = String(code || '').toUpperCase();
   if (!PLAN_CODES.includes(normalized)) return normalizePlan(defaultsFor('FREE'));
 
-  const plan = await prisma.subscriptionPlan.findUnique({ where: { code: normalized } });
+  const plan = await db.subscriptionPlan.findUnique({ where: { code: normalized } });
   return normalizePlan(plan || defaultsFor('FREE'));
 }
 

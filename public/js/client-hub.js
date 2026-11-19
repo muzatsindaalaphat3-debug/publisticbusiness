@@ -8,6 +8,12 @@
     activeProduct: null,
     shareProduct: null
   };
+  let hubRefreshTimer = null;
+
+  function scheduleHubRefresh() {
+    clearTimeout(hubRefreshTimer);
+    hubRefreshTimer = setTimeout(() => loadHub(true), 800);
+  }
 
   const esc = (value) => String(value == null ? '' : value)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -887,7 +893,7 @@
     initNav();
     setupSocket();
     if (window.PBLive) {
-      window.PBLive.watch(['products', 'marketplace'], () => loadHub(true));
+      window.PBLive.watch(['products', 'marketplace'], scheduleHubRefresh);
     }
     loadFooter();
     loadHub(false);
@@ -896,10 +902,10 @@
       if (navLang && typeof window.I18n.initLangSwitcher === 'function') window.I18n.initLangSwitcher(navLang);
     }
     setInterval(() => {
-      if (document.visibilityState === 'visible') loadHub(true);
+      if (document.visibilityState === 'visible') scheduleHubRefresh();
     }, 45000);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') loadHub(true);
+      if (document.visibilityState === 'visible') scheduleHubRefresh();
     });
   });
 })();

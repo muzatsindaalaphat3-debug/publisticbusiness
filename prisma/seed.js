@@ -111,7 +111,7 @@ async function main() {
   // ============================================
   const systemSettings = [
     ['DAILY_SUBSCRIPTION_RATE', '0', 'Legacy daily rate (disabled; monthly plans are used)'],
-    ['footer_about', 'Urubuga rw\'ikoranabuhanga rufasha abacuruzi bato mu Rwanda gupostinga no kumenyekanisha ibicuruzwa byabo ku mbuga nkoranyambaga.', 'Amakuru yerekeye urubuga muri footer'],
+    ['footer_about', 'Urubuga rw\'ikoranabuhanga rufasha abacuruzi bato mu Rwanda kohereza kuri social media no kumenyekanisha ibicuruzwa byabo ku mbuga nkoranyambaga.', 'Amakuru yerekeye urubuga muri footer'],
     ['footer_phone', '+250 788 546 895', 'Telefone iri muri footer'],
     ['footer_email', 'info@publistic.rw', 'Email iri muri footer'],
     ['footer_copyright', '&copy; 2026 Publistic Business. All rights reserved.', 'Umutwe wabigenga mu nzibacyuho (copyright)'],

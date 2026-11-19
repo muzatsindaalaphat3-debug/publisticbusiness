@@ -130,9 +130,17 @@ router.post('/webhook', async (req, res) => {
       description: event.eventType ? `Paypack cash-in confirmed (${event.eventType})` : 'Paypack cash-in confirmed'
     });
 
-    await notify(userId, 'Payment received', `${event.amount} RWF was credited to your wallet.`);
+    const daily = result.provisioning && result.provisioning.provisioned
+      && result.provisioning.plan === 'DAILY';
+    await notify(
+      userId,
+      daily ? 'Daily access activated' : 'Payment received',
+      daily
+        ? `${result.provisioning.days} day(s) added at ${result.provisioning.dailyRate} RWF/day.`
+        : `${event.amount} RWF was credited to your wallet.`
+    );
     emitToUser(userId, 'wallet:changed', {
-      reason: 'paypack_webhook',
+      reason: daily ? 'daily_deposit' : 'paypack_webhook',
       amount: event.amount,
       reference,
       at: new Date().toISOString()

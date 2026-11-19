@@ -188,6 +188,21 @@ body {
 }
 .auth-side-foot a { color: rgba(255, 255, 255, 0.78); text-decoration: none; }
 .auth-side-foot a:hover { color: #fff; text-decoration: underline; }
+.auth-side-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(37, 211, 102, 0.34);
+  background: rgba(37, 211, 102, 0.12);
+  color: #86efac !important;
+  font-weight: 700;
+  text-decoration: none !important;
+}
+.auth-side-wa svg { width: 14px; height: 14px; }
+.auth-side-wa:hover { background: rgba(37, 211, 102, 0.22); color: #bbf7d0 !important; }
 
 /* ---------- Right: form column ---------- */
 .auth-body {
@@ -220,6 +235,16 @@ body {
   border: 1px solid rgba(226, 232, 240, 0.9);
   box-shadow: var(--auth-shadow);
   animation: authRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  overflow: hidden;
+}
+.auth-form-wrap::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, rgb(var(--pb-brand-600)), rgb(var(--pb-brand-400)), #22d3ee);
 }
 .auth-form-wrap.wide { max-width: 560px; }
 @keyframes authRise {
@@ -233,10 +258,11 @@ body {
 
 .auth-form-wrap h2 {
   margin: 0;
-  font-size: 25px;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  color: var(--auth-ink);
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  color: rgb(var(--pb-ink-900));
 }
 .auth-form-wrap .sub {
   margin: 7px 0 0;

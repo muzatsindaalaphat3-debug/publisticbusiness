@@ -1,15 +1,12 @@
 <!DOCTYPE html>
-<html lang="rw">
+<html lang="rw-RW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Trading Videos - Publistic Business</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#0a0f24">
-  <meta name="description" content="Real trading and business videos from YouTube, curated for Publistic Business sellers and buyers.">
+  <%- include('partials/seo-head.html', { seo: seo }) %>
   <link rel="stylesheet" href="/css/tailwind.css">
-  <script src="/js/fetch-guard.js"></script>
-  <script src="/js/theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <script src="/js/font-loader.js" defer></script>
@@ -135,6 +132,8 @@
     <div class="footer-bottom text-slate-400" id="footerCopyright">&copy; 2026 Publistic Business. All rights reserved.</div>
   </footer>
 
+<script src="/js/fetch-guard.js"></script>
+<script src="/js/theme.js"></script>
 <script src="/js/icons.js"></script>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/youtube.js"></script>

@@ -142,6 +142,7 @@ const TAB_TITLES = {
 
 let activeTab = 'overview';
 let chatRefreshTimer = null;
+let adminYoutubeSearchTimer = null;
 
 function showTab(tab) {
   activeTab = tab;
@@ -280,9 +281,100 @@ async function loadOverview() {
         </button>`).join('');
       qa.innerHTML = actions;
     }
+
+    const payoutPhone = document.getElementById('payoutPhone');
+    if (payoutPhone && !payoutPhone.value) payoutPhone.value = settingsMap['admin_paypack_phone'] || '';
+    await Promise.all([loadMerchantBalance(), loadWithdrawals()]);
   } catch (err) {
     console.error('Overview load error:', err);
     alert(friendlyError(err, 'Failed to load overview'));
+  }
+}
+
+function setMerchantBalanceDisplay(value) {
+  const el = document.getElementById('merchantBalanceValue');
+  if (el) el.textContent = fmtMoney(value);
+}
+
+async function loadMerchantBalance() {
+  try {
+    const data = await api('/api/admin/merchant-balance');
+    setMerchantBalanceDisplay(data.merchantBalance);
+  } catch (err) {
+    setMerchantBalanceDisplay(0);
+    showMessage('payoutMessage', friendlyError(err, 'Could not load merchant balance'), true);
+  }
+}
+
+async function loadWithdrawals() {
+  const tbody = document.getElementById('payoutHistoryBody');
+  if (!tbody) return;
+  try {
+    const data = await api('/api/admin/withdrawals?limit=8');
+    const rows = data.withdrawals || [];
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="color:var(--cc-muted);">No payouts yet.</td></tr>';
+      return;
+    }
+    const variants = { successful: 'green', pending: 'gold', needs_reconciliation: 'gold', failed: 'red' };
+    tbody.innerHTML = rows.map(row => `
+      <tr>
+        <td class="font-mono text-[11px]">${escapeHtml(String(row.reference || row.id).slice(0, 18))}</td>
+        <td>${escapeHtml(row.phone || '-')}</td>
+        <td class="font-bold">${fmtMoney(row.amount)} RWF</td>
+        <td>${badge(String(row.status || 'pending').replace(/_/g, ' '), variants[row.status] || 'slate')}</td>
+        <td style="color:var(--cc-muted);">${fmtDate(row.createdAt)}</td>
+      </tr>`).join('');
+  } catch (err) {
+    tbody.innerHTML = '<tr><td colspan="5" class="text-red-400">' + friendlyError(err, 'Could not load payout history') + '</td></tr>';
+  }
+}
+
+async function submitPayout() {
+  const phoneInput = document.getElementById('payoutPhone');
+  const amountInput = document.getElementById('payoutAmount');
+  const btn = document.getElementById('payoutBtn');
+  const phone = phoneInput ? phoneInput.value.replace(/[\s-]/g, '') : '';
+  const amount = Number(amountInput && amountInput.value);
+
+  if (!/^0(78|79|72|73)\d{7}$/.test(phone)) {
+    showMessage('payoutMessage', 'Enter a valid Rwandan phone number (078, 079, 072 or 073).', true);
+    if (phoneInput) phoneInput.focus();
+    return;
+  }
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 5000000) {
+    showMessage('payoutMessage', 'Amount must be greater than 0 and at most 5,000,000 RWF.', true);
+    if (amountInput) amountInput.focus();
+    return;
+  }
+
+  const key = typeof crypto !== 'undefined' && crypto.randomUUID
+    ? 'WD-' + crypto.randomUUID()
+    : 'WD-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+
+  setLoading(btn, true);
+  showMessage('payoutMessage', 'Sending Paypack cash-out...', false);
+  try {
+    const data = await api('/api/admin/withdraw', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        phone: phone,
+        amount: amount,
+        description: 'Admin merchant balance cash-out',
+        idempotencyKey: key
+      })
+    });
+    setMerchantBalanceDisplay(data.merchantBalance);
+    showMessage('payoutMessage', data.duplicate ? 'This payout was already submitted.' : 'Paypack cash-out submitted successfully.', false);
+    if (amountInput) amountInput.value = '';
+    await loadWithdrawals();
+  } catch (err) {
+    const message = err && err.message ? err.message : 'Paypack cash-out failed.';
+    showMessage('payoutMessage', message, true);
+    await Promise.all([loadMerchantBalance(), loadWithdrawals()]);
+  } finally {
+    setLoading(btn, false);
   }
 }
 
@@ -921,7 +1013,10 @@ async function loadAdminYoutube(query) {
       return;
     }
     grid.innerHTML = videos.map(video => window.YoutubeUI.card(video)).join('');
-    if (status) status.textContent = videos.length + ' real video' + (videos.length === 1 ? '' : 's') + ' from YouTube.';
+    const sourceLabel = videos.degraded
+      ? (videos.source === 'curated_fallback' ? ' from a curated fallback list.' : ' from cached results while YouTube quota is limited.')
+      : ' from YouTube.';
+    if (status) status.textContent = videos.length + ' video' + (videos.length === 1 ? '' : 's') + sourceLabel;
   } catch (err) {
     grid.innerHTML = window.YoutubeUI.errorState(err && err.message);
     if (status) status.textContent = 'YouTube could not be reached.';
@@ -1005,6 +1100,7 @@ function clearSocialFilters() {
 let txSearchTerm = '';
 let txTypeFilter = '';
 let txStatusFilter = '';
+let txProviderFilter = '';
 let txPage = 1;
 const TX_PAGE_SIZE = 50;
 
@@ -1021,6 +1117,7 @@ async function loadTransactions() {
     params.set('limit', TX_PAGE_SIZE);
     if (txTypeFilter) params.set('type', txTypeFilter);
     if (txStatusFilter) params.set('status', txStatusFilter);
+    if (txProviderFilter) params.set('provider', txProviderFilter);
     if (txSearchTerm) params.set('search', txSearchTerm);
 
     const data = await api('/api/admin/transactions?' + params.toString());
@@ -1052,7 +1149,7 @@ async function loadTransactions() {
             <td class="px-4 py-3 font-bold ${neg ? 'text-red-400' : ''}">${neg ? '-' : '+'}${fmtMoney(x.amount)} RWF</td>
             <td class="px-4 py-3 text-[12px] hidden md:table-cell" style="color:var(--cc-muted);">${escapeHtml((x.description || '').slice(0, 50))}</td>
             <td class="px-4 py-3 text-[12px] hidden lg:table-cell">${escapeHtml(x.provider || '')}</td>
-            <td class="px-4 py-3">${badge(x.status || '-', x.status === 'completed' ? 'green' : 'gold')}</td>
+            <td class="px-4 py-3">${badge(x.status || '-', ['completed', 'successful'].includes(x.status) ? 'green' : (x.status === 'failed' ? 'red' : 'gold'))}</td>
             <td class="px-4 py-3 text-[12px] hidden xl:table-cell" style="color:var(--cc-muted);">${fmtDate(x.createdAt)}</td>
           </tr>`;
       }).join('');
@@ -1076,14 +1173,15 @@ function filterTransactions() {
   txSearchTerm = (document.getElementById('txSearch') || {}).value?.trim() || '';
   txTypeFilter = (document.getElementById('txTypeFilter') || {}).value || '';
   txStatusFilter = (document.getElementById('txStatusFilter') || {}).value || '';
+  txProviderFilter = (document.getElementById('txProviderFilter') || {}).value || '';
   txPage = 1;
   loadTransactions();
 }
 
 function clearTxFilters() {
-  const ids = ['txSearch', 'txTypeFilter', 'txStatusFilter'];
+  const ids = ['txSearch', 'txTypeFilter', 'txStatusFilter', 'txProviderFilter'];
   ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  txSearchTerm = ''; txTypeFilter = ''; txStatusFilter = ''; txPage = 1;
+  txSearchTerm = ''; txTypeFilter = ''; txStatusFilter = ''; txProviderFilter = ''; txPage = 1;
   loadTransactions();
 }
 
@@ -1640,7 +1738,7 @@ async function sendAIChat() {
         message,
         history: priorTurns,
         conversationId: adminAiConversationId(),
-        language: document.documentElement.lang || 'en',
+        language: String(document.documentElement.lang || 'rw-RW').split('-')[0].toLowerCase(),
         page: { path: window.location.pathname, title: document.title }
       })
     });
@@ -1801,11 +1899,24 @@ document.addEventListener('DOMContentLoaded', () => {
   bindEnter('postSearch', filterPosts);
   bindEnter('mediaSearch', filterMedia);
   const adminYoutubeForm = document.getElementById('adminYoutubeForm');
+  const adminYoutubeInput = document.getElementById('adminYoutubeSearch');
   if (adminYoutubeForm) {
     adminYoutubeForm.addEventListener('submit', (event) => {
       event.preventDefault();
-      const input = document.getElementById('adminYoutubeSearch');
-      loadAdminYoutube(input ? input.value : 'trading');
+      if (adminYoutubeSearchTimer) {
+        clearTimeout(adminYoutubeSearchTimer);
+        adminYoutubeSearchTimer = null;
+      }
+      loadAdminYoutube(adminYoutubeInput ? adminYoutubeInput.value : 'trading');
+    });
+  }
+  if (adminYoutubeInput) {
+    adminYoutubeInput.addEventListener('input', () => {
+      if (adminYoutubeSearchTimer) clearTimeout(adminYoutubeSearchTimer);
+      adminYoutubeSearchTimer = setTimeout(() => {
+        adminYoutubeSearchTimer = null;
+        loadAdminYoutube(adminYoutubeInput.value);
+      }, 600);
     });
   }
   bindEnter('socialsSearch', filterSocials);

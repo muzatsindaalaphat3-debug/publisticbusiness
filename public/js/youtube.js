@@ -49,7 +49,9 @@
   }
 
   function thumbFor(video) {
-    if (video && video.thumbnail) return video.thumbnail;
+    const thumb = video && video.thumbnail;
+    if (typeof thumb === 'string' && thumb) return thumb;
+    if (thumb && typeof thumb === 'object' && thumb.url) return String(thumb.url);
     if (video && video.id) return `https://i.ytimg.com/vi/${encodeURIComponent(video.id)}/hqdefault.jpg`;
     return '/favicon.svg';
   }
@@ -64,21 +66,23 @@
     const date = formatDate(video.publishedAt);
     const views = formatCount(video.viewCount);
     const meta = [channel, views ? `${views} views` : '', date].filter(Boolean).join(' &middot; ');
+    const summary = String(video.description || '').replace(/\s+/g, ' ').trim().slice(0, 130);
     const inner = `
       <div class="yt-thumb">
-        <img src="${esc(thumbFor(video))}" alt="${esc(title)}" loading="lazy" referrerpolicy="no-referrer">
+        <img src="${esc(thumbFor(video))}" alt="${esc(title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/favicon.svg'">
         <span class="yt-play" aria-hidden="true">${icon('play', 'w-5 h-5')}</span>
         ${channel ? `<span class="yt-badge">${esc(channel)}</span>` : ''}
       </div>
       <div class="yt-body">
         <h3 class="yt-title">${esc(title)}</h3>
-        <p class="yt-meta">${meta}</p>
+        <p class="yt-meta">${meta || 'YouTube video'}</p>
+        ${summary ? `<p class="yt-summary">${esc(summary)}${String(video.description || '').length > 130 ? '&hellip;' : ''}</p>` : ''}
       </div>`;
     if (href) {
       return `<a class="yt-card" href="${esc(href)}">${inner}</a>`;
     }
     const description = String(video.description || '').slice(0, 600);
-    return `<button type="button" class="yt-card yt-card-button" data-yt-open data-yt-id="${esc(id)}" data-yt-title="${esc(title)}" data-yt-channel="${esc(channel)}" data-yt-date="${esc(date)}" data-yt-description="${esc(description)}">${inner}</button>`;
+    return `<button type="button" class="yt-card yt-card-button" data-yt-open data-yt-id="${esc(id)}" data-yt-title="${esc(title)}" data-yt-channel="${esc(channel)}" data-yt-date="${esc(date)}" data-yt-views="${esc(video.viewCount == null ? '' : video.viewCount)}" data-yt-description="${esc(description)}">${inner}</button>`;
   }
 
   function skeletonGrid(count) {
@@ -124,7 +128,10 @@
     params.set('limit', String(Math.min(Math.max(Number(limit) || 12, 1), 24)));
     const response = await fetch(`${API}?${params.toString()}`, { credentials: 'same-origin' });
     const data = await parseResponse(response);
-    return Array.isArray(data.videos) ? data.videos : [];
+    const videos = Array.isArray(data.videos) ? data.videos.slice(0) : [];
+    videos.source = data.source || null;
+    videos.degraded = Boolean(data.degraded);
+    return videos;
   }
 
   async function fetchVideo(id) {
@@ -189,7 +196,8 @@
     const frame = overlay.querySelector('.yt-overlay-frame');
     frame.innerHTML = `<iframe src="${esc(embedFor(video.id))}" title="${esc(video.title || 'YouTube video')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
     const meta = overlay.querySelector('.yt-overlay-meta');
-    const parts = [video.channel, video.date || formatDate(video.publishedAt), video.viewCount ? `${formatCount(video.viewCount)} views` : ''].filter(Boolean);
+    const views = video.views != null && video.views !== '' ? video.views : video.viewCount;
+    const parts = [video.channel, video.date || formatDate(video.publishedAt), views ? `${formatCount(views)} views` : ''].filter(Boolean);
     meta.innerHTML = parts.map((part) => `<span>${esc(part)}</span>`).join('<span class="dot">&middot;</span>');
     const external = overlay.querySelector('.yt-overlay-external');
     if (external) external.href = `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`;
@@ -219,6 +227,7 @@
       title: trigger.getAttribute('data-yt-title'),
       channel: trigger.getAttribute('data-yt-channel'),
       date: trigger.getAttribute('data-yt-date'),
+      views: trigger.getAttribute('data-yt-views'),
       description: trigger.getAttribute('data-yt-description')
     });
   });

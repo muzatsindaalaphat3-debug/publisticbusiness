@@ -682,7 +682,7 @@ router.get('/products/:id', async (req, res) => {
           select: {
             id: true, name: true, businessName: true, avatar: true,
             phone: true, email: true, location: true, businessType: true,
-            createdAt: true
+            storeSlug: true, createdAt: true
           }
         },
         _count: { select: { likes: true } }
@@ -1513,7 +1513,12 @@ router.get('/spotlight', async (req, res) => {
       relatedProducts,
       sellers: nearestSellers,
       videos,
-      youtube: { ok: !youtubeError, error: youtubeError }
+      youtube: {
+        ok: !youtubeError,
+        error: youtubeError,
+        source: videos.source || null,
+        fallback: Boolean(videos.degraded)
+      }
     });
   } catch (error) {
     console.error('Spotlight error:', error);

@@ -1,12 +1,68 @@
 // ============================================
-// YOUTUBE SERVICE - real Data API v3 lookups
-// Uses the YouTube Data API v3. Every result is
-// fetched live from Google; nothing is invented.
+// YOUTUBE SERVICE - Data API v3 lookups with quota-safe fallbacks
+// Search results are cached for 8 hours; quota failures serve cached or
+// curated videos instead of an error screen.
 // ============================================
 const fetch = require('node-fetch');
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
+const SEARCH_CACHE_TTL_MS = 8 * 60 * 60 * 1000;
 const cache = new Map();
+
+function curatedVideo(id, title, channelTitle, description, tags) {
+  return {
+    id,
+    title,
+    description,
+    channelTitle,
+    channelId: '',
+    publishedAt: null,
+    thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+    viewCount: null,
+    likeCount: null,
+    url: `https://www.youtube.com/watch?v=${id}`,
+    embedUrl: `https://www.youtube-nocookie.com/embed/${id}`,
+    tags
+  };
+}
+
+const CURATED_VIDEOS = [
+  curatedVideo(
+    '8LRQIDAzyv8',
+    'Trading Explained For Complete Beginners',
+    'Jason Graystone',
+    'A beginner-friendly explanation of how trading works, how markets move and how risk is managed.',
+    ['trading', 'trade', 'beginner', 'market', 'forex', 'risk']
+  ),
+  curatedVideo(
+    'yiuFUp0kFz8',
+    'How To Start Day Trading: Full Tutorial',
+    'TJR',
+    'A step-by-step introduction to starting day trading and building a simple routine.',
+    ['trading', 'trade', 'day', 'beginner', 'strategy', 'market']
+  ),
+  curatedVideo(
+    'R2pgcqHApJM',
+    'Trading Course Day 1: Learn Trading From Scratch',
+    'Neeraj joshi',
+    'The first lesson in a trading course covering the basics and important trading terms.',
+    ['trading', 'trade', 'course', 'lesson', 'beginner', 'learn']
+  ),
+  curatedVideo(
+    '8liEuoJA_gc',
+    'Learn Trading From Zero In 90 Minutes',
+    'Umar Punjabi',
+    'A full beginner course that walks through trading ideas from the ground up.',
+    ['trading', 'trade', 'course', 'beginner', 'learn', 'zero']
+  ),
+  curatedVideo(
+    '_OqVDO99YVM',
+    'How To Start Trading For Beginners',
+    'Neeraj joshi',
+    'A practical beginner guide to starting trading and avoiding common early mistakes.',
+    ['trading', 'trade', 'beginner', 'start', 'mistakes', 'market']
+  )
+];
 
 function apiKey() {
   return String(process.env.YOUTUBE_API_KEY || '').trim();
@@ -65,8 +121,13 @@ function cacheGet(key) {
   return entry.value;
 }
 
-function cacheSet(key, value) {
-  cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+function cachePeek(key) {
+  const entry = cache.get(key);
+  return entry ? entry.value : null;
+}
+
+function cacheSet(key, value, ttlMs) {
+  cache.set(key, { value, expiresAt: Date.now() + (Number(ttlMs) || CACHE_TTL_MS) });
   if (cache.size > 200) {
     const oldest = cache.keys().next().value;
     if (oldest) cache.delete(oldest);
@@ -78,6 +139,14 @@ function notConfiguredError() {
   const err = new Error('YOUTUBE_API_KEY is not configured');
   err.code = 'NOT_CONFIGURED';
   return err;
+}
+
+function classifyYoutubeError(message, reason, status) {
+  const text = `${message || ''} ${reason || ''}`;
+  if (/quotaexceeded|dailylimitexceeded/i.test(text)) return 'YOUTUBE_QUOTA_EXCEED';
+  if (status === 403 && /quota|ratelimitexceeded/i.test(text)) return 'YOUTUBE_QUOTA_EXCEED';
+  if (/ratelimitexceeded/i.test(text)) return 'YOUTUBE_RATE_LIMIT';
+  return 'YOUTUBE_API_ERROR';
 }
 
 async function youtubeGet(path, params) {
@@ -95,13 +164,22 @@ async function youtubeGet(path, params) {
     data = null;
   }
   if (!res.ok || (data && data.error)) {
-    const message = (data && data.error && data.error.message) || `YouTube HTTP ${res.status}`;
+    const error = (data && data.error) || {};
+    const errors = Array.isArray(error.errors) ? error.errors : [];
+    const reason = errors.map((entry) => entry && entry.reason).filter(Boolean).join(' ');
+    const message = error.message || `YouTube HTTP ${res.status}`;
     const err = new Error(message);
-    err.code = 'YOUTUBE_API_ERROR';
+    err.code = classifyYoutubeError(message, reason, res.status);
     err.status = res.status;
+    err.reason = reason;
     throw err;
   }
   return data || {};
+}
+
+function thumbnailUrl(thumbnails) {
+  const thumb = thumbnails && (thumbnails.high || thumbnails.medium || thumbnails.default || thumbnails.standard);
+  return thumb && thumb.url ? String(thumb.url) : null;
 }
 
 function normalizeVideo(item) {
@@ -115,7 +193,7 @@ function normalizeVideo(item) {
     channelTitle: snippet.channelTitle || '',
     channelId: snippet.channelId || '',
     publishedAt: snippet.publishedAt || null,
-    thumbnail: (snippet.thumbnails && (snippet.thumbnails.high || snippet.thumbnails.medium || snippet.thumbnails.default)) || null,
+    thumbnail: thumbnailUrl(snippet.thumbnails),
     viewCount: stats.viewCount != null ? Number(stats.viewCount) : null,
     likeCount: stats.likeCount != null ? Number(stats.likeCount) : null,
     url: `https://www.youtube.com/watch?v=${item.id}`,
@@ -123,31 +201,64 @@ function normalizeVideo(item) {
   };
 }
 
-async function searchTradingVideos(query, maxResults) {
-  const q = String(query || 'trading').trim().slice(0, 100) || 'trading';
-  const limit = Math.min(Math.max(Number(maxResults) || 8, 1), 25);
-  const cacheKey = `search:${q.toLowerCase()}:${limit}`;
-  const cached = cacheGet(cacheKey);
-  if (cached) return cached;
+function normalizeKeyword(value) {
+  return String(value || '').trim().replace(/\s+/g, ' ').toLowerCase().slice(0, 100) || 'trading';
+}
 
-  const data = await youtubeGet('search', {
-    part: 'snippet',
-    q,
-    type: 'video',
-    maxResults: String(limit),
-    order: 'relevance'
+function taggedVideos(videos, source) {
+  const list = Array.isArray(videos) ? videos.slice(0) : [];
+  list.source = source;
+  list.degraded = source === 'cache_fallback' || source === 'curated_fallback';
+  return list;
+}
+
+function selectCuratedVideos(query, maxResults) {
+  const keyword = normalizeKeyword(query);
+  const words = keyword.split(/\s+/).filter(Boolean);
+  const matches = CURATED_VIDEOS.filter((video) => video.tags.some((tag) => keyword.includes(tag) || words.includes(tag)));
+  const pool = matches.length ? matches : CURATED_VIDEOS;
+  return pool.slice(0, maxResults).map((video) => {
+    const item = Object.assign({}, video);
+    delete item.tags;
+    return item;
   });
+}
 
-  const items = Array.isArray(data.items) ? data.items : [];
-  const videos = items
-    .map((item) => normalizeVideo({
-      id: item.id && item.id.videoId,
-      snippet: item.snippet,
-      statistics: null
-    }))
-    .filter((video) => video && video.id);
+async function searchTradingVideos(query, maxResults) {
+  const q = normalizeKeyword(query);
+  const limit = Math.min(Math.max(Number(maxResults) || 8, 1), 25);
+  const cacheKey = `search:${q}`;
+  const cached = cacheGet(cacheKey);
+  if (cached !== null) return taggedVideos(cached.slice(0, limit), 'cache');
 
-  return cacheSet(cacheKey, videos);
+  try {
+    const data = await youtubeGet('search', {
+      part: 'snippet',
+      q,
+      type: 'video',
+      maxResults: '25',
+      order: 'relevance'
+    });
+
+    const items = Array.isArray(data.items) ? data.items : [];
+    const videos = items
+      .map((item) => normalizeVideo({
+        id: item.id && item.id.videoId,
+        snippet: item.snippet,
+        statistics: null
+      }))
+      .filter((video) => video && video.id);
+
+    cacheSet(cacheKey, videos, SEARCH_CACHE_TTL_MS);
+    return taggedVideos(videos.slice(0, limit), 'youtube_data_api');
+  } catch (error) {
+    if (error && (error.code === 'YOUTUBE_QUOTA_EXCEED' || error.code === 'YOUTUBE_RATE_LIMIT')) {
+      const stale = cachePeek(cacheKey);
+      if (Array.isArray(stale) && stale.length) return taggedVideos(stale.slice(0, limit), 'cache_fallback');
+      return taggedVideos(selectCuratedVideos(q, limit), 'curated_fallback');
+    }
+    throw error;
+  }
 }
 
 async function searchChannelVideos(channelId, maxResults) {
@@ -208,6 +319,7 @@ async function checkYouTube() {
   if (!isConfigured()) return { status: 'not_configured', message: 'YOUTUBE_API_KEY missing or placeholder' };
   try {
     const videos = await searchTradingVideos('trading', 1);
+    if (videos.degraded) return { status: 'fail', message: `quota fallback active (${videos.source})` };
     return { status: 'ok', message: `search ok (${videos.length} result)` };
   } catch (e) {
     return { status: 'fail', message: String(e.message || e).slice(0, 160) };
@@ -220,5 +332,11 @@ module.exports = {
   searchTradingVideos,
   searchChannelVideos,
   getVideoDetails,
-  checkYouTube
+  checkYouTube,
+  normalizeKeyword,
+  selectCuratedVideos,
+  classifyYoutubeError,
+  cacheGet,
+  cachePeek,
+  cacheSet
 };

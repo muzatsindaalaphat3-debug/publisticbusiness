@@ -1,16 +1,12 @@
 <!DOCTYPE html>
-<html lang="rw">
+<html lang="rw-RW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Client Hub - Publistic Business</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#0a0f24">
-  <meta name="description" content="Client Hub - trend products, most seen products near you, like, comment and share on Publistic Business.">
+  <%- include('partials/seo-head.html', { seo: seo }) %>
   <link rel="stylesheet" href="/css/tailwind.css">
-  <script src="/js/fetch-guard.js"></script>
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <script src="/js/font-loader.js" defer></script>
@@ -317,7 +313,7 @@
       <div>
         <h4 class="font-semibold mb-4 text-sm text-white">Support</h4>
         <div class="space-y-2 text-slate-400 text-sm">
-          <a href="/client#help" class="block hover:text-white transition">Help Center</a>
+          <a href="/help" class="block hover:text-white transition">Help Center</a>
           <a href="/login" class="block hover:text-white transition">Login</a>
           <a href="/register" class="block hover:text-white transition">Sign Up</a>
         </div>
@@ -383,6 +379,9 @@
   <!-- TOASTS -->
   <div id="hubToastContainer" class="fixed top-4 right-4 z-[300] space-y-2"></div>
 
+  <script src="/js/fetch-guard.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/theme.js"></script>
   <script src="/js/icons.js"></script>
   <script src="/js/i18n.js"></script>
   <script src="/js/motion.js"></script>

@@ -17,6 +17,7 @@ const { buildFallbackCaption } = require('../services/captionFallback');
 const { PLAN_CODES, ensureDefaultPlans, listPlans, normalizePlan } = require('../services/plans');
 const { audit, redact } = require('../utils/audit');
 const {
+  getMerchantBalance,
   reserveMerchantBalance,
   releaseMerchantBalance
 } = require('../services/merchantBalance');
@@ -24,6 +25,8 @@ const { createRateLimiter } = require('../middleware/security');
 const { emitToUser, getSocketServer } = require('../socket/hub');
 
 const prisma = require('../prisma');
+
+const RW_LANGUAGE_RULE = 'When writing in Kinyarwanda, use standard Rwandan Kinyarwanda (rw-RW), not Kirundi or Burundian spelling. Use Rwandan forms such as "umunsi", "byose", "hitamo", "RWF" and "+250"; never use "umusi", "vyose" or "hitamwo".';
 
 // ============================================
 // Small TTL cache for expensive aggregate stats
@@ -286,6 +289,8 @@ router.post('/withdraw', verifyAdmin, async (req, res) => {
       return row;
     });
 
+    invalidateCache('settings');
+
     return res.status(201).json({
       success: true,
       withdrawal: updated,
@@ -342,6 +347,8 @@ router.post('/withdraw', verifyAdmin, async (req, res) => {
       });
     }
 
+    invalidateCache('settings');
+
     return res.status(err.status || 502).json({
       error: ambiguous
         ? 'Paypack did not return a definitive result. The payout is reserved and flagged for reconciliation; do not retry before checking the Paypack dashboard.'
@@ -350,6 +357,31 @@ router.post('/withdraw', verifyAdmin, async (req, res) => {
       withdrawalId: withdrawal.id,
       needsReconciliation: ambiguous
     });
+  }
+});
+
+router.get('/merchant-balance', async (req, res) => {
+  try {
+    const merchantBalance = await getMerchantBalance();
+    return res.json({ success: true, merchantBalance });
+  } catch (err) {
+    console.error('[ADMIN] could not load merchant balance:', err.message);
+    return res.status(500).json({ error: 'Could not load the Paypack merchant balance.' });
+  }
+});
+
+router.get('/withdrawals', async (req, res) => {
+  try {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 50);
+    const withdrawals = await prisma.withdrawal.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+      include: { admin: { select: { name: true, email: true } } }
+    });
+    return res.json({ success: true, withdrawals });
+  } catch (err) {
+    console.error('[ADMIN] could not load withdrawals:', err.message);
+    return res.status(500).json({ error: 'Could not load payout history.' });
   }
 });
 
@@ -811,12 +843,13 @@ router.put('/users/:id/revoke-free', async (req, res) => {
 
 router.get('/transactions', async (req, res) => {
   try {
-    const { userId, type, status, search, page = 1, limit = 50 } = req.query;
+    const { userId, type, status, provider, search, page = 1, limit = 50 } = req.query;
     const where = {};
 
     if (userId) where.userId = userId;
     if (type) where.type = type;
     if (status) where.status = status;
+    if (provider) where.provider = provider;
 
     if (search) {
       where.OR = [
@@ -844,7 +877,7 @@ router.get('/transactions', async (req, res) => {
 
     const summary = await prisma.transaction.groupBy({
       by: ['type'],
-      where: { status: 'completed' },
+      where: { status: { in: ['completed', 'successful'] } },
       _sum: { amount: true },
       _count: true
     });
@@ -1077,8 +1110,8 @@ router.put('/help-messages/:id', async (req, res) => {
           userId: updated.userId,
           type: 'help_reply',
           title: 'Subiramo ku bwira bwawe',
-          message: `Ivyibutso vyawe "${updated.subject}" vyasubizweho n'umuyobozi.`,
-          link: '/client#help'
+          message: `Ibyibutso byawe "${updated.subject}" byasubizweho n'umuyobozi.`,
+          link: '/help'
         }
       });
     }
@@ -1117,11 +1150,11 @@ Product type: ${productType || 'general'}
 Description: ${description || productName}
 Tone: ${tone || 'friendly, confident, professional'}
 ${context ? 'Additional context: ' + context : ''}
-Include a short call to action and relevant hashtags. Keep it natural for the Rwanda market.
+Include a short call to action and relevant hashtags. Keep it natural for the Rwanda market. ${RW_LANGUAGE_RULE}
 Just return the caption text, nothing else.`;
 
     const aiResult = await callAI([
-      { role: 'system', content: 'You are a multilingual social media caption expert for African small business marketing. You generate posts in Kinyarwanda, English, and French.' },
+      { role: 'system', content: 'You are a multilingual social media caption expert for African small business marketing. You generate posts in Kinyarwanda, English, and French. ' + RW_LANGUAGE_RULE },
       { role: 'user', content: aiPrompt }
     ], { temperature: 0.8, maxTokens: 1000 });
 
@@ -1197,6 +1230,7 @@ router.post('/ai/chat', async (req, res) => {
 
 Rules:
 - Reply in the SAME language as the admin's latest message (Kinyarwanda, English or French). The interface language is ${langName}; use it only when the message is ambiguous.
+- ${RW_LANGUAGE_RULE}
 - Be disciplined, respectful and professional. Be concise but complete, and warn about risky actions.
 - Remember the conversation below. Resolve references like "that user", "the same report", "do it again" from earlier turns and stay consistent.
 - Never invent numbers, prices or policies; use the live site information below. If data is missing, say so.
@@ -1918,7 +1952,7 @@ router.put('/support/tickets/:id', async (req, res) => {
           title: 'Support replied',
           message: reply.slice(0, 500),
           type: 'system',
-          link: '/client#help'
+          link: '/help'
         }
       }).catch(() => {});
     }

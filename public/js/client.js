@@ -315,7 +315,83 @@ function productImages(item) {
     } catch (e) { /* legacy plain URL */ }
   }
   if (item.imageUrl && !images.includes(item.imageUrl)) images.unshift(item.imageUrl);
-  return images;
+  return images.filter((url) => safeMediaUrl(url));
+}
+
+function safeMediaUrl(url) {
+  if (typeof url !== 'string') return '';
+  const value = url.trim();
+  if (value.startsWith('/uploads/')) return value;
+  if (/^https?:\/\/[^\s]+$/i.test(value) && value.length <= 2048) return value;
+  return '';
+}
+
+function normalizeWhatsapp(phone) {
+  let digits = String(phone || '').replace(/[^0-9]/g, '');
+  if (digits.startsWith('250')) digits = digits.slice(3);
+  if (digits.length === 9 && digits.startsWith('0')) digits = digits.slice(1);
+  if (digits.length !== 9) return '';
+  return '250' + digits;
+}
+
+function whatsappHref(phone) {
+  const number = normalizeWhatsapp(phone);
+  return number ? `https://wa.me/${number}` : '';
+}
+
+function youtubeId(url) {
+  const safe = safeMediaUrl(url);
+  if (!safe) return '';
+  let match = safe.match(/(?:youtube\.com\/watch\?(?:.*&)?v=|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+  return match ? match[1] : '';
+}
+
+function vimeoId(url) {
+  const safe = safeMediaUrl(url);
+  if (!safe) return '';
+  const match = safe.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+  return match ? match[1] : '';
+}
+
+function mediaEmbedHtml(url, poster, className, title) {
+  const safe = safeMediaUrl(url);
+  if (!safe) return `<div class="${className} bg-slate-900 flex items-center justify-center text-slate-500"><i data-icon="video"></i></div>`;
+  const yt = youtubeId(safe);
+  if (yt) {
+    return `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?rel=0&modestbranding=1" title="${escapeHtml(title || 'Product video')}" class="${className}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>`;
+  }
+  const vm = vimeoId(safe);
+  if (vm) {
+    return `<iframe src="https://player.vimeo.com/video/${encodeURIComponent(vm)}" title="${escapeHtml(title || 'Product video')}" class="${className}" allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>`;
+  }
+  const posterUrl = safeMediaUrl(poster);
+  return `<video src="${escapeHtml(safe)}" class="${className}" controls playsinline preload="metadata"${posterUrl ? ` poster="${escapeHtml(posterUrl)}"` : ''}></video>`;
+}
+
+function productMediaItems(product) {
+  const images = productImages(product);
+  const video = safeMediaUrl(product.videoUrl || (product.media && product.media.videoUrl) || '');
+  const items = [];
+  if (video) {
+    const yt = youtubeId(video);
+    const vm = vimeoId(video);
+    items.push({
+      src: video,
+      video: true,
+      embed: Boolean(yt || vm),
+      poster: images[0] || (yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : ''),
+      label: yt || vm ? 'Video' : 'Video'
+    });
+  }
+  images.forEach((src) => items.push({ src, video: false, embed: false, poster: '', label: 'Photo' }));
+  return items;
+}
+
+function formatMoney(value, currency) {
+  if (value == null || value === '') return 'Price on request';
+  const number = Number(value);
+  if (!Number.isFinite(number)) return String(value);
+  return `${number.toLocaleString()} ${currency || 'RWF'}`;
 }
 
 function applyFollowButtonState(btn, following) {
@@ -458,14 +534,14 @@ async function fetchProducts() {
 function productMediaHtml(item) {
   const media = item.media || {};
   const images = productImages(item);
-  const img = images[0] || item.imageUrl || media.imageUrl || '';
-  const vid = item.videoUrl || media.videoUrl || '';
+  const img = images[0] || media.imageUrl || '';
+  const vid = safeMediaUrl(item.videoUrl || media.videoUrl || '');
 
   if (vid) {
-    return `<video src="${escapeHtml(vid)}" class="w-full h-44 object-cover" controls preload="metadata" poster="${escapeHtml(img)}"></video>`;
+    return mediaEmbedHtml(vid, img, 'w-full h-44 bg-black', item.name);
   }
   if (img) {
-    return `<img src="${escapeHtml(img)}" alt="${escapeHtml(item.name)}" class="w-full h-44 object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="w-full h-44 bg-gradient-to-br from-brand-600 to-brand-800 items-center justify-center text-5xl hidden"><i data-icon="box" class="text-white/70 w-12 h-12"></i></div>`;
+    return `<img src="${escapeHtml(img)}" alt="${escapeHtml(item.name)}" class="w-full h-44 object-cover bg-slate-100" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="w-full h-44 bg-gradient-to-br from-brand-600 to-brand-800 items-center justify-center text-5xl hidden"><i data-icon="box" class="text-white/70 w-12 h-12"></i></div>`;
   }
   return `<div class="w-full h-44 bg-gradient-to-br from-brand-600 to-brand-800 flex items-center justify-center text-5xl"><i data-icon="box" class="text-white/70 w-12 h-12"></i></div>`;
 }
@@ -483,7 +559,7 @@ function renderProductCard(item) {
   const photoBadge = photoCount > 1
     ? `<span class="absolute bottom-3 left-3 bg-black/60 text-white text-xs px-2 py-1 rounded-full font-semibold flex items-center gap-1"><i data-icon="camera" class="w-3 h-3"></i>${photoCount}</span>` : '';
 
-  const waLink = seller.whatsappUrl || (seller.phone ? `https://wa.me/${String(seller.phone).replace(/[^0-9]/g, '')}` : '#');
+  const waLink = safeMediaUrl(seller.whatsappUrl) || whatsappHref(seller.phone) || '#';
   const sellerSafe = sellerName.replace(/'/g, '');
   const following = Boolean(item.followingSeller || followedSellerIds.has(seller.id));
   const canFollow = seller.id && (!currentUser || seller.id !== currentUser.id);
@@ -605,7 +681,7 @@ function renderOrderCard(order) {
   const seller = order.seller || {};
   const meta = ORDER_STATUS_META[order.status] || ORDER_STATUS_META.pending;
   const sellerName = seller.businessName || seller.name || 'Umucuruzi';
-  const waLink = seller.phone ? 'https://wa.me/' + String(seller.phone).replace(/[^0-9]/g, '') : '';
+  const waLink = whatsappHref(seller.phone) || safeMediaUrl(seller.whatsappUrl) || '';
   const images = productImages(product);
   const imgUrl = images[0] || product.imageUrl || '';
   const img = imgUrl
@@ -630,7 +706,7 @@ function renderOrderCard(order) {
             </div>
           </div>
           <p class="text-sm text-slate-500 mt-1 truncate">${escapeHtml(sellerName)}${seller.location ? ' &bull; ' + escapeHtml(seller.location) : ''}</p>
-          ${product.price != null ? `<p class="text-sm font-extrabold text-brand-600 mt-1">${Number(product.price).toLocaleString()} RWF${quantity ? ' x ' + quantity : ''}${total != null && quantity ? ` = ${total.toLocaleString()} RWF` : ''}</p>` : ''}
+          ${product.price != null ? `<p class="text-sm font-extrabold text-brand-600 mt-1">${Number(product.price).toLocaleString()} ${escapeHtml(product.currency || 'RWF')}${quantity ? ' x ' + quantity : ''}${total != null && quantity ? ` = ${total.toLocaleString()} ${escapeHtml(product.currency || 'RWF')}` : ''}</p>` : ''}
           <p class="text-xs text-slate-400 mt-1">${escapeHtml(meta.note)}</p>
           ${orderTimeline(order)}
         </div>
@@ -748,16 +824,59 @@ function productCommentRow(comment) {
     </div>`;
 }
 
+function stopProductModalMedia() {
+  const main = document.getElementById('pmMainMedia');
+  if (!main) return;
+  main.querySelectorAll('video, iframe').forEach((node) => {
+    try {
+      if (node.tagName === 'VIDEO') {
+        node.pause();
+        node.removeAttribute('src');
+        node.load();
+      } else {
+        node.src = 'about:blank';
+      }
+    } catch (error) { }
+  });
+}
+
 function setProductModalMedia(el) {
   if (!el) return;
   const main = document.getElementById('pmMainMedia');
   if (!main) return;
-  const src = el.getAttribute('data-src') || '';
+  stopProductModalMedia();
+
+  const src = safeMediaUrl(el.getAttribute('data-src') || '');
   const isVideo = el.getAttribute('data-video') === '1';
-  const poster = el.getAttribute('data-poster') || '';
-  main.outerHTML = isVideo
-    ? `<video id="pmMainMedia" src="${escapeHtml(src)}" class="w-full h-72 md:h-96 object-contain bg-black" controls preload="metadata" playsinline poster="${escapeHtml(poster)}"></video>`
-    : `<img id="pmMainMedia" src="${escapeHtml(src)}" alt="" class="w-full h-72 md:h-96 object-contain bg-slate-900">`;
+  const poster = safeMediaUrl(el.getAttribute('data-poster') || '');
+  const title = (productModalProduct && productModalProduct.name) || 'Product media';
+
+  main.innerHTML = isVideo
+    ? mediaEmbedHtml(src, poster, 'w-full h-72 md:h-96 bg-black', title)
+    : (src
+      ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(title)}" class="w-full h-72 md:h-96 object-contain bg-slate-950">`
+      : `<div class="w-full h-72 md:h-96 bg-slate-900 flex items-center justify-center text-slate-500"><i data-icon="image"></i></div>`);
+
+  document.querySelectorAll('.pm-thumb').forEach((thumb) => {
+    const active = thumb === el;
+    thumb.classList.toggle('border-brand-400', active);
+    thumb.classList.toggle('ring-2', active);
+    thumb.classList.toggle('ring-brand-400/60', active);
+    thumb.classList.toggle('border-white/20', !active);
+    thumb.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const label = document.getElementById('pmMediaLabel');
+  if (label) label.textContent = el.getAttribute('data-label') || (isVideo ? 'Video' : 'Photo');
+  const counter = document.getElementById('pmMediaCounter');
+  if (counter) counter.textContent = `${Number(el.getAttribute('data-index') || 0) + 1} / ${document.querySelectorAll('.pm-thumb').length}`;
+}
+
+function stepProductModalMedia(step) {
+  const thumbs = Array.prototype.slice.call(document.querySelectorAll('.pm-thumb') || []);
+  if (thumbs.length < 2) return;
+  const active = thumbs.findIndex((thumb) => thumb.classList.contains('border-brand-400'));
+  const next = (active + step + thumbs.length) % thumbs.length;
+  setProductModalMedia(thumbs[next]);
 }
 
 function renderProductDetailModal(product, viewer) {
@@ -765,31 +884,48 @@ function renderProductDetailModal(product, viewer) {
   if (!body) return;
   const seller = product.seller || product.user || {};
   const sellerName = seller.businessName || seller.name || 'Umucuruzi';
-  const images = productImages(product);
-  const video = product.videoUrl || '';
-  const waLink = seller.phone ? `https://wa.me/${String(seller.phone).replace(/[^0-9]/g, '')}` : '#';
+  const mediaItems = productMediaItems(product);
+  const waLink = whatsappHref(seller.phone) || safeMediaUrl(seller.whatsappUrl) || '#';
   const sellerSafe = String(sellerName).replace(/'/g, '');
   const following = Boolean(product.followingSeller || followedSellerIds.has(seller.id));
   const canFollow = seller.id && (!currentUser || seller.id !== currentUser.id);
   const canOrder = canRequestOrder(seller);
+  const priceText = formatMoney(product.price, product.currency);
+  const currency = escapeHtml(product.currency || 'RWF');
+  const images = productImages(product);
+  const stock = product.stock == null ? null : Number(product.stock);
+  const memberSince = (() => {
+    try { return new Date(seller.createdAt).getFullYear() || ''; } catch (error) { return ''; }
+  })();
 
-  const mainMedia = video
-    ? `<video id="pmMainMedia" src="${escapeHtml(video)}" class="w-full h-72 md:h-96 object-contain bg-black" controls preload="metadata" playsinline poster="${escapeHtml(images[0] || '')}"></video>`
-    : images[0]
-      ? `<img id="pmMainMedia" src="${escapeHtml(images[0])}" alt="${escapeHtml(product.name)}" class="w-full h-72 md:h-96 object-contain bg-slate-900">`
-      : `<div class="w-full h-72 md:h-96 bg-gradient-to-br from-brand-600 to-brand-800 flex items-center justify-center"><i data-icon="box" class="w-16 h-16 text-white/70"></i></div>`;
+  const detailRow = (label, content) => `
+    <div class="rounded-xl border border-slate-200 bg-white px-3 py-2">
+      <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">${label}</p>
+      <p class="text-sm font-semibold text-slate-800 mt-0.5">${content}</p>
+    </div>`;
 
-  const thumbs = [];
-  if (video) thumbs.push({ src: video, video: true, poster: images[0] || '' });
-  images.forEach((src) => { if (!thumbs.some(t => t.src === src)) thumbs.push({ src, video: false, poster: '' }); });
-  const thumbHtml = thumbs.length > 1
-    ? `<div class="flex gap-2 p-3 bg-slate-900 overflow-x-auto">${thumbs.map((thumb) => `
-        <button type="button" onclick="setProductModalMedia(this)" data-src="${escapeHtml(thumb.src)}" data-video="${thumb.video ? '1' : '0'}" data-poster="${escapeHtml(thumb.poster)}"
-          class="w-16 h-16 rounded-lg overflow-hidden border-2 border-white/20 hover:border-brand-400 flex-shrink-0 bg-slate-800">
-          ${thumb.video
-            ? '<span class="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">VIDEO</span>'
-            : `<img src="${escapeHtml(thumb.src)}" class="w-full h-full object-cover" alt="">`}
-        </button>`).join('')}</div>`
+  const thumbHtml = mediaItems.length
+    ? `<div class="flex gap-2 p-3 bg-slate-950 overflow-x-auto" role="tablist" aria-label="Product media gallery">
+        ${mediaItems.map((item, index) => {
+          const thumbImage = !item.video && item.src
+            ? `<img src="${escapeHtml(item.src)}" class="w-full h-full object-cover" alt="${escapeHtml(item.label)}">`
+            : (item.video && safeMediaUrl(item.poster)
+              ? `<img src="${escapeHtml(safeMediaUrl(item.poster))}" class="w-full h-full object-cover" alt=""><span class="absolute inset-0 flex items-center justify-center bg-black/35 text-white text-lg">&#9654;</span>`
+              : `<span class="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">${item.video ? 'VIDEO' : 'PHOTO'}</span>`);
+          return `<button type="button" role="tab" onclick="setProductModalMedia(this)" data-index="${index}" data-src="${escapeHtml(item.src)}" data-video="${item.video ? '1' : '0'}" data-poster="${escapeHtml(item.poster)}" data-label="${escapeHtml(item.label)}"
+            class="pm-thumb relative w-16 h-16 rounded-lg overflow-hidden border-2 flex-shrink-0 bg-slate-800 ${index === 0 ? 'border-brand-400 ring-2 ring-brand-400/60' : 'border-white/20'}" aria-pressed="${index === 0 ? 'true' : 'false'}">
+            ${thumbImage}
+          </button>`;
+        }).join('')}
+      </div>`
+    : '';
+
+  const galleryControls = mediaItems.length > 1
+    ? `<div class="flex items-center justify-between px-3 pb-2 bg-slate-950 text-white">
+        <button type="button" onclick="stepProductModalMedia(-1)" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20" aria-label="Previous media">&#8592;</button>
+        <span class="text-[11px] font-semibold text-white/70"><span id="pmMediaLabel">${escapeHtml(mediaItems[0].label)}</span> &middot; <span id="pmMediaCounter">1 / ${mediaItems.length}</span></span>
+        <button type="button" onclick="stepProductModalMedia(1)" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20" aria-label="Next media">&#8594;</button>
+      </div>`
     : '';
 
   const comments = Array.isArray(product.comments) ? product.comments : [];
@@ -808,18 +944,29 @@ function renderProductDetailModal(product, viewer) {
 
   body.innerHTML = `
     <div class="grid md:grid-cols-2">
-      <div class="bg-slate-900">
-        ${mainMedia}
+      <div class="bg-slate-950">
+        <div id="pmMainMedia" class="w-full h-72 md:h-96 flex items-center justify-center bg-slate-950 text-slate-600">
+          <i data-icon="spinner" class="animate-spin text-3xl"></i>
+        </div>
+        ${galleryControls}
         ${thumbHtml}
       </div>
-      <div class="p-5">
+      <div class="p-5 max-h-[70vh] overflow-y-auto">
         <div class="flex items-center gap-2 mb-2">
           <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-full uppercase">${escapeHtml(product.category || 'general')}</span>
-          ${product.sameLocation ? '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded-full">Near your location</span>' : ''}
+          ${product.isAvailable === false ? '<span class="px-2 py-0.5 bg-rose-100 text-rose-700 text-[10px] font-bold rounded-full">Unavailable</span>' : '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded-full">Available</span>'}
+          ${product.sameLocation ? '<span class="px-2 py-0.5 bg-sky-100 text-sky-700 text-[10px] font-bold rounded-full">Near you</span>' : ''}
         </div>
         <h2 class="text-2xl font-extrabold text-slate-900 leading-tight">${escapeHtml(product.name)}</h2>
-        <p class="text-2xl font-extrabold text-brand-600 mt-2">${product.price != null ? Number(product.price).toLocaleString() + ' ' + (product.currency || 'RWF') : 'Price on request'}</p>
-        <div class="flex items-center gap-4 text-xs font-semibold text-slate-500 mt-2 mb-4">
+        <div class="mt-2 rounded-xl bg-brand-50 border border-brand-100 px-3 py-2 flex items-end justify-between gap-3">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wide text-brand-700">Unit price</p>
+            <p class="text-2xl font-extrabold text-brand-700">${escapeHtml(priceText)}</p>
+          </div>
+          ${stock != null ? `<p class="text-xs font-semibold ${stock > 0 ? 'text-emerald-700' : 'text-rose-600'}">${stock} in stock</p>` : ''}
+        </div>
+        <p class="text-[11px] text-slate-400 mt-1">Price and payment terms are confirmed directly with the seller before you pay.</p>
+        <div class="flex items-center gap-4 text-xs font-semibold text-slate-500 mt-3 mb-4">
           <span class="flex items-center gap-1"><i data-icon="heart" class="w-4 h-4 text-rose-500"></i>${Number(product.likeCount || 0)} likes</span>
           <span class="flex items-center gap-1"><i data-icon="message" class="w-4 h-4 text-brand-500"></i>${Number(product.commentCount || 0)} comments</span>
           <span class="flex items-center gap-1"><i data-icon="users" class="w-4 h-4 text-slate-400"></i>${Number(product.sellerFollowerCount || 0)} followers</span>
@@ -827,12 +974,13 @@ function renderProductDetailModal(product, viewer) {
 
         <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 mb-4">
           <div class="flex items-center gap-3">
-            ${seller.avatar
-              ? `<img src="${escapeHtml(seller.avatar)}" class="w-12 h-12 rounded-full object-cover border-2 border-white shadow">`
+            ${safeMediaUrl(seller.avatar)
+              ? `<img src="${escapeHtml(safeMediaUrl(seller.avatar))}" class="w-12 h-12 rounded-full object-cover border-2 border-white shadow">`
               : `<div class="w-12 h-12 rounded-full bg-brand-600 text-white flex items-center justify-center font-bold">${escapeHtml(sellerName.charAt(0).toUpperCase())}</div>`}
             <div class="min-w-0 flex-1">
               <p class="font-bold text-slate-900 text-sm truncate">${escapeHtml(sellerName)}</p>
               <p class="text-xs text-slate-500 flex items-center gap-1"><i data-icon="mapPin" class="w-3 h-3"></i>${escapeHtml(seller.location || 'Aho atuye')}</p>
+              <p class="text-[11px] text-slate-400">${escapeHtml(seller.businessType || 'Merchant')}${memberSince ? ' &middot; Member since ' + memberSince : ''}</p>
             </div>
             ${canFollow ? `<button onclick="toggleFollowSeller('${escapeHtml(seller.id)}', this)" data-follow-seller="${escapeHtml(seller.id)}"
               class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${following ? 'bg-white text-slate-700 border border-slate-300' : 'bg-slate-900 text-white hover:bg-slate-800'}">
@@ -840,13 +988,39 @@ function renderProductDetailModal(product, viewer) {
             </button>` : ''}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-slate-600 mt-3">
-            <p class="flex items-center gap-1.5"><i data-icon="phone" class="w-3.5 h-3.5 text-slate-400"></i>${escapeHtml(seller.phone || 'N/A')}</p>
-            <p class="flex items-center gap-1.5 truncate"><i data-icon="message" class="w-3.5 h-3.5 text-slate-400"></i>${escapeHtml(seller.email || 'N/A')}</p>
+            ${seller.phone ? `<a href="tel:${escapeHtml(String(seller.phone).replace(/[^\d+]/g, ''))}" class="flex items-center gap-1.5 hover:text-brand-700"><i data-icon="phone" class="w-3.5 h-3.5 text-slate-400"></i>${escapeHtml(seller.phone)}</a>` : ''}
+            ${seller.email ? `<a href="mailto:${escapeHtml(seller.email)}" class="flex items-center gap-1.5 truncate hover:text-brand-700"><i data-icon="message" class="w-3.5 h-3.5 text-slate-400"></i>${escapeHtml(seller.email)}</a>` : ''}
           </div>
-          <button onclick="closeProductModal();openSellerModal('${escapeHtml(seller.id)}')" class="mt-3 text-xs font-bold text-brand-600 hover:text-brand-800">Reba profile yose &rarr;</button>
+          <div class="flex flex-wrap gap-2 mt-3">
+            ${waLink !== '#' ? `<a href="${escapeHtml(waLink)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-green-500 text-white text-[11px] font-bold"><i data-icon="whatsapp" class="w-3 h-3"></i> WhatsApp</a>` : ''}
+            ${seller.storeSlug ? `<a href="/store/${encodeURIComponent(seller.storeSlug)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-bold">Visit store</a>` : ''}
+            ${seller.id ? `<button onclick="closeProductModal();openSellerModal('${escapeHtml(seller.id)}')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-brand-700 text-[11px] font-bold">Full profile &rarr;</button>` : ''}
+          </div>
         </div>
 
-        <p class="text-sm text-slate-600 whitespace-pre-line mb-4">${escapeHtml(product.description || 'Nta bisobanuro byatanzwe.')}</p>
+        <h3 class="text-sm font-extrabold text-slate-900 mb-2">Product details &amp; requirements</h3>
+        <div class="grid grid-cols-2 gap-2 mb-4">
+          ${detailRow('Category', escapeHtml(product.category || 'general'))}
+          ${detailRow('Currency', currency)}
+          ${detailRow('Availability', product.isAvailable === false ? 'Unavailable' : 'Available to order')}
+          ${detailRow('Stock', stock == null ? 'Not specified' : String(stock))}
+          ${detailRow('Location', escapeHtml(seller.location || 'Not specified'))}
+          ${detailRow('Media', images.length + ' photo' + (images.length === 1 ? '' : 's') + (product.videoUrl ? ' + video' : ''))}
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-3 mb-4">
+          <p class="text-xs font-extrabold text-slate-800 mb-1">Description / specifications</p>
+          <p class="text-sm text-slate-600 whitespace-pre-line">${escapeHtml(product.description || 'No description was provided by the seller. Ask the seller for full specifications before ordering.')}</p>
+        </div>
+
+        <div class="rounded-xl border border-brand-100 bg-brand-50 p-3 mb-4 text-xs text-slate-700">
+          <p class="font-extrabold text-brand-800 mb-1">Order requirements</p>
+          <ul class="list-disc pl-4 space-y-0.5">
+            <li>Sign in as a buyer and choose Buy or Apply.</li>
+            <li>Confirm quantity, delivery details and payment method with the seller.</li>
+            <li>Pay only after the seller confirms your request.</li>
+          </ul>
+        </div>
 
         <div class="flex flex-col gap-2">
           ${canOrder ? `
@@ -854,7 +1028,7 @@ function renderProductDetailModal(product, viewer) {
             <button onclick="orderProduct('${escapeHtml(product.id)}', 'apply')" class="w-full flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-bold py-3 rounded-xl transition"><i data-icon="send" class="w-4 h-4"></i> Saba (Apply / Request)</button>` : `
             <p class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">Iki gicuruzwa kigurwa n'abakiriya. Injira nk'umukiriya kugira ngo ugure cyangwa usabe.</p>`}
           <div class="flex gap-2">
-            <a href="${escapeHtml(waLink)}" target="_blank" rel="noopener" class="flex-1 flex items-center justify-center gap-1 bg-green-500 hover:bg-green-600 text-white text-sm font-bold py-2.5 rounded-xl transition"><i data-icon="whatsapp" class="w-4 h-4"></i> WhatsApp</a>
+            ${waLink !== '#' ? `<a href="${escapeHtml(waLink)}" target="_blank" rel="noopener" class="flex-1 flex items-center justify-center gap-1 bg-green-500 hover:bg-green-600 text-white text-sm font-bold py-2.5 rounded-xl transition"><i data-icon="whatsapp" class="w-4 h-4"></i> WhatsApp</a>` : ''}
             <button onclick="openChat('${escapeHtml(product.id)}', '${escapeHtml(sellerSafe)}')" class="flex-1 flex items-center justify-center gap-1 bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold py-2.5 rounded-xl transition"><i data-icon="chat" class="w-4 h-4"></i> Chat</button>
           </div>
         </div>
@@ -866,6 +1040,7 @@ function renderProductDetailModal(product, viewer) {
       ${loginPrompt}
     </div>`;
 
+  if (mediaItems.length) setProductModalMedia(document.querySelector('.pm-thumb'));
   if (window.IconLoader) window.IconLoader.apply(body);
 }
 
@@ -890,6 +1065,12 @@ async function openProductDetail(id) {
     productModalProduct = data.product;
     if (data.viewerLocation) viewerLocation = data.viewerLocation;
     renderProductDetailModal(data.product, data.viewer);
+    fetch('/api/client/products/' + encodeURIComponent(id) + '/view', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ location: viewerLocation || undefined }),
+      keepalive: true
+    }).catch(() => {});
   } catch (err) {
     console.error(err);
     closeProductModal();
@@ -902,6 +1083,7 @@ async function openProductDetail(id) {
 function closeProductModal() {
   const modal = document.getElementById('productModal');
   if (modal) modal.classList.add('hidden');
+  stopProductModalMedia();
   productModalProduct = null;
   const sellerModal = document.getElementById('sellerModal');
   if (!sellerModal || sellerModal.classList.contains('hidden')) document.body.style.overflow = '';
@@ -1464,12 +1646,13 @@ function searchProducts() {
   fetchProducts();
 }
 
-// -------------------------------------------------
-// 4. VIEW TOGGLE (products <-> sellers <-> favorites <-> help)
-// -------------------------------------------------
 let currentView = 'products';
 
 function switchView(view) {
+  if (view === 'help') {
+    window.location.href = '/help';
+    return;
+  }
   currentView = view;
 
   const tabs = {
@@ -1478,8 +1661,7 @@ function switchView(view) {
     'sellers': document.getElementById('tab-sellers'),
     'favorites': document.getElementById('tab-favorites'),
     'orders': document.getElementById('tab-orders'),
-    'people': document.getElementById('tab-people'),
-    'help': document.getElementById('tab-help')
+    'people': document.getElementById('tab-people')
   };
 
   Object.keys(tabs).forEach(key => {
@@ -1496,8 +1678,7 @@ function switchView(view) {
     'sellers': document.getElementById('view-sellers'),
     'favorites': document.getElementById('view-favorites'),
     'orders': document.getElementById('view-orders'),
-    'people': document.getElementById('view-people'),
-    'help': document.getElementById('view-help')
+    'people': document.getElementById('view-people')
   };
   Object.keys(views).forEach(key => {
     const v = views[key];
@@ -1509,8 +1690,7 @@ function switchView(view) {
     'sellers': document.getElementById('sellersSearch'),
     'favorites': null,
     'orders': null,
-    'people': null,
-    'help': document.getElementById('helpSearch')
+    'people': null
   };
   Object.keys(searches).forEach(key => {
     const el = searches[key];
@@ -1542,7 +1722,6 @@ function switchView(view) {
   else if (view === 'favorites') fetchFavorites();
   else if (view === 'orders') fetchMyOrders();
   else if (view === 'people') fetchPeople();
-  else if (view === 'help' && window.renderHelp && !document.querySelector('#view-help .help-card')) renderHelp();
 }
 
 function retryCurrentView() {
@@ -1550,7 +1729,6 @@ function retryCurrentView() {
   else if (currentView === 'following') fetchFollowingFeed();
   else if (currentView === 'favorites') fetchFavorites();
   else if (currentView === 'orders') fetchMyOrders();
-  else if (currentView === 'help' && window.renderHelp) renderHelp();
   else fetchProducts();
 }
 
@@ -1659,18 +1837,18 @@ async function openSellerModal(id) {
         ${items.length === 0 ? `<p class="text-gray-400 text-sm">${t('client.noProducts', 'Nta gicuruzwa kiboneka ubu.')}</p>` : `
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-72 overflow-y-auto">
             ${items.map(item => {
-              const pImg = item.imageUrl || (item.media && item.media.imageUrl) || '';
-              const pVideo = item.videoUrl || (item.media && item.media.videoUrl) || '';
+              const pImg = safeMediaUrl(item.imageUrl || (item.media && item.media.imageUrl) || '');
+              const pVideo = safeMediaUrl(item.videoUrl || (item.media && item.media.videoUrl) || '');
               const media = pImg
                 ? `<img src="${escapeHtml(pImg)}" class="w-full h-24 object-cover rounded-lg" onerror="this.style.display='none'">`
                 : (pVideo
-                  ? `<video src="${escapeHtml(pVideo)}" class="w-full h-24 object-cover rounded-lg bg-black" controls preload="metadata"></video>`
+                  ? mediaEmbedHtml(pVideo, '', 'w-full h-24 object-cover rounded-lg bg-black', item.name)
                   : `<div class="w-full h-24 rounded-lg bg-slate-100 text-slate-400 flex items-center justify-center"><i data-icon="box" class="w-7 h-7"></i></div>`);
               return `<button type="button" onclick="closeSellerModal();openProductDetail('${escapeHtml(item.id)}')" class="text-left bg-gray-50 rounded-xl p-2 hover:bg-gray-100 transition">
                   ${media}
                   <p class="font-semibold text-gray-800 text-xs mt-2 truncate">${escapeHtml(item.name)}</p>
                   <div class="flex items-center justify-between gap-1 mt-0.5">
-                    ${item.price != null ? `<span class="font-bold text-green-700 text-xs">${Number(item.price).toLocaleString()} RWF</span>` : '<span class="text-[10px] text-gray-400">Price on request</span>'}
+                    ${item.price != null ? `<span class="font-bold text-green-700 text-xs">${Number(item.price).toLocaleString()} ${escapeHtml(item.currency || 'RWF')}</span>` : '<span class="text-[10px] text-gray-400">Price on request</span>'}
                     ${pVideo ? '<span class="text-[10px] text-red-500 font-bold">Video</span>' : ''}
                   </div>
                 </button>`;
@@ -2090,270 +2268,6 @@ function setupChatEvents() {
 }
 
 // -------------------------------------------------
-// 7. HELP PAGE SECTION
-// -------------------------------------------------
-function helpFaqs() {
-  return [
-    { q: t('faq.q1', 'Nigute mfungura konte?'), a: t('faq.a1', 'Ushobora kwiyandikisha ku rubuga rwacu muri masegonda make. Uzahabwa iminsi 7 y\'akadomo ku gusohora no gukoresha byose ku buntu.') },
-    { q: t('faq.q2', 'Nigute inshyiye ibicuruzwa byange?'), a: t('faq.a2', 'Injira kuri dashboard, kanda kuri "Products", hanyuma bika amafoto n\'ibisobanuro by\'igicuruzwa cyawe.') },
-    { q: t('faq.q3', 'Nigute nakoresha Mobile Money?'), a: t('faq.a3', 'Turakiranira Paypack (MTN MoMo na Airtel Money). Ushobora kwishyura no kwakira ukoresheje numero yawe ya mobile money.') },
-    { q: t('faq.q4', 'Ese amafoto yange nkomeza he?'), a: t('faq.a4', 'Amafoto n\'amakuru byawe bibitswe neza kandi ntibegera. Tureka iyi makuru cyane.') }
-  ];
-}
-
-function renderHelp() {
-  const view = document.getElementById('view-help');
-  if (!view) return;
-
-  fetch('/api/client/settings')
-    .then(res => res.json())
-    .then(data => {
-      const map = {};
-      (data.settings || []).forEach(s => { map[s.key] = s.value; });
-      const adminPhone = map.supportPhone || map.contactPhone || map.phone || '';
-
-      view.innerHTML = `
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <div class="text-center mb-8">
-            <h2 class="text-3xl font-extrabold text-gray-800">${t('nav.help', 'Ubufasha')}</h2>
-            <p class="text-gray-500 mt-2">${t('help.subtitle', 'Ushobora kutwandikira cyangwa kutuvugira. Turi hano kuguha umusaruro!')}</p>
-          </div>
-
-          <!-- AI Assistant -->
-          <div class="help-card mb-8 overflow-hidden">
-            <div class="flex items-center justify-between mb-1">
-              <h3 class="text-xl font-bold text-gray-800 flex items-center gap-2"><i data-icon="sparkles" class="text-brand-500"></i> Publistic AI <span class="ai-badge">AI</span></h3>
-              <button onclick="clearAiChat()" class="text-xs font-bold text-gray-400 hover:text-gray-600 transition">${t('help.clearChat', 'Gusiba')}</button>
-            </div>
-            <p class="text-sm text-gray-500 mb-4">${t('help.aiSubtitle', 'Baza ikibazo cyose, Publistic AI izakubwira amakuru!')}</p>
-            <div id="aiChatBox" class="ai-chat-box">
-              <div id="aiMessages" class="ai-messages">
-                <div class="ai-msg bot">${t('help.aiWelcome', 'Muraho! Ndi Publistic AI. Baza ikibazo cyawe, ndimo nkugira ubufasha!')}</div>
-              </div>
-              <div id="aiSuggs" class="ai-suggests">
-                <button class="ai-chip" onclick="askAiSuggestion('Nigute mfungura konte kuri Publistic?')">${t('help.sug1', 'Nigute nda konte?')}</button>
-                <button class="ai-chip" onclick="askAiSuggestion('Nigute ngupostar?')">${t('help.sug2', 'Nigute ngupostar?')}</button>
-                <button class="ai-chip" onclick="askAiSuggestion('Nigute ngwishyuura kuri Mobile Money?')">${t('help.sug3', 'Nigute ngwishyuura?')}</button>
-                <button class="ai-chip" onclick="askAiSuggestion('subscription igira amase?')">${t('help.sug4', 'Subscription igira amase?')}</button>
-              </div>
-              <div class="ai-input-row">
-                <input id="aiQuestion" type="text" placeholder="${t('help.aiPlaceholder', 'Andika ikibazo cyawe...')}" class="flex-1" onkeydown="if(event.key==='Enter')sendAiQuestion()">
-                <button onclick="sendAiQuestion()" id="aiSendBtn" class="ai-send" title="Ohereza">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="grid md:grid-cols-2 gap-6 mb-10">
-            <div class="help-card">
-              <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><i data-icon="message" class="text-brand-500"></i> ${t('help.sendForm', 'Tandikira')}</h3>
-              <form id="helpForm" class="space-y-3">
-                <input type="text" id="helpName" class="input-field" placeholder="${t('auth.register.name', 'Izina')}" required>
-                <input type="email" id="helpEmail" class="input-field" placeholder="Email" required>
-                <input type="text" id="helpSubject" class="input-field" placeholder="${t('help.subject', 'Ikibazo / Insanganyamatsiko')}">
-                <textarea id="helpMessage" class="input-field" placeholder="${t('help.message', 'Ubutumwa bwawe...')}" required></textarea>
-                <button type="submit" id="helpSubmit" class="btn-primary w-full justify-center">
-                  <i data-icon="send"></i> ${t('common.submit', 'Ohereza')}
-                </button>
-              </form>
-              <p id="helpStatus" class="hidden text-sm mt-3"></p>
-            </div>
-
-            <div class="space-y-6">
-              ${adminPhone ? `
-              <div class="help-card">
-                <h3 class="text-xl font-bold text-gray-800 mb-3 flex items-center gap-2"><i data-icon="phone" class="text-brand-500"></i> ${t('footer.contact', 'Tuvugishe')}</h3>
-                <p class="text-gray-600 mb-4">${t('help.callUs', 'Ushobora kutuvugira kuri telefon icyo gihe cyose.')}</p>
-                <a href="tel:${escapeHtml(adminPhone)}" class="flex items-center gap-3 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-xl p-4 transition">
-                  <i data-icon="phone" class="w-6 h-6"></i>
-                  <span>${escapeHtml(adminPhone)}</span>
-                </a>
-              </div>` : ''}
-
-              <div class="help-card">
-                <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><i data-icon="chat" class="text-brand-500"></i> ${t('help.faq', 'Ibibazo Bikunze Kubazwa')}</h3>
-                ${helpFaqs().map(faq => `
-                  <details class="faq-item">
-                    <summary>${escapeHtml(faq.q)}</summary>
-                    <p class="text-sm text-gray-600 mt-2 pt-2">${escapeHtml(faq.a)}</p>
-                  </details>`).join('')}
-              </div>
-            </div>
-          </div>
-        </div>`;
-
-      setupHelpForm();
-    })
-    .catch(err => {
-      console.error(err);
-      view.innerHTML = `<div class="text-center py-20 text-red-500"><p>${t('common.error', 'Byanze gusoma ifito.')}</p></div>`;
-    });
-  if (window.IconLoader) window.IconLoader.apply(view);
-}
-
-function setupHelpForm() {
-  const form = document.getElementById('helpForm');
-  if (!form) return;
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById('helpSubmit');
-    const status = document.getElementById('helpStatus');
-    const name = document.getElementById('helpName').value.trim();
-    const email = document.getElementById('helpEmail').value.trim();
-    const subject = document.getElementById('helpSubject').value.trim();
-    const message = document.getElementById('helpMessage').value.trim();
-
-    if (!name || !email || !message) {
-      status.className = 'text-sm mt-3 text-red-500';
-      status.textContent = t('help.fillAll', 'Uzuza ameza yose asabwa.');
-      status.classList.remove('hidden');
-      return;
-    }
-
-    btn.disabled = true;
-    btn.innerHTML = `<i data-icon="spinner" class="animate-spin"></i> ${t('common.loading', 'Birimo...')}`;
-
-    try {
-      const res = await fetch('/api/client/help', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, subject, message })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
-      status.className = 'text-sm mt-3 text-green-600 font-semibold';
-      status.textContent = data.message || t('help.sent', 'Ubutumwa bwawe bwoherejwe!');
-      status.classList.remove('hidden');
-      form.reset();
-    } catch (err) {
-      console.error(err);
-      status.className = 'text-sm mt-3 text-red-500';
-      status.textContent = t('common.error', 'Byanze kohereza ubutumwa. Gerageza nyuma.');
-      status.classList.remove('hidden');
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = `<i data-icon="send"></i> ${t('common.submit', 'Ohereza')}`;
-      if (window.IconLoader) window.IconLoader.apply(btn.parentElement);
-    }
-  });
-}
-
-// -------------------------------------------------
-// AI Assistant (in Help section)
-// Remembers the conversation locally and on the server so follow-up questions
-// ("and the price?", "translate that") keep context.
-// -------------------------------------------------
-var aiHelpHistory = [];
-var AI_HELP_CONVO_KEY = 'pb_help_ai_convo_v1';
-
-function aiHelpNewConversationId() {
-  return 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-}
-
-function aiHelpStorageKey() {
-  var scope = 'guest';
-  try {
-    if (currentUser) {
-      scope = String(currentUser.id || currentUser.email || 'guest').replace(/[^A-Za-z0-9]/g, '').slice(0, 24) || 'guest';
-    }
-  } catch (e) { /* ignore */ }
-  return AI_HELP_CONVO_KEY + '_' + scope;
-}
-
-function aiHelpConversationId() {
-  var key = aiHelpStorageKey();
-  try {
-    var id = localStorage.getItem(key);
-    if (id && /^[A-Za-z0-9_-]{6,80}$/.test(id)) return id;
-  } catch (e) { /* storage blocked */ }
-  var fresh = aiHelpNewConversationId();
-  try { localStorage.setItem(key, fresh); } catch (e) { /* ignore */ }
-  return fresh;
-}
-
-function aiHelpResetConversationId() {
-  var fresh = aiHelpNewConversationId();
-  try { localStorage.setItem(aiHelpStorageKey(), fresh); } catch (e) { /* ignore */ }
-  return fresh;
-}
-
-function askAiSuggestion(q) {
-  var input = document.getElementById('aiQuestion');
-  if (input) { input.value = q; sendAiQuestion(); }
-}
-
-function clearAiChat() {
-  var messages = document.getElementById('aiMessages');
-  if (!messages) return;
-  aiHelpHistory = [];
-  aiHelpResetConversationId();
-  messages.innerHTML = '<div class="ai-msg bot">' + (window.I18n && I18n.t ? I18n.t('help.aiWelcome', 'Muraho! Ndi Publistic AI. Baza ikibazo cyawe, ndimo nkugira ubufasha!') : 'Muraho! Ndi Publistic AI. Baza ikibazo cyawe, ndimo nkugira ubufasha!') + '</div>';
-  var suggs = document.getElementById('aiSuggs');
-  if (suggs) suggs.style.display = 'flex';
-}
-
-async function sendAiQuestion() {
-  var input = document.getElementById('aiQuestion');
-  var messages = document.getElementById('aiMessages');
-  var btn = document.getElementById('aiSendBtn');
-  var suggs = document.getElementById('aiSuggs');
-  if (!input || !messages || !btn) return;
-  var q = input.value.trim();
-  if (!q) return;
-
-  var lang = (window.I18n && typeof I18n.getLang === 'function') ? I18n.getLang() : 'rw';
-  var esc = (window.escapeHtml || function (s) { return String(s || ''); });
-
-  var priorTurns = aiHelpHistory.slice(-20);
-
-  messages.innerHTML += '<div class="ai-msg user">' + esc(q) + '</div>';
-  input.value = '';
-  btn.disabled = true;
-  btn.innerHTML = '<i data-icon="spinner" class="animate-spin"></i>';
-  if (window.IconLoader) window.IconLoader.apply(btn);
-  if (suggs) suggs.style.display = 'none';
-  messages.innerHTML += '<div class="ai-msg bot ai-typing" id="aiTyping">' + t('help.aiTyping', '... nimo ndibona ...') + '</div>';
-  messages.scrollTop = messages.scrollHeight;
-
-  aiHelpHistory.push({ role: 'user', content: q });
-
-  try {
-    var res = await fetch('/api/ai/assistant', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        question: q,
-        language: lang,
-        history: priorTurns,
-        conversationId: aiHelpConversationId(),
-        page: { path: window.location.pathname, title: document.title }
-      })
-    });
-    var data = await res.json();
-    var typing = document.getElementById('aiTyping');
-    var aiText = data.text || data.answer;
-    var answer = (res.ok && data.success !== false && aiText) ? aiText : (data.error || t('help.aiError', 'Hari ikibazo cyabaye. Gerageza nyuma.'));
-    if (res.ok && data.success !== false && aiText && data.source !== 'fallback') {
-      aiHelpHistory.push({ role: 'assistant', content: String(aiText) });
-      if (aiHelpHistory.length > 60) aiHelpHistory = aiHelpHistory.slice(-60);
-    } else if (aiHelpHistory.length && aiHelpHistory[aiHelpHistory.length - 1].role === 'user') {
-      aiHelpHistory.pop();
-    }
-    var note = (data.source === 'fallback' && data.aiStatus) ? '<span class="text-xs text-gray-400 block mt-1 italic">' + t('help.aiFallbackNote', 'Grok AI ntabashije gusubiza. Ongera ugerageze cyangwa uvugane n\'ubufasha.') + '</span>' : '';
-    if (typing) typing.outerHTML = '<div class="ai-msg bot">' + esc(answer) + note + '</div>';
-  } catch (err) {
-    console.error('AI ask error', err);
-    var typingEl = document.getElementById('aiTyping');
-    if (typingEl) typingEl.outerHTML = '<div class="ai-msg bot">' + t('help.aiError', 'Hari ikibazo cyabaye. Gerageza nyuma.') + '</div>';
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>';
-    if (messages) messages.scrollTop = messages.scrollHeight;
-  }
-}
-
-// -------------------------------------------------
 // 8. DYNAMIC FOOTER (from /api/client/settings)
 // -------------------------------------------------
 async function loadFooter() {
@@ -2477,7 +2391,7 @@ function renderNotifications() {
   if (footerBtn) {
     footerBtn.textContent = showAllNotifications
       ? 'Raba nkeya'
-      : (notificationTotal > notifications.length ? `Raba vyose (${notificationTotal})` : 'Raba vyose');
+      : (notificationTotal > notifications.length ? `Raba byose (${notificationTotal})` : 'Raba byose');
   }
 
   if (!notifications.length) {
@@ -2826,7 +2740,7 @@ function openOrderModal(productId, intent) {
         <label class="block text-sm font-semibold text-slate-700 mb-2">Umutego (quantity)</label>
         <div class="flex items-center gap-3">
           <button type="button" onclick="changeOrderQuantity(-1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg">-</button>
-          <input id="orderQuantity" type="number" min="1" value="1" class="w-20 px-3 py-2 text-center rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/60 text-slate-900">
+          <input id="orderQuantity" type="number" min="1" value="1" oninput="updateOrderTotal()" class="w-20 px-3 py-2 text-center rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/60 text-slate-900">
           <button type="button" onclick="changeOrderQuantity(1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg">+</button>
           ${maxStock != null ? `<span class="text-xs text-slate-400">${maxStock} available</span>` : ''}
         </div>
@@ -2837,9 +2751,16 @@ function openOrderModal(productId, intent) {
         <textarea id="orderMessage" rows="3" maxlength="1000" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/60 text-sm text-slate-900" placeholder="${isBuy ? 'Uho wahura, uko wishyura...' : 'Ibikubiyemo nshaka kumenya...'}">${escapeHtml(isBuy ? `Ndashaka kugura ${product.name}` : `Nshaka ${product.name}`)}</textarea>
       </div>
 
-      <div id="orderTotalRow" class="flex items-center justify-between text-sm bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 mb-4 ${price == null ? 'hidden' : ''}">
-        <span class="text-slate-600 font-semibold">Igiciro byose</span>
-        <span id="orderTotal" class="font-extrabold text-brand-600">${price != null ? price.toLocaleString() + ' ' + escapeHtml(product.currency || 'RWF') : ''}</span>
+      <div id="orderTotalRow" class="text-sm bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 mb-4 ${price == null ? 'hidden' : ''}">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500">Unit price</span>
+          <span class="font-semibold text-slate-700">${price != null ? price.toLocaleString() + ' ' + escapeHtml(product.currency || 'RWF') : 'On request'}</span>
+        </div>
+        <div class="flex items-center justify-between mt-1">
+          <span class="text-slate-600 font-semibold">Estimated total</span>
+          <span id="orderTotal" class="font-extrabold text-brand-600 text-base">${price != null ? price.toLocaleString() + ' ' + escapeHtml(product.currency || 'RWF') : ''}</span>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-2">The seller confirms final price and payment details in chat before payment.</p>
       </div>
 
       <div class="flex gap-2">
@@ -2890,13 +2811,26 @@ function changeOrderQuantity(step) {
 }
 
 function updateOrderTotal() {
-  if (!orderModalProduct || orderModalProduct.price == null) return;
-  const input = document.getElementById('orderQuantity');
+  const row = document.getElementById('orderTotalRow');
   const totalEl = document.getElementById('orderTotal');
-  if (!totalEl) return;
-  const quantity = Math.max(1, parseInt(input ? input.value : '1', 10) || 1);
-  const total = Number(orderModalProduct.price) * quantity;
-  totalEl.textContent = total.toLocaleString() + ' ' + (orderModalProduct.currency || 'RWF');
+  if (!orderModalProduct || !row || !totalEl) return;
+
+  if (orderModalIntent !== 'buy' || orderModalProduct.price == null) {
+    row.classList.add('hidden');
+    return;
+  }
+  row.classList.remove('hidden');
+
+  const input = document.getElementById('orderQuantity');
+  const currency = escapeHtml(orderModalProduct.currency || 'RWF');
+  const unit = Number(orderModalProduct.price);
+  const max = orderModalProduct.stock != null ? Number(orderModalProduct.stock) : 1000;
+  let quantity = Math.max(1, parseInt(input ? input.value : '1', 10) || 1);
+  if (max > 0) quantity = Math.min(quantity, max);
+  if (input && Number(input.value) !== quantity) input.value = quantity;
+
+  const total = unit * quantity;
+  totalEl.innerHTML = `${quantity} &times; ${unit.toLocaleString()} ${currency} = <strong>${total.toLocaleString()} ${currency}</strong>`;
 }
 
 async function submitOrder() {
@@ -3052,7 +2986,10 @@ function init() {
   // Handle deep-link hashes to open the matching tab
   function handleHash() {
     const hash = window.location.hash;
-    if (hash === '#help') switchView('help');
+    if (hash === '#help') {
+      window.location.replace('/help');
+      return;
+    }
     else if (hash === '#favorites') switchView('favorites');
     else if (hash === '#following') switchView('following');
     else if (hash === '#sellers') switchView('sellers');

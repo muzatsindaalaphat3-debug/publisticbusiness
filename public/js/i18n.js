@@ -21,18 +21,18 @@ window.I18n = (function() {
 
       // Hero
       'hero.title': 'Shyira Ibicuruzwa Byawe Ku Isi Yose',
-      'hero.subtitle': 'Gucuruza ku mugabane wose ukoresheje ubwoko bwa Social Media bw\'igenzura. Tangira neza.',
+      'hero.subtitle': 'Gucuruza ku mbuga nkoranyambaga: tangira ukohereza ibicuruzwa byawe kuri Facebook, Instagram na TikTok.',
       'hero.cta': 'Fungura Konte (Iminsi 7 Yubusa)',
       'hero.how': 'Reba uko bikorwa',
 
       // How it works
       'how.title': 'Uko Bikorwa',
       'how.1.title': 'Iyandikishe',
-      'how.1.desc': 'Fungura konte yawe muminota. Uhabwa iminsi 7 yose yubusa.',
+      'how.1.desc': 'Fungura konte yawe mu minota. Uhabwa iminsi 7 yose yubusa.',
       'how.2.title': 'Ongeraho Ibicuruzwa',
       'how.2.desc': 'Ongeraho amafoto, amashusho, n\'ibisobanuro by\'ibicuruzwa byawe.',
       'how.3.title': 'Posta Ku Social Media',
-      'how.3.desc': 'Kohereza ibicuruzwa byawe kuri Facebook, Instagram, TikTok ku buryo bw\'ikoresha ease.',
+      'how.3.desc': 'Kohereza ibicuruzwa byawe kuri Facebook, Instagram, TikTok ku buryo bworoshye.',
 
       // Features
       'features.title': 'Ibikoresho Tugutera Imbere',
@@ -41,7 +41,7 @@ window.I18n = (function() {
       'features.media': 'Gupakira Amashusho',
       'features.media.desc': 'Gupakira amafoto n\'amashusho y\'ibicuruzwa byawe mu buryo bworoshye.',
       'features.banner': 'Banner Creator',
-      'features.banner.desc': 'Kurema amabenera meza y\'ibicuruzwa byawe mu buryo bwa click imwe.',
+      'features.banner.desc': 'Kurema amafoto y\'amatangazo meza y\'ibicuruzwa byawe mu buryo bwa click imwe.',
       'features.autopost': 'Auto-Post',
       'features.autopost.desc': 'Kohereza otomatike kuri Facebook, Instagram, TikTok.',
       'features.momo': 'Mobile Money Payments',
@@ -52,13 +52,13 @@ window.I18n = (function() {
       // Pricing
       'pricing.title': 'Igiciro',
       'pricing.half_day': 'Amasaha 12',
-      'pricing.full_day': 'Umusi wose',
+      'pricing.full_day': 'Umunsi wose',
       'pricing.weekly': 'Icyumweru',
       'pricing.monthly': 'Ukwezi',
       'pricing.currency': 'RWF',
       'pricing.period': '/',
       'pricing.tier.half_day': '50 RWF / Amasaha 12',
-      'pricing.tier.full_day': '100 RWF / Umusi',
+      'pricing.tier.full_day': '100 RWF / Umunsi',
       'pricing.tier.weekly': '500 RWF / Icyumweru',
       'pricing.tier.monthly': '1500 RWF / Ukwezi',
       'pricing.get_started': 'Tangira',
@@ -88,9 +88,9 @@ window.I18n = (function() {
 
       // Dashboard
       'dash.overview': 'Ibiciro',
-      'dash.posts': 'Ipposti',
+      'dash.posts': 'Iposti',
       'dash.media': 'Amashusho',
-      'dash.create_post': 'Sangira Ipposti',
+      'dash.create_post': 'Sangira Iposti',
       'dash.social': 'Social Media',
       'dash.wallet': 'Wallet',
       'dash.banners': 'Amabenera',
@@ -118,7 +118,7 @@ window.I18n = (function() {
       'admin.overview': 'Ibiciro',
       'admin.users': 'Abakoresha',
       'admin.settings': 'Amategeko',
-      'admin.daily_rate': 'Igiciro cy\'Umusi',
+      'admin.daily_rate': 'Igiciro cy\'Umunsi',
       'admin.footer': 'Footer',
 
       // Subscription
@@ -137,7 +137,7 @@ window.I18n = (function() {
       'common.edit': 'Hindura',
       'common.loading': 'Birimo...',
       'common.error': 'Habaye ikosa',
-      'common.success': 'Vyagenze neza',
+      'common.success': 'Byagenze neza',
       'common.confirm': 'Emeza',
       'common.back': 'Subira Inyuma',
       'common.next': 'Komeza',
@@ -421,7 +421,7 @@ window.I18n = (function() {
     if (translations[lang]) {
       currentLang = lang;
       localStorage.setItem('lang', lang);
-      document.documentElement.lang = lang;
+      document.documentElement.lang = lang === 'rw' ? 'rw-RW' : lang;
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {

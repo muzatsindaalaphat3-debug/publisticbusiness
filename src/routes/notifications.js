@@ -16,7 +16,6 @@ function parseLimit(value, fallback, max) {
 }
 
 // GET /api/notifications - List my notifications
-// ?limit=30&offset=0&all=1 (all=1 returns up to 200 for "Raba vyose")
 router.get('/', authMiddleware, async (req, res) => {
   try {
     const all = String(req.query.all || '') === '1' || String(req.query.all) === 'true';

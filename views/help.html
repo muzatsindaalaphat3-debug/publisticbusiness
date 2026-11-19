@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="rw-RW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#0a0f24">
+  <%- include('partials/seo-head.html', { seo: seo }) %>
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="/js/font-loader.js" defer></script>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-slate-100 min-h-screen">
+  <nav class="launch-nav text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16 gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center flex-shrink-0">
+            <i data-icon="wrench" class="w-5 h-5 text-white"></i>
+          </div>
+          <span class="text-lg font-bold truncate">Publistic Help</span>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button type="button" onclick="toggleUIMode()" class="mode-toggle" title="Dark / Default mode" aria-label="Dark / Default mode">
+            <svg class="icon-light" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M4.22 4.22l2.12 2.12m11.32 11.32 2.12 2.12M1 12h3m16 0h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+            <svg class="icon-dark" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <a href="/client" class="text-white/80 hover:text-white text-sm font-semibold hidden sm:block">Back to Marketplace</a>
+          <div id="helpNavAuth" class="flex items-center gap-2"></div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <header class="launch-nav text-white">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <p class="text-xs font-bold uppercase tracking-[0.2em] text-white/60 mb-2">Support documentation</p>
+      <h1 class="text-3xl md:text-4xl font-extrabold">Ukeneye ubufasha? Turi hano.</h1>
+      <p class="text-white/75 mt-3 max-w-2xl">Search buyer and seller guides, chat with Publistic AI, contact the support team, or open a ticket. This page only shows help resources.</p>
+      <div class="relative mt-6 max-w-2xl">
+        <i data-icon="search" class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
+        <input id="helpFaqSearch" type="search" oninput="filterHelpFaqs()" placeholder="Shakisha ikibazo cyangwa inyandiko y'ubufasha..." class="w-full pl-12 pr-4 py-3.5 rounded-xl text-slate-900 shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-500/70">
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <button type="button" onclick="scrollToHelp('helpAiSection')" class="text-left rounded-2xl border border-brand-200 bg-brand-50 p-4 hover:bg-brand-100 transition">
+        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mb-3"><i data-icon="robot" class="w-5 h-5"></i></span>
+        <p class="font-extrabold text-slate-900">Baza Publistic AI</p>
+        <p class="text-xs text-slate-600 mt-1">Instant answers about orders, payments, sellers and accounts.</p>
+      </button>
+      <button type="button" onclick="scrollToHelp('helpContactSection')" class="text-left rounded-2xl border border-emerald-200 bg-emerald-50 p-4 hover:bg-emerald-100 transition">
+        <span class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center mb-3"><i data-icon="phone" class="w-5 h-5"></i></span>
+        <p class="font-extrabold text-slate-900">Twandikire</p>
+        <p class="text-xs text-slate-600 mt-1">Phone, WhatsApp, email and office details from site settings.</p>
+      </button>
+      <button type="button" onclick="scrollToHelp('helpTicketSection')" class="text-left rounded-2xl border border-amber-200 bg-amber-50 p-4 hover:bg-amber-100 transition">
+        <span class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center mb-3"><i data-icon="card" class="w-5 h-5"></i></span>
+        <p class="font-extrabold text-slate-900">Fungura ticket</p>
+        <p class="text-xs text-slate-600 mt-1">Send a support request and follow the reply from the team.</p>
+      </button>
+    </section>
+
+    <section id="helpFaqSection" class="bg-white rounded-2xl shadow-sm p-5 md:p-7">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-5">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">Ibibazo bikunze kubazwa</h2>
+          <p class="text-sm text-slate-500 mt-1">Buyer, seller, account and payment help only.</p>
+        </div>
+        <div id="helpFaqCategories" class="flex gap-2 flex-wrap"></div>
+      </div>
+      <div id="helpFaqList" class="faq-list"></div>
+      <p id="helpFaqEmpty" class="faq-empty hidden">No help article matches your search.</p>
+    </section>
+
+    <section id="helpAiSection" class="bg-white rounded-2xl shadow-sm p-5 md:p-7">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2"><i data-icon="robot" class="w-5 h-5 text-brand-600"></i> Publistic AI</h2>
+          <p class="text-sm text-slate-500 mt-1">Ask a support question. For payments and account changes, open a ticket.</p>
+        </div>
+        <button type="button" onclick="clearHelpAiChat()" class="text-xs font-bold text-slate-400 hover:text-slate-700">Clear</button>
+      </div>
+      <div class="ai-chat-box">
+        <div id="helpAiMessages" class="ai-messages"></div>
+        <div id="helpAiSuggestions" class="ai-suggests">
+          <button type="button" class="ai-chip" onclick="askHelpAi('Nigute nsaba cyangwa ngura igicuruzwa?')">Nigute nsaba igicuruzwa?</button>
+          <button type="button" class="ai-chip" onclick="askHelpAi('Kwishyura kuri mobile money bikora gute?')">Mobile money payment?</button>
+          <button type="button" class="ai-chip" onclick="askHelpAi('Nigute nkurikira umucuruzi?')">Follow a seller?</button>
+          <button type="button" class="ai-chip" onclick="askHelpAi('Nabuze ijambobanga nkora iki?')">Forgot password?</button>
+        </div>
+        <div class="ai-input-row">
+          <input id="helpAiQuestion" type="text" maxlength="500" placeholder="Andika ikibazo cyawe..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendHelpAiQuestion();}">
+          <button id="helpAiSendBtn" type="button" onclick="sendHelpAiQuestion()" class="ai-send" title="Send"><i data-icon="send" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section id="helpContactSection" class="bg-white rounded-2xl shadow-sm p-5 md:p-7">
+        <h2 class="text-xl font-extrabold text-slate-900 mb-1">Contact support</h2>
+        <p class="text-sm text-slate-500 mb-5">Official Publistic Business support channels.</p>
+        <div id="helpContactLinks" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="helpContactMeta" class="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 space-y-1"></div>
+      </section>
+
+      <section id="helpTicketSection" class="bg-white rounded-2xl shadow-sm p-5 md:p-7">
+        <h2 class="text-xl font-extrabold text-slate-900 mb-1">Open a support ticket</h2>
+        <p class="text-sm text-slate-500 mb-5">We reply by email and in your support history.</p>
+        <form id="helpTicketForm" onsubmit="submitHelpTicket(event)" class="space-y-3">
+          <div id="helpGuestFields" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          <input id="helpTicketSubject" type="text" maxlength="160" required placeholder="Subject / Ingingo" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50">
+          <textarea id="helpTicketMessage" rows="4" maxlength="5000" required placeholder="Andika ikibazo cyawe mu budobe..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50"></textarea>
+          <button id="helpTicketSubmit" type="submit" class="btn-primary w-full flex items-center justify-center gap-2"><i data-icon="send" class="w-4 h-4"></i> Send request</button>
+          <p id="helpTicketStatus" class="text-xs hidden"></p>
+        </form>
+        <div class="mt-6">
+          <h3 class="text-sm font-extrabold text-slate-800 mb-2">My tickets</h3>
+          <div id="helpTicketList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer mt-10">
+    <div class="footer-grid max-w-6xl mx-auto">
+      <div>
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center"><i data-icon="wrench" class="w-4 h-4 text-white"></i></div>
+          <span class="text-lg font-bold text-white">Publistic Help Center</span>
+        </div>
+        <p class="text-slate-400 text-sm">Support documentation, FAQs and contact links only.</p>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4 text-sm text-white">Support</h4>
+        <div class="space-y-2 text-slate-400 text-sm">
+          <button type="button" onclick="scrollToHelp('helpAiSection')" class="block hover:text-white">Publistic AI</button>
+          <button type="button" onclick="scrollToHelp('helpContactSection')" class="block hover:text-white">Contact</button>
+          <button type="button" onclick="scrollToHelp('helpTicketSection')" class="block hover:text-white">Tickets</button>
+        </div>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4 text-sm text-white">Guides</h4>
+        <div class="space-y-2 text-slate-400 text-sm">
+          <button type="button" onclick="scrollToHelp('helpFaqSection')" class="block hover:text-white">FAQs</button>
+          <button type="button" onclick="scrollToHelp('helpAiSection')" class="block hover:text-white">Ask AI</button>
+          <button type="button" onclick="scrollToHelp('helpTicketSection')" class="block hover:text-white">My tickets</button>
+        </div>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4 text-sm text-white">Safety</h4>
+        <p class="text-slate-400 text-sm">Never share your password or mobile money PIN with anyone, including support staff.</p>
+      </div>
+    </div>
+    <div class="footer-bottom text-slate-400" id="helpCopyright">&copy; 2026 Publistic Business. All rights reserved.</div>
+  </footer>
+
+  <div id="helpToast" class="fixed top-4 right-4 z-[300] space-y-2"></div>
+
+  <script src="/js/fetch-guard.js"></script>
+  <script src="/js/theme.js"></script>
+  <script src="/js/icons.js"></script>
+  <script src="/js/help-center.js"></script>
+</body>
+</html>

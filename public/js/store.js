@@ -37,6 +37,31 @@
     return '';
   }
 
+  function setMeta(selector, value) {
+    var element = document.querySelector(selector);
+    if (element && value) element.setAttribute('content', String(value).replace(/\s+/g, ' ').trim().slice(0, 320));
+  }
+
+  function absoluteImage(value) {
+    if (!value) return new URL('/og-default.png', window.location.origin).href;
+    try { return new URL(value, window.location.origin).href; } catch (error) { return value; }
+  }
+
+  function updateProductSeo(product, seller) {
+    var sellerLabel = seller.businessName || seller.name || 'Publistic Business';
+    var title = product.name + ' - ' + sellerLabel + ' | Publistic Business';
+    var description = String(product.description || '').trim() || product.name + ' sold by ' + sellerLabel + ' on Publistic Business in Rwanda.';
+    var image = absoluteImage(imageList(product)[0]);
+    document.title = title;
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', description);
+    setMeta('meta[property="og:image"]', image);
+    setMeta('meta[name="twitter:title"]', title);
+    setMeta('meta[name="twitter:description"]', description);
+    setMeta('meta[name="twitter:image"]', image);
+  }
+
   function imageList(product) {
     var list = [];
     if (product.imageUrl) list.push(product.imageUrl);
@@ -228,7 +253,7 @@
         '</div>' +
       '</div>';
 
-    document.title = p.name + ' - ' + (seller.businessName || seller.name || 'Publistic Business');
+    updateProductSeo(p, seller);
   }
 
   function renderError(message) {

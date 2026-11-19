@@ -12,12 +12,24 @@ dns.setDefaultResultOrder('ipv4first');
 const express = require('express');
 const http = require('http');
 const cookieParser = require('cookie-parser');
-const session = require('express-session');
 const cors = require('cors');
 
 const { securityHeaders, createRateLimiter, corsOptionsDelegate } = require('./middleware/security');
+const compression = require('./middleware/compression');
 const { authMiddleware, requireRole } = require('./middleware/auth');
 const { ensureDefaultPlans } = require('./services/plans');
+const { getVideoDetails } = require('./services/youtube');
+const { getPublicBaseUrl } = require('./utils/publicUrl');
+const {
+  build: buildSeo,
+  text: seoText,
+  firstImage: seoFirstImage,
+  softwareApplicationJsonLd,
+  breadcrumbJsonLd,
+  storeJsonLd,
+  productJsonLd,
+  videoJsonLd
+} = require('./utils/seo');
 const prisma = require('./prisma');
 
 const app = express();
@@ -38,25 +50,7 @@ app.use(express.json({
 }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 app.use(cookieParser());
-
-const sessionSecret = process.env.SESSION_SECRET || process.env.JWT_SECRET;
-if (!sessionSecret || sessionSecret.length < 32) {
-  throw new Error('[session] SESSION_SECRET (or JWT_SECRET) must be at least 32 characters.');
-}
-
-app.use(session({
-  name: 'publistic.sid',
-  secret: sessionSecret,
-  resave: false,
-  saveUninitialized: false,
-  proxy: IS_PRODUCTION,
-  cookie: {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: IS_PRODUCTION,
-    maxAge: 7 * 24 * 60 * 60 * 1000
-  }
-}));
+app.use(compression);
 
 // --- Rate limits ---
 app.use('/api/auth', createRateLimiter({ name: 'auth', windowMs: 60 * 1000, max: 30 }));
@@ -92,17 +86,26 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+function staticCacheHeaders(res, filePath) {
+  if (/\.(?:js|css|map)$/i.test(filePath)) {
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=86400');
+  } else if (/\.(?:png|jpe?g|gif|webp|svg|ico|woff2?|ttf|mp4|webm)$/i.test(filePath)) {
+    res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  }
+}
+
 // --- Static files ---
 // Uploaded files are user-controlled: force safe headers and never execute
 // anything inside them. Registered before the general public folder.
 app.use('/uploads', express.static(path.join(__dirname, '..', 'public', 'uploads'), {
-  setHeaders: (res) => {
+  setHeaders: (res, filePath) => {
+    staticCacheHeaders(res, filePath);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'");
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   }
 }));
-app.use(express.static(path.join(__dirname, '..', 'public')));
+app.use(express.static(path.join(__dirname, '..', 'public'), { setHeaders: staticCacheHeaders }));
 
 // --- View engine ---
 app.set('view engine', 'html');
@@ -137,28 +140,66 @@ app.use('/api/interactions', require('./routes/interactions'));
 app.use('/api/system', require('./routes/status'));
 
 // --- Page routes ---
+app.use('/', require('./routes/seo'));
+
+function renderSeoPage(req, res, view, options) {
+  return res.render(view, { seo: buildSeo(req, options) });
+}
+
+function sellerName(seller) {
+  return seoText((seller && (seller.businessName || seller.name)) || 'Publistic Business seller', 120);
+}
+
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'index.html'));
+  const canonical = `${getPublicBaseUrl(req)}/`;
+  renderSeoPage(req, res, 'index', {
+    canonical,
+    jsonLd: softwareApplicationJsonLd(req, canonical)
+  });
 });
 
 app.get('/login', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'login.html'));
+  renderSeoPage(req, res, 'login', {
+    title: 'Kwinjira - Publistic Business',
+    description: 'Injira muri Publistic Business kugurisha no kugura ibicuruzwa byawe.',
+    canonical: `${getPublicBaseUrl(req)}/login`
+  });
 });
 
 app.get('/forgot-password', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'forgot-password.html'));
+  renderSeoPage(req, res, 'forgot-password', {
+    title: 'Subiriza Ijambobanga - Publistic Business',
+    description: 'Subiriza ijambobanga rya konto yawe ya Publistic Business kugirango usubire kubona ibicuruzwa n\'abacuruzi.',
+    canonical: `${getPublicBaseUrl(req)}/forgot-password`,
+    robots: 'noindex, follow'
+  });
 });
 
 app.get('/reset-password', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'reset-password.html'));
+  renderSeoPage(req, res, 'reset-password', {
+    title: 'Shyiraho Ijambobanga Rishya - Publistic Business',
+    description: 'Shyiraho ijambobanga rishya rya konto yawe ya Publistic Business.',
+    canonical: `${getPublicBaseUrl(req)}/reset-password`,
+    robots: 'noindex, follow'
+  });
 });
 
 app.get('/register', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'register.html'));
+  renderSeoPage(req, res, 'register', {
+    title: 'Iyandikishe - Publistic Business',
+    description: 'Fungura konte kuri Publistic Business ugurishe cyangwa ugure ibicuruzwa byawe.',
+    canonical: `${getPublicBaseUrl(req)}/register`
+  });
 });
 
 app.get('/pricing', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'index.html'));
+  const canonical = `${getPublicBaseUrl(req)}/pricing`;
+  renderSeoPage(req, res, 'index', {
+    title: 'Ibiciro bya Publistic Business - Plans & Pricing',
+    description: 'Reba ibiciro bya Publistic Business kubacuruzi b\'u Rwanda: kureka gucuruza kuri interineti, AI, no kohereza ibicuruzwa kuri social media.',
+    canonical,
+    jsonLd: softwareApplicationJsonLd(req, canonical)
+  });
 });
 
 // Clients cannot use the seller dashboard; send them to the marketplace
@@ -181,16 +222,24 @@ app.get('/seller/dashboard.html', (req, res) => {
 });
 
 app.get('/client', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'client.html'));
+  renderSeoPage(req, res, 'client', {
+    title: 'Marketplace - Publistic Business',
+    description: 'Marketplace ya Publistic Business - Sura ibicuruzwa n\'abacuruzi b\'u Rwanda, ugure ukoresheje WhatsApp cyangwa mobile money.',
+    canonical: `${getPublicBaseUrl(req)}/client`
+  });
 });
 
 app.get('/client/index.html', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'client.html'));
+  res.redirect('/client');
 });
 
 // Buyer home: a separate, live page (kept apart from the Help Center).
 app.get('/client/hub', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'client-hub.html'));
+  renderSeoPage(req, res, 'client-hub', {
+    title: 'Client Hub - Publistic Business',
+    description: 'Client Hub - trend products, most seen products near you, like, comment and share on Publistic Business.',
+    canonical: `${getPublicBaseUrl(req)}/client/hub`
+  });
 });
 
 app.get('/client/home', (req, res) => {
@@ -198,27 +247,209 @@ app.get('/client/home', (req, res) => {
 });
 
 app.get('/videos', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'videos.html'));
+  renderSeoPage(req, res, 'videos', {
+    title: 'Trading Videos - Publistic Business',
+    description: 'Real trading and business videos from YouTube, curated for Publistic Business sellers and buyers in Rwanda.',
+    canonical: `${getPublicBaseUrl(req)}/videos`
+  });
 });
 
-app.get('/videos/:id', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'videos.html'));
+app.get('/videos/:id', async (req, res) => {
+  const canonical = `${getPublicBaseUrl(req)}/videos/${encodeURIComponent(req.params.id)}`;
+  let video = null;
+
+  try {
+    video = await getVideoDetails(req.params.id);
+  } catch (error) {
+    video = null;
+  }
+
+  if (!video) {
+    renderSeoPage(req, res, 'videos', {
+      title: 'Video - Publistic Business',
+      description: 'This trading video is not available on Publistic Business.',
+      canonical,
+      robots: 'noindex, follow'
+    });
+    return;
+  }
+
+  renderSeoPage(req, res, 'videos', {
+    title: `${seoText(video.title, 100)} - Publistic Business Videos`,
+    description: seoText(video.description, 320) || `${seoText(video.title, 100)} trading video from ${seoText(video.channelTitle, 80)} on Publistic Business.`,
+    canonical,
+    image: video.thumbnail,
+    type: 'video',
+    jsonLd: videoJsonLd(video, canonical, req)
+  });
 });
 
 app.get('/spotlight', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'spotlight.html'));
+  renderSeoPage(req, res, 'spotlight', {
+    title: 'Spotlight - Publistic Business',
+    description: 'A real product, its owner and real trading videos in one focused Publistic Business spotlight.',
+    canonical: `${getPublicBaseUrl(req)}/spotlight`
+  });
 });
 
-app.get('/store/:slug', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'store.html'));
+app.get('/store', (req, res) => {
+  renderSeoPage(req, res, 'client', {
+    title: 'Stores - Publistic Business',
+    description: 'Discover verified Rwandan merchants and shop directly from their Publistic Business online stores.',
+    canonical: `${getPublicBaseUrl(req)}/store`
+  });
 });
 
-app.get('/store/:slug/p/:productSlug', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'views', 'store.html'));
+app.get('/store/:slug', async (req, res) => {
+  const canonical = `${getPublicBaseUrl(req)}/store/${encodeURIComponent(req.params.slug)}`;
+  let seller = null;
+
+  try {
+    seller = await prisma.user.findFirst({
+      where: {
+        storeSlug: req.params.slug,
+        role: 'SELLER',
+        deletedAt: null,
+        isActive: true,
+        isPaused: false
+      },
+      select: {
+        id: true,
+        name: true,
+        businessName: true,
+        businessType: true,
+        location: true,
+        avatar: true,
+        phone: true,
+        storeSlug: true
+      }
+    });
+  } catch (error) {
+    seller = null;
+  }
+
+  if (!seller) {
+    renderSeoPage(req, res, 'store', {
+      title: 'Store Not Found - Publistic Business',
+      description: 'This Publistic Business store is not available.',
+      canonical,
+      robots: 'noindex, follow'
+    });
+    return;
+  }
+
+  const name = sellerName(seller);
+  const description = seoText(`Shop ${name} on Publistic Business. Browse products, ask questions and buy directly through WhatsApp.`) || `Shop ${name} on Publistic Business.`;
+
+  renderSeoPage(req, res, 'store', {
+    title: `${name} - Publistic Business Store`,
+    description,
+    canonical,
+    image: seoFirstImage(seller.avatar, req),
+    jsonLd: [
+      breadcrumbJsonLd([
+        { name: 'Home', item: `${getPublicBaseUrl(req)}/` },
+        { name: 'Stores', item: `${getPublicBaseUrl(req)}/store` },
+        { name, item: canonical }
+      ]),
+      storeJsonLd({
+        name,
+        description,
+        image: seller.avatar,
+        telephone: seller.phone,
+        location: seller.location,
+        socials: []
+      }, canonical, req)
+    ]
+  });
+});
+
+app.get('/store/:slug/p/:productSlug', async (req, res) => {
+  const canonical = `${getPublicBaseUrl(req)}/store/${encodeURIComponent(req.params.slug)}/p/${encodeURIComponent(req.params.productSlug)}`;
+  let product = null;
+
+  try {
+    product = await prisma.product.findFirst({
+      where: {
+        slug: req.params.productSlug,
+        isAvailable: true,
+        user: {
+          storeSlug: req.params.slug,
+          role: 'SELLER',
+          deletedAt: null,
+          isActive: true,
+          isPaused: false
+        }
+      },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        price: true,
+        currency: true,
+        stock: true,
+        imageUrl: true,
+        images: true,
+        slug: true,
+        updatedAt: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            businessName: true,
+            avatar: true,
+            phone: true,
+            location: true,
+            storeSlug: true
+          }
+        }
+      }
+    });
+  } catch (error) {
+    product = null;
+  }
+
+  if (!product) {
+    renderSeoPage(req, res, 'store', {
+      title: 'Product Not Found - Publistic Business',
+      description: 'This Publistic Business product is not available.',
+      canonical,
+      robots: 'noindex, follow'
+    });
+    return;
+  }
+
+  const name = seoText(product.name, 120);
+  const seller = sellerName(product.user);
+  const description = seoText(product.description, 320) || `${name} sold by ${seller} on Publistic Business in Rwanda.`;
+
+  renderSeoPage(req, res, 'store', {
+    title: `${name} - ${seller} | Publistic Business`,
+    description,
+    canonical,
+    image: seoFirstImage(product, req),
+    type: 'product',
+    jsonLd: [
+      breadcrumbJsonLd([
+        { name: 'Home', item: `${getPublicBaseUrl(req)}/` },
+        { name: seller, item: `${getPublicBaseUrl(req)}/store/${encodeURIComponent(req.params.slug)}` },
+        { name, item: canonical }
+      ]),
+      productJsonLd(product, product.user, canonical, req)
+    ]
+  });
 });
 
 app.get('/help', (req, res) => {
-  res.redirect('/client#help');
+  renderSeoPage(req, res, 'help', {
+    title: 'Help Center - Publistic Business',
+    description: 'Publistic Business Help Center - FAQs, support guides, tickets and contact details.',
+    canonical: `${getPublicBaseUrl(req)}/help`
+  });
+});
+
+app.get('/help/index.html', (req, res) => {
+  res.redirect('/help');
 });
 
 app.get('/marketplace', (req, res) => {

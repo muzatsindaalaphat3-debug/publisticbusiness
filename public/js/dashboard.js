@@ -671,10 +671,25 @@ async function refreshDashboard(silent) {
   }
 }
 
+async function pollDashboardRealtime() {
+  try {
+    var res = await fetch('/api/dashboard/realtime', { headers: authHeaders() });
+    var data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed');
+    if (data.stats) dashApplyStats(data.stats);
+    if (Array.isArray(data.series)) {
+      dashboardState.series = data.series;
+      renderSparkline();
+    }
+  } catch (err) {
+    dashboardState.feedError = true;
+  }
+}
+
 function startDashboardPolling() {
   if (dashLiveState.pollTimer) return;
   dashLiveState.pollTimer = setInterval(function () {
-    if (document.visibilityState !== 'hidden') refreshDashboard(true);
+    if (document.visibilityState !== 'hidden') pollDashboardRealtime();
   }, 30000);
 }
 
@@ -1276,6 +1291,8 @@ async function deletePost(id) {
 // ============================================
 // 3. MEDIA SECTION
 // ============================================
+var youtubeSearchTimer = null;
+
 async function renderMedia() {
   var main = document.getElementById('mainContent');
   main.innerHTML = loadingHTML('Kurura amafoto...');
@@ -1292,7 +1309,7 @@ async function renderMedia() {
       '<div class="fade-in">' +
         '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '<h1 class="text-2xl font-bold text-gray-800 flex items-center gap-2"><i data-icon="image"></i> Photos, Videos & YouTube</h1>' +
-          '<a href="/videos" target="_blank" rel="noopener" class="text-sm font-bold text-brand-600 hover:text-brand-800">Open public videos page</a>' +
+          '<button type="button" onclick="window.__dashMediaTab=\'youtube\';showSection(\'media\');return false;" class="text-sm font-bold text-brand-600 hover:text-brand-800">Watch videos here</button>' +
         '</div>' +
 
         '<div class="media-tabs" role="tablist">' +
@@ -1325,7 +1342,7 @@ async function renderMedia() {
           (media.length === 0
             ? '<div class="bg-white rounded-2xl p-12 text-center shadow-sm">' +
                 '<div class="text-5xl mb-4 text-gray-300 flex justify-center"><i data-icon="image"></i></div>' +
-                '<p class="text-gray-500">Nta make y\'ibikoresho uriho.</p>' +
+                '<p class="text-gray-500">Nta bikoresho biriho.</p>' +
               '</div>'
             : '<div class="media-grid">' +
               media.map(function (m) {
@@ -1353,7 +1370,7 @@ async function renderMedia() {
               '<input id="mediaYoutubeSearch" type="search" value="trading" placeholder="Search real YouTube trading videos..." aria-label="Search YouTube videos">' +
               '<button type="submit" class="btn-primary"><i data-icon="search"></i> Search</button>' +
             '</form>' +
-            '<p class="text-xs text-gray-500">Live results from the YouTube Data API. No sample or simulated videos.</p>' +
+            '<p class="text-xs text-gray-500">Live results when available. Cached or curated videos are shown if YouTube quota is limited.</p>' +
           '</div>' +
           '<p id="mediaYoutubeStatus" class="text-sm text-gray-500 mb-3">Search real YouTube videos about trading.</p>' +
           '<div id="mediaYoutubeGrid" class="yt-grid"></div>' +
@@ -1421,15 +1438,32 @@ async function renderMedia() {
         if (uploadsPanel) uploadsPanel.classList.toggle('hidden', tab !== 'uploads');
         if (youtubePanel) youtubePanel.classList.toggle('hidden', tab !== 'youtube');
         if (tab === 'youtube') loadYoutubeMedia();
+        else if (youtubeSearchTimer) {
+          clearTimeout(youtubeSearchTimer);
+          youtubeSearchTimer = null;
+        }
       });
     });
 
     var youtubeForm = document.getElementById('mediaYoutubeForm');
+    var youtubeInput = document.getElementById('mediaYoutubeSearch');
     if (youtubeForm) {
       youtubeForm.addEventListener('submit', function (event) {
         event.preventDefault();
-        var input = document.getElementById('mediaYoutubeSearch');
-        loadYoutubeMedia(input ? input.value : 'trading');
+        if (youtubeSearchTimer) {
+          clearTimeout(youtubeSearchTimer);
+          youtubeSearchTimer = null;
+        }
+        loadYoutubeMedia(youtubeInput ? youtubeInput.value : 'trading');
+      });
+    }
+    if (youtubeInput) {
+      youtubeInput.addEventListener('input', function () {
+        if (youtubeSearchTimer) clearTimeout(youtubeSearchTimer);
+        youtubeSearchTimer = setTimeout(function () {
+          youtubeSearchTimer = null;
+          loadYoutubeMedia(youtubeInput.value);
+        }, 600);
       });
     }
 
@@ -1459,7 +1493,10 @@ async function loadYoutubeMedia(query) {
       return;
     }
     grid.innerHTML = videos.map(function (video) { return window.YoutubeUI.card(video); }).join('');
-    if (status) status.textContent = videos.length + ' real video' + (videos.length === 1 ? '' : 's') + ' from YouTube.';
+    var sourceLabel = videos.degraded
+      ? (videos.source === 'curated_fallback' ? ' from a curated fallback list.' : ' from cached results while YouTube quota is limited.')
+      : ' from YouTube.';
+    if (status) status.textContent = videos.length + ' video' + (videos.length === 1 ? '' : 's') + sourceLabel;
   } catch (error) {
     grid.innerHTML = window.YoutubeUI.errorState(error && error.message);
     if (status) status.textContent = 'YouTube could not be reached.';
@@ -1656,6 +1693,11 @@ async function renderCreate() {
   studioImageUrl = draft.imageUrl || '';
   studioVideoUrl = draft.videoUrl || '';
   studioLang = (localStorage.getItem('lang') || 'rw') === 'en' ? 'en' : 'rw';
+  if (window.__pendingStudioImageUrl) {
+    studioImageUrl = window.__pendingStudioImageUrl;
+    studioVideoUrl = '';
+    window.__pendingStudioImageUrl = '';
+  }
 
   var mediaList = [];
   var wallet = { balance: 0 };
@@ -1716,7 +1758,7 @@ async function renderCreate() {
       '<div class="post-studio-grid">' +
 
         // ============ COMPOSER ============
-        '<div class="space-y-5">' +
+        '<div class="studio-form-col space-y-5">' +
 
           // AI Caption generator
           '<div class="studio-panel" style="--d:40ms">' +
@@ -1760,9 +1802,9 @@ async function renderCreate() {
 
           // Media picker
           '<div class="studio-panel" style="--d:140ms">' +
-            '<div class="studio-field-label"><span>' + (studioLang === 'rw' ? 'Hitamwo ifoto (1)' : 'Choose photo (1)') + '</span><span class="text-blue-600 text-xs font-semibold" id="imageSelLabel">' + (studioLang === 'rw' ? 'Ntayo ihitwa' : 'None selected') + '</span></div>' +
+            '<div class="studio-field-label"><span>' + (studioLang === 'rw' ? 'Hitamo ifoto (1)' : 'Choose photo (1)') + '</span><span class="text-blue-600 text-xs font-semibold" id="imageSelLabel">' + (studioLang === 'rw' ? 'Nta yatoranijwe' : 'None selected') + '</span></div>' +
             (images.length === 0
-              ? '<p class="text-gray-400 text-sm py-2">' + (studioLang === 'rw' ? 'Nta ifoto uriho. Pulodishe mu section ya Media.' : 'No photos yet. Upload in the Media section.') + '</p>'
+              ? '<p class="text-gray-400 text-sm py-2">' + (studioLang === 'rw' ? 'Nta ifoto iriho. Shyiraho ifoto muri Media.' : 'No photos yet. Upload in the Media section.') + '</p>'
               : '<div class="media-pick-grid" id="imageSelector">' +
                 images.map(function (m) {
                   return '<div class="media-pick' + (studioImageUrl === m.url ? ' selected' : '') + '" data-url="' + m.url + '" onclick="selectImageMedia(this)">' +
@@ -1773,9 +1815,9 @@ async function renderCreate() {
                 }).join('') +
                 '</div>'
             ) +
-            '<div class="studio-field-label mt-4"><span>' + (studioLang === 'rw' ? 'Hitamwo video (1)' : 'Choose video (1)') + '</span><span class="text-purple-600 text-xs font-semibold" id="videoSelLabel">' + (studioLang === 'rw' ? 'Ntayo ihitwa' : 'None selected') + '</span></div>' +
+            '<div class="studio-field-label mt-4"><span>' + (studioLang === 'rw' ? 'Hitamo video (1)' : 'Choose video (1)') + '</span><span class="text-purple-600 text-xs font-semibold" id="videoSelLabel">' + (studioLang === 'rw' ? 'Nta yatoranijwe' : 'None selected') + '</span></div>' +
             (videos.length === 0
-              ? '<p class="text-gray-400 text-sm py-2">' + (studioLang === 'rw' ? 'Nta video uriho. Pulodishe muri Media.' : 'No videos yet. Upload in the Media section.') + '</p>'
+              ? '<p class="text-gray-400 text-sm py-2">' + (studioLang === 'rw' ? 'Nta video iriho. Shyiraho video muri Media.' : 'No videos yet. Upload in the Media section.') + '</p>'
               : '<div class="media-pick-grid" id="videoSelector">' +
                 videos.map(function (m) {
                   return '<div class="media-pick' + (studioVideoUrl === m.url ? ' selected' : '') + '" data-url="' + m.url + '" onclick="selectVideoMedia(this)">' +
@@ -1790,7 +1832,7 @@ async function renderCreate() {
 
           // Platforms
           '<div class="studio-panel" style="--d:190ms">' +
-            '<div class="studio-field-label"><span>' + (studioLang === 'rw' ? 'Gupostinga kuri' : 'Publish to') + '</span><span class="text-xs text-gray-400">' + (studioLang === 'rw' ? 'Kanda kugira ngo uhitamo' : 'Tap to select') + '</span></div>' +
+            '<div class="studio-field-label"><span>' + (studioLang === 'rw' ? 'Kohereza kuri' : 'Publish to') + '</span><span class="text-xs text-gray-400">' + (studioLang === 'rw' ? 'Kanda kugira ngo uhitemo' : 'Tap to select') + '</span></div>' +
             '<div class="grid grid-cols-4 gap-3">' +
               platformTiles.map(function (t) {
                 var active = studioPlatforms.indexOf(t.pl) > -1;
@@ -1805,10 +1847,10 @@ async function renderCreate() {
 
           // Auto-Post + Schedule
           '<div class="studio-panel" style="--d:240ms">' +
-            '<div class="studio-field-label"><span>' + (studioLang === 'rw' ? 'Auto-Post' : 'Auto-Post') + '</span><span class="text-xs text-gray-400">' + (studioLang === 'rw' ? 'Posta ubwo cyangwa utegure igihe' : 'Publish now or schedule') + '</span></div>' +
+            '<div class="studio-field-label"><span>' + (studioLang === 'rw' ? 'Auto-Post' : 'Auto-Post') + '</span><span class="text-xs text-gray-400">' + (studioLang === 'rw' ? 'Posta ubu cyangwa utegure igihe' : 'Publish now or schedule') + '</span></div>' +
             '<div class="grid grid-cols-2 gap-3 mb-3">' +
               '<div>' +
-                '<label class="text-xs font-semibold text-gray-600 block mb-1">' + (studioLang === 'rw' ? 'Title y\'ipposi' : 'Post title') + '</label>' +
+                '<label class="text-xs font-semibold text-gray-600 block mb-1">' + (studioLang === 'rw' ? 'Umutwe w\'iposti' : 'Post title') + '</label>' +
                 '<input type="text" id="postTitle" class="input-field" style="padding:11px 12px" placeholder="e.g. New Arrivals">' +
               '</div>' +
               '<div>' +
@@ -1825,7 +1867,7 @@ async function renderCreate() {
                 '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' +
                 (studioLang === 'rw' ? 'Tegura' : 'Schedule') +
               '</button>' +
-              '<button type="button" onclick="saveStudioDraftToServer()" class="studio-draft-btn" title="' + (studioLang === 'rw' ? 'Bika draft kuri konti yawe' : 'Save draft to your account') + '">' +
+              '<button type="button" onclick="saveStudioDraftToServer()" class="studio-draft-btn" title="' + (studioLang === 'rw' ? 'Bika icyandikwa cy\'agateganyo kuri konti yawe' : 'Save draft to your account') + '">' +
                 '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>' +
                 (studioLang === 'rw' ? 'Bika Draft' : 'Save Draft') +
               '</button>' +
@@ -1857,7 +1899,7 @@ async function renderCreate() {
         '</div>' +
 
         // ============ LIVE PREVIEW ============
-        '<div>' +
+        '<div class="studio-preview-col">' +
           '<div class="phone-frame">' +
             '<div class="phone-notch"><div class="notch-bar"></div></div>' +
             '<div class="phone-screen">' +
@@ -1989,7 +2031,7 @@ function setStudioAIBusy(busy) {
   if (btn) {
     btn.disabled = busy;
     if (busy) {
-      btn.innerHTML = '<span class="spin-mini"></span> ' + (studioLang === 'rw' ? 'Kurika ubwenge...' : 'Generating...');
+      btn.innerHTML = '<span class="spin-mini"></span> ' + (studioLang === 'rw' ? 'AI irimo gukora...' : 'Generating...');
     } else {
       btn.innerHTML = '<i data-icon="sparkles"></i> Generate caption with AI';
       if (window.IconLoader && window.IconLoader.apply) window.IconLoader.apply(btn);
@@ -2201,7 +2243,7 @@ async function saveStudioDraftToServer() {
   if (studioBusy) return;
   var title = (document.getElementById('postTitle') || {}).value || '';
   if (!title.trim()) { alert(studioLang === 'rw' ? 'Shyiraho title mbere yo kubika draft.' : 'Enter a post title before saving the draft.'); return; }
-  if (!studioImageUrl && !studioVideoUrl) { alert(studioLang === 'rw' ? 'Hitamwo byibuze ifoto cyangwa video imwe.' : 'Select at least 1 image or video.'); return; }
+  if (!studioImageUrl && !studioVideoUrl) { alert(studioLang === 'rw' ? 'Hitamo nibura ifoto cyangwa video imwe.' : 'Select at least 1 image or video.'); return; }
 
   studioBusy = true;
   setStudioBusyUI(true);
@@ -2240,8 +2282,8 @@ async function autoPostStudio(action) {
 
   // Validation with friendly bilingual messages
   if (!title.trim()) { alert(studioLang === 'rw' ? 'Shyiraho title ya post' : 'Enter a post title'); return; }
-  if (!studioImageUrl && !studioVideoUrl) { alert(studioLang === 'rw' ? 'Hitamwo nibura ifoto cyangwa video imwe' : 'Select at least 1 image or video'); return; }
-  if (studioPlatforms.length === 0) { alert(studioLang === 'rw' ? 'Hitamwo platform' : 'Select at least one platform'); return; }
+  if (!studioImageUrl && !studioVideoUrl) { alert(studioLang === 'rw' ? 'Hitamo nibura ifoto cyangwa video imwe' : 'Select at least 1 image or video'); return; }
+  if (studioPlatforms.length === 0) { alert(studioLang === 'rw' ? 'Hitamo urubuga' : 'Select at least one platform'); return; }
 
   studioBusy = true;
   setStudioBusyUI(true);
@@ -2282,7 +2324,7 @@ async function autoPostStudio(action) {
       done = true;
     } else {
       // Publish immediately
-      studioLog(studioLang === 'rw' ? 'Gupostinga ...' : 'Publishing now...', 'info');
+      studioLog(studioLang === 'rw' ? 'Kohereza ...' : 'Publishing now...', 'info');
       var pubRes = await fetch('/api/posts/' + createData.post.id + '/publish', { method: 'POST', headers: authHeaders() });
       var pubData = await pubRes.json();
       if (!pubRes.ok) throw new Error(pubData.error || 'Publish failed');
@@ -2957,6 +2999,10 @@ async function renderWallet() {
 
     var wallet = data.wallet || {};
     var transactions = data.transactions || [];
+    var dailyRate = Number(wallet.dailyRate || 0);
+    window.__dailyRate = dailyRate;
+    var dailyMin = dailyRate > 0 ? dailyRate : 100;
+    var dailyStep = dailyRate > 0 ? dailyRate : 100;
     var inFreeTrial = wallet.inFreeTrial;
     var trialRemainingDays = wallet.trialRemainingDays || 0;
 
@@ -3110,6 +3156,19 @@ async function renderWallet() {
           '</div>' +
         '</div>' +
 
+        // Daily access
+        '<div class="bg-white rounded-2xl p-6 shadow-sm mb-6">' +
+          '<h3 class="font-bold text-gray-800 mb-2 flex items-center gap-2"><i data-icon="clock"></i> Daily Access</h3>' +
+          '<p class="text-sm text-gray-500 mb-4">Current rate: <span class="font-bold text-gray-700">' + dailyRate.toLocaleString() + ' RWF/day</span>. Deposit any amount and we add the full days it covers.</p>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">' +
+            '<input type="tel" id="dailyPhone" class="input-field" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="078XXXXXXX" value="' + escHTML(savedPhone) + '">' +
+            '<input type="number" id="dailyAmount" class="input-field" min="' + dailyMin + '" step="' + dailyStep + '" placeholder="Amount (min ' + dailyMin.toLocaleString() + ' RWF)" oninput="updateDailyPreview()">' +
+            '<button onclick="buyDailyDays()" class="btn-primary flex items-center justify-center gap-2"><i data-icon="rocket"></i> Add Days</button>' +
+          '</div>' +
+          '<p id="dailyPreview" class="text-sm font-medium" style="color:#0284c7">Enter an amount to see how many days you get.</p>' +
+          '<p class="text-[11px] text-gray-400 mt-2">A partial day is not charged: the remainder stays in your wallet. Days are added after Paypack confirms the payment.</p>' +
+        '</div>' +
+
         // Subscription plans
         '<div class="bg-white rounded-2xl p-6 shadow-sm mb-6" id="subTiers">' +
           '<h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"><i data-icon="rocket"></i> Choose a Plan</h3>' +
@@ -3196,6 +3255,73 @@ async function topUp(amount) {
       method: 'POST',
       headers: authHeaders(),
       body: JSON.stringify({ amount: amount, phone: phone, provider: 'paypack' })
+    });
+    var data = await res.json();
+    if (!res.ok) {
+      var error = new Error(data.error || 'Failed');
+      error.code = data.code;
+      throw error;
+    }
+    showPaymentInstructions(data);
+    renderWallet();
+  } catch (err) {
+    if (err.code === 'PAYPACK_NUMBER_NOT_APPROVED') {
+      alert(err.message + '\n\nAsk the platform admin to add your number under "Approved numbers" in the Paypack dashboard (or verify the Paypack account), then try again.');
+    } else {
+      alert(friendlyError(err));
+    }
+  }
+}
+
+function updateDailyPreview() {
+  var input = document.getElementById('dailyAmount');
+  var el = document.getElementById('dailyPreview');
+  if (!input || !el) return;
+  var rate = Number(window.__dailyRate || 0);
+  var amount = Number(input.value || 0);
+  if (!rate || !Number.isFinite(amount) || amount <= 0) {
+    el.textContent = 'Enter an amount to see how many days you get.';
+    el.style.color = '#0284c7';
+    return;
+  }
+  var days = Math.floor(amount / rate);
+  if (days < 1) {
+    el.textContent = 'Minimum ' + rate.toLocaleString() + ' RWF for 1 day.';
+    el.style.color = '#dc2626';
+    return;
+  }
+  var charge = days * rate;
+  var remainder = amount - charge;
+  el.textContent = days + ' day(s) for ' + charge.toLocaleString() + ' RWF' +
+    (remainder > 0 ? ' - ' + remainder.toLocaleString() + ' RWF stays in your wallet.' : '.');
+  el.style.color = '#16a34a';
+}
+
+async function buyDailyDays() {
+  var rate = Number(window.__dailyRate || 0);
+  var amountInput = document.getElementById('dailyAmount');
+  var phoneInput = document.getElementById('dailyPhone');
+  var amount = parseInt(amountInput ? amountInput.value : 0, 10);
+  if (!rate || !amount || amount < rate) {
+    alert('Enter at least ' + Math.max(rate, 100).toLocaleString() + ' RWF.');
+    return;
+  }
+
+  var phone = phoneInput ? phoneInput.value.replace(/[\s-]/g, '') : '';
+  if (!/^0(78|79|72|73)\d{7}$/.test(phone)) {
+    alert('Enter a valid Rwandan phone number (078, 079, 072 or 073, 10 digits).');
+    if (phoneInput) phoneInput.focus();
+    return;
+  }
+
+  var days = Math.floor(amount / rate);
+  if (!confirm('Send a Paypack payment request of ' + amount.toLocaleString() + ' RWF to ' + phone + '? This adds ' + days + ' day(s) of access at ' + rate.toLocaleString() + ' RWF/day.')) return;
+
+  try {
+    var res = await fetch('/api/payments/topup', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ amount: amount, phone: phone, purpose: 'daily', provider: 'paypack' })
     });
     var data = await res.json();
     if (!res.ok) {
@@ -3360,283 +3486,6 @@ async function renderReferrals() {
     if (window.IconLoader) window.IconLoader.apply(main);
   } catch (err) {
     main.innerHTML = errorHTML(friendlyError(err), 'renderReferrals');
-  }
-}
-
-// ============================================
-// 8. BANNERS SECTION
-// ============================================
-async function renderBanners() {
-  var main = document.getElementById('mainContent');
-  main.innerHTML = loadingHTML('Kurura...');
-
-  var banners = [];
-  var products = [];
-  try {
-    var res = await fetch('/api/banners', { headers: authHeaders() });
-    var data = await res.json();
-    if (res.ok) banners = data.banners || [];
-  } catch (e) { /* ignore */ }
-  try {
-    var pres = await fetch('/api/products', { headers: authHeaders() });
-    var pdata = await pres.json();
-    if (pres.ok) products = (pdata.products || []).filter(function (p) { return p.imageUrl; });
-  } catch (e) { /* ignore */ }
-
-  window.__bannerProductImage = null;
-  window.__bannerProductId = null;
-
-  var productPicker =
-    '<div class="flex items-center gap-3 flex-wrap justify-center mb-5">' +
-      '<label class="text-sm font-semibold text-gray-700" for="bannerProduct">Ifoto y\'igicuruzwa:</label>' +
-      '<select id="bannerProduct" onchange="setBannerProductImage(this.value)" class="input-field" style="max-width:300px">' +
-        '<option value="">— Igitereko (gradient) gusa —</option>' +
-        products.map(function (p) {
-          return '<option value="' + escAttribute(p.id) + '">' + escHTML(p.name) + (p.price != null ? ' — ' + Number(p.price).toLocaleString() + ' RWF' : '') + '</option>';
-        }).join('') +
-      '</select>' +
-      '<img id="bannerProductPreview" class="w-12 h-12 rounded-lg object-cover hidden" style="border:2px solid #e2e8f0" alt="">' +
-    '</div>';
-
-  main.innerHTML =
-    '<div class="fade-in">' +
-      '<h1 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2"><i data-icon="palette"></i> Poster / Banner Creator</h1>' +
-
-      // Creator
-      '<div class="bg-white rounded-2xl p-8 shadow-sm mb-6">' +
-        '<div class="flex justify-center mb-4"><i data-icon="palette" style="font-size:48px;color:#cbd5e1"></i></div>' +
-        '<h3 class="text-xl font-bold text-gray-800 mb-2 text-center">One-Click Poster Creator</h3>' +
-        '<p class="text-gray-500 mb-6 text-center">Fata ifoto yawe, AI iyishyiraho logo, nimero ya terefone, n\'igiciro.</p>' +
-        '<canvas id="bannerCanvas" width="800" height="600" class="border rounded-xl mx-auto mb-4 bg-gray-100" style="max-width:100%;border:1px solid #e2e8f0"></canvas>' +
-        productPicker +
-        '<div class="flex gap-3 justify-center flex-wrap">' +
-          '<input type="text" id="bannerTitle" class="input-field" style="width:200px" placeholder="Title">' +
-          '<input type="text" id="bannerPrice" class="input-field" style="width:140px" placeholder="Igiciro">' +
-          '<input type="text" id="bannerPhone" class="input-field" style="width:160px" placeholder="Telefone">' +
-          '<button onclick="generateBanner()" class="btn-primary flex items-center gap-2"><i data-icon="palette"></i> Generate</button>' +
-          '<button onclick="saveBanner()" class="btn-primary flex items-center gap-2"><i data-icon="save"></i> Bika</button>' +
-          '<button onclick="downloadBanner()" class="btn-secondary flex items-center gap-2"><i data-icon="download"></i> Download</button>' +
-        '</div>' +
-        '<p id="bannerSaveNote" class="text-xs text-center mt-3" style="min-height:16px"></p>' +
-      '</div>' +
-
-      // Saved banners
-      '<div class="bg-white rounded-2xl p-6 shadow-sm">' +
-        '<h3 class="font-bold text-gray-800 mb-4">Amabenera yawe</h3>' +
-        (banners.length === 0
-          ? '<p class="text-gray-400 text-center py-6">Nta banner ufite.</p>'
-          : '<div class="space-y-3">' +
-            banners.map(function (b) {
-              return '<div class="flex items-center justify-between py-3" style="border-bottom:1px solid #f1f5f9">' +
-                '<div class="flex items-center gap-3">' +
-                  (b.imageUrl
-                    ? '<img src="' + b.imageUrl + '" onclick="window.open(\'' + b.imageUrl + '\',\'_blank\')" class="w-14 h-14 rounded-lg object-cover cursor-pointer" style="cursor:pointer" title="Preview" onerror="this.style.display=\'none\'">'
-                    : '<div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background:#eff6ff"><i data-icon="palette" style="color:#3b82f6"></i></div>') +
-                  '<div>' +
-                    '<p class="font-semibold text-gray-800">' + escHTML(b.title) + '</p>' +
-                    '<p class="text-xs text-gray-400">' + new Date(b.createdAt).toLocaleDateString('rw') + '</p>' +
-                  '</div>' +
-                '</div>' +
-                '<div class="flex items-center gap-2">' +
-                  (b.imageUrl ? '<a href="' + b.imageUrl + '" download="banner.png" class="text-brand-500 hover:text-brand-700" style="padding:6px" title="Download"><i data-icon="download"></i></a>' : '') +
-                  '<button onclick="deleteBanner(\'' + b.id + '\')" class="text-red-500 hover:text-red-700" style="padding:6px"><i data-icon="trash"></i></button>' +
-                '</div>' +
-              '</div>';
-            }).join('') +
-            '</div>'
-        ) +
-      '</div>' +
-    '</div>';
-
-  window.IconLoader.apply(main);
-}
-
-// Loads the chosen product image so generateBanner() can paint it as the backdrop.
-async function setBannerProductImage(productId) {
-  var preview = document.getElementById('bannerProductPreview');
-  window.__bannerBgImage = null;
-  window.__bannerProductId = productId || null;
-
-  // Search the cached products for the image
-  var imageUrl = null;
-  try {
-    var res = await fetch('/api/products', { headers: authHeaders() });
-    var data = await res.json();
-    var product = (data.products || []).filter(function (p) { return p.id === productId; })[0];
-    imageUrl = product && product.imageUrl;
-  } catch (e) { /* ignore */ }
-
-  if (imageUrl && preview) {
-    preview.src = imageUrl;
-    preview.classList.remove('hidden');
-  } else if (preview) {
-    preview.classList.add('hidden');
-  }
-
-  if (!imageUrl) { generateBanner(); return; }
-
-  var img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = function () {
-    window.__bannerBgImage = img;
-    generateBanner();
-  };
-  img.onerror = function () {
-    window.__bannerBgImage = null;
-    generateBanner();
-  };
-  img.src = imageUrl;
-}
-
-function generateBanner() {
-  var canvas = document.getElementById('bannerCanvas');
-  if (!canvas) return;
-  var ctx = canvas.getContext('2d');
-
-  // Background: chosen product image (cover) or the default gradient
-  var bgImage = window.__bannerBgImage;
-  if (bgImage) {
-    var iw = bgImage.width, ih = bgImage.height;
-    var cw = 800, ch = 600;
-    var scale = Math.max(cw / iw, ch / ih);
-    var sw = cw / scale, sh = ch / scale;
-    ctx.drawImage(bgImage, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, cw, ch);
-
-    // Dark overlay so text stays readable on any image
-    var ovl = ctx.createLinearGradient(0, 0, 0, ch);
-    ovl.addColorStop(0, 'rgba(15,23,42,0.72)');
-    ovl.addColorStop(0.5, 'rgba(15,23,42,0.55)');
-    ovl.addColorStop(1, 'rgba(15,23,42,0.82)');
-    ctx.fillStyle = ovl;
-    ctx.fillRect(0, 0, cw, ch);
-  } else {
-    var grad = ctx.createLinearGradient(0, 0, 800, 600);
-    grad.addColorStop(0, '#172554');
-    grad.addColorStop(0.5, '#1e40af');
-    grad.addColorStop(1, '#2563eb');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 800, 600);
-
-    // Decorative circles
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
-    ctx.beginPath(); ctx.arc(650, 120, 150, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(150, 480, 100, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // Brand text top
-  ctx.fillStyle = 'rgba(255,255,255,0.55)';
-  ctx.font = 'bold 16px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillText('PUBLICTIC BUSINESS', 400, 50);
-
-  // Title
-  var title = document.getElementById('bannerTitle').value || 'Publistic Business';
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 52px Arial';
-  ctx.fillText(title, 400, 160);
-
-  // Decorative line
-  ctx.strokeStyle = '#60a5fa';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(250, 190);
-  ctx.lineTo(550, 190);
-  ctx.stroke();
-
-  // Price
-  var price = document.getElementById('bannerPrice').value;
-  if (price) {
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 72px Arial';
-    ctx.fillText(price + ' RWF', 400, 320);
-  }
-
-  // Phone
-  var phone = document.getElementById('bannerPhone').value;
-  if (phone) {
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.font = '28px Arial';
-    ctx.fillText(phone, 400, 420);
-  }
-
-  // Footer brand
-  ctx.fillStyle = 'rgba(255,255,255,0.4)';
-  ctx.font = '18px Arial';
-  ctx.fillText('Publistic Business - publistic.rw', 400, 560);
-}
-
-function downloadBanner() {
-  var canvas = document.getElementById('bannerCanvas');
-  if (!canvas) return;
-  var link = document.createElement('a');
-  link.download = 'publistic-banner.png';
-  link.href = canvas.toDataURL('image/png');
-  link.click();
-}
-
-async function saveBanner() {
-  var title = (document.getElementById('bannerTitle') || {}).value || '';
-  var note = document.getElementById('bannerSaveNote');
-  if (!title) {
-    if (note) note.textContent = 'Andika Title mbere yo kubika.';
-    return;
-  }
-  var canvas = document.getElementById('bannerCanvas');
-  if (!canvas) return;
-  generateBanner();
-  if (note) note.textContent = 'Kubika...';
-
-  if (canvas.toDataURL('image/png') === 'data:,') {
-    if (note) note.textContent = 'Kubika byanze: ifoto n' + "'" + 'araboneka.';
-    return;
-  }
-
-  try {
-    // 1) Upload the generated banner image to media library
-    var blob = await new Promise(function (resolve) {
-      canvas.toBlob(resolve, 'image/png');
-    });
-    if (!blob) throw new Error('Failed to create image');
-    var fd = new FormData();
-    fd.append('file', blob, 'banner.png');
-    var upRes = await fetch('/api/media/upload', { method: 'POST', headers: authHeaders(), body: fd });
-    var upData = await upRes.json();
-    if (!upRes.ok) throw new Error(upData.error || 'Upload failed');
-    var imageUrl = upData.media && upData.media.url;
-
-    // 2) Save the banner record with the image URL (and linked product)
-    var res = await fetch('/api/banners/create', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({
-        title: title,
-        imageUrl: imageUrl || '',
-        template: 'modern',
-        productId: window.__bannerProductId || undefined,
-        data: {
-          price: (document.getElementById('bannerPrice') || {}).value || '',
-          phone: (document.getElementById('bannerPhone') || {}).value || ''
-        }
-      })
-    });
-    var data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Failed to save banner');
-
-    if (note) note.textContent = 'Banner ibitswe!' ;
-    renderBanners();
-  } catch (err) {
-    if (note) note.textContent = 'Byanze kubika: ' + (err.message || 'error');
-    alert(friendlyError(err));
-  }
-}
-
-async function deleteBanner(id) {
-  if (!confirm('Ushaka kuyisiba ibi banner?')) return;
-  try {
-    await fetch('/api/banners/' + id, { method: 'DELETE', headers: authHeaders() });
-    renderBanners();
-  } catch (err) {
-    alert('Failed to delete');
   }
 }
 
