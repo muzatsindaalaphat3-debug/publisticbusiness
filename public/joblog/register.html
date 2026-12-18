@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobLog - Find Jobs & Hire Talent | Publistic</title>
+  <meta name="description" content="JobLog by Publistic: find jobs, post openings, and connect employers with talent across Rwanda.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preload" href="/joblog/job.css" as="style">
+  <link rel="stylesheet" href="/joblog/job.css">
+</head>
+<body>
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+  <div id="profileModalRoot"></div>
+
+  <header id="home" class="site-header">
+    <video id="headerVideo" class="header-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
+      <source src="/videos/primal-production-gallery.mp4" type="video/mp4">
+    </video>
+    <div class="header-shade"></div>
+    <div class="header-inner">
+      <a href="/joblog" class="brand" data-nav-brand>
+        <span class="brand-mark">JL</span>
+        <span>JobLog <small>by Publistic</small></span>
+      </a>
+      <nav class="main-nav" id="mainNav">
+        <a href="/joblog" data-nav="home">Home</a>
+        <a href="/joblog/jobs" data-nav="jobs">Find Jobs</a>
+        <a href="/joblog/employers" data-nav="employers">Find Employee</a>
+        <a href="/joblog/dashboard" data-nav="dashboard" id="navDashboard" class="hidden">Dashboard</a>
+        <a href="/joblog/profile" data-nav="profile" id="navProfile" class="hidden">Profile</a>
+        <a href="/" data-publistic-link>Publistic Home</a>
+      </nav>
+      <div class="header-actions">
+        <a id="notificationBtn" class="icon-btn hidden" href="/joblog/notifications" onclick="navigateTo('notifications');return false;" aria-label="Notifications" title="Notifications">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"/><path d="M9 17a3 3 0 0 0 6 0"/></svg>
+          <span id="notificationBadge" class="badge hidden">0</span>
+        </a>
+        <a id="profileBtn" class="icon-btn hidden" href="/joblog/profile" onclick="navigateTo('profile');return false;" aria-label="My profile" title="My profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>
+        </a>
+        <button type="button" id="themeToggle" class="icon-btn" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <div id="navGuest" class="nav-guest">
+          <a type="button" class="btn btn-ghost" href="/joblog/login" onclick="navigateTo('login');return false;">Login</a>
+          <a class="btn btn-primary" href="/joblog/register" onclick="navigateTo('register');return false;">Register</a>
+        </div>
+        <div id="navUser" class="nav-user hidden">
+          <span id="userChip" class="user-chip"></span>
+          <a type="button" class="btn btn-ghost" href="/joblog/dashboard" onclick="navigateTo('dashboard');return false;">Dashboard</a>
+          <button type="button" type="button" class="btn btn-ghost" onclick="logout(this)">Logout</button>
+        </div>
+      </div>
+    </div>
+    <div class="header-caption">
+      <span class="hero-kicker">Powered by Publistic - JobLog accounts are separate</span>
+      <h1>Find Jobs. Find Employees. Grow Faster.</h1>
+      <p class="hero-sub">JobLog connects job seekers and employers across Rwanda. Post openings, apply in minutes, and chat directly with a verified JobLog account.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="/joblog/jobs" onclick="findJob();return false;">Find a Job</a>
+        <a class="btn btn-ghost btn-lg" href="/joblog/employers" onclick="findEmployee();return false;">Find an Employee</a>
+      </div>
+      <div class="hero-stats">
+        <span><strong>2</strong> JobLog account types: employee &amp; publisher</span>
+        <span><strong>1</strong> verified login for JobLog</span>
+        <span><strong>24/7</strong> applications and chat</span>
+      </div>
+    </div>
+  </header>
+  <main>
+<section id="register" class="panel">
+      <div class="panel-head">
+        <span class="panel-kicker">Get started</span>
+        <h2>Create your JobLog account</h2>
+        <p>Create a JobLog employee or publisher account here. JobLog accounts are verified on JobLog and are separate from Publistic.</p>
+      </div>
+      <form id="registerForm" class="stack-form" enctype="multipart/form-data">
+        <label>Full name
+          <input name="name" placeholder="Your full name" required>
+        </label>
+        <label>Username
+          <input name="username" placeholder="e.g. john_doe" minlength="3" maxlength="30" required>
+        </label>
+        <div class="form-row">
+          <label>Email address
+            <input type="email" name="email" placeholder="you@example.com" required>
+          </label>
+          <label>Phone number
+            <input name="phone" placeholder="078..." required>
+          </label>
+        </div>
+        <label>Register as
+          <select name="as" id="registerAs" onchange="syncJobLogRegisterFields()" required>
+            <option value="employee">Employee (job seeker)</option>
+            <option value="employer">Publisher / employer</option>
+          </select>
+        </label>
+        <label id="businessNameField" class="hidden">Business name
+          <input name="businessName" id="registerBusinessName" placeholder="Your company or business name">
+        </label>
+        <label id="workTypeField">Work type
+          <select name="workType" id="registerWorkType" required>
+            <option value="">Select your work type</option>
+            <option value="unskilled">Unskilled / Unqualified labor</option>
+            <option value="skilled">Skilled / Qualified labor</option>
+            <option value="experienced">Experienced labor</option>
+          </select>
+        </label>
+        <label>Profile image (required)
+          <input type="file" name="avatar" accept="image/*" required>
+        </label>
+        <label>Password
+          <input type="password" name="password" placeholder="Minimum 8 characters" minlength="8" required>
+        </label>
+        <p class="muted-note">Your account must be verified by email before you can sign in to JobLog.</p>
+        <button type="submit" class="btn btn-primary btn-wide" id="registerSubmit">Create Employee Account</button>
+      </form>
+      <form id="verifyEmailForm" class="stack-form hidden" style="margin-top:14px">
+        <p class="muted-note">Enter the 6-digit code sent to your email to verify your account.</p>
+        <label>Email address
+          <input type="email" name="email" id="verifyEmail" placeholder="you@example.com" required>
+        </label>
+        <label>Verification code
+          <input name="code" placeholder="123456" maxlength="6" required>
+        </label>
+        <button type="submit" class="btn btn-primary btn-wide">Verify Email</button>
+      </form>
+      <p class="panel-switch">Already registered? <a href="/joblog/login" onclick="navigateTo('login');return false;">Login</a></p>
+    </section>
+
+    
+  </main>
+  <footer class="site-footer">
+    <div>
+      <span class="brand-mark small">JL</span>
+      <strong>JobLog</strong> by Publistic
+    </div>
+    <p>Find jobs and hire talent on the same platform. (c) 2026 Publistic Business.</p>
+    <div class="footer-links">
+      <a href="/" data-publistic-link>Publistic</a>
+      <a href="/client" data-publistic-link>Marketplace</a>
+      <a href="/help">Help</a>
+      <a href="/joblog/jobs" data-nav="jobs" onclick="findJob();return false;">Jobs</a>
+    </div>
+  </footer>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/global-controls.js"></script>
+  <script src="/js/icons.js"></script>
+  <script src="/joblog/app.js" defer></script>
+</body>
+</html>

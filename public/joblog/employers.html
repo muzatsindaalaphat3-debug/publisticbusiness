@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobLog - Find Jobs & Hire Talent | Publistic</title>
+  <meta name="description" content="JobLog by Publistic: find jobs, post openings, and connect employers with talent across Rwanda.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preload" href="/joblog/job.css" as="style">
+  <link rel="stylesheet" href="/joblog/job.css">
+</head>
+<body>
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+  <div id="profileModalRoot"></div>
+
+  <header id="home" class="site-header">
+    <video id="headerVideo" class="header-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
+      <source src="/videos/primal-production-gallery.mp4" type="video/mp4">
+    </video>
+    <div class="header-shade"></div>
+    <div class="header-inner">
+      <a href="/joblog" class="brand" data-nav-brand>
+        <span class="brand-mark">JL</span>
+        <span>JobLog <small>by Publistic</small></span>
+      </a>
+      <nav class="main-nav" id="mainNav">
+        <a href="/joblog" data-nav="home">Home</a>
+        <a href="/joblog/jobs" data-nav="jobs">Find Jobs</a>
+        <a href="/joblog/employers" data-nav="employers">Find Employee</a>
+        <a href="/joblog/dashboard" data-nav="dashboard" id="navDashboard" class="hidden">Dashboard</a>
+        <a href="/joblog/profile" data-nav="profile" id="navProfile" class="hidden">Profile</a>
+        <a href="/" data-publistic-link>Publistic Home</a>
+      </nav>
+      <div class="header-actions">
+        <a id="notificationBtn" class="icon-btn hidden" href="/joblog/notifications" onclick="navigateTo('notifications');return false;" aria-label="Notifications" title="Notifications">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"/><path d="M9 17a3 3 0 0 0 6 0"/></svg>
+          <span id="notificationBadge" class="badge hidden">0</span>
+        </a>
+        <a id="profileBtn" class="icon-btn hidden" href="/joblog/profile" onclick="navigateTo('profile');return false;" aria-label="My profile" title="My profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>
+        </a>
+        <button type="button" id="themeToggle" class="icon-btn" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <div id="navGuest" class="nav-guest">
+          <a type="button" class="btn btn-ghost" href="/joblog/login" onclick="navigateTo('login');return false;">Login</a>
+          <a class="btn btn-primary" href="/joblog/register" onclick="navigateTo('register');return false;">Register</a>
+        </div>
+        <div id="navUser" class="nav-user hidden">
+          <span id="userChip" class="user-chip"></span>
+          <a type="button" class="btn btn-ghost" href="/joblog/dashboard" onclick="navigateTo('dashboard');return false;">Dashboard</a>
+          <button type="button" type="button" class="btn btn-ghost" onclick="logout(this)">Logout</button>
+        </div>
+      </div>
+    </div>
+    <div class="header-caption">
+      <span class="hero-kicker">Powered by Publistic - JobLog accounts are separate</span>
+      <h1>Find Jobs. Find Employees. Grow Faster.</h1>
+      <p class="hero-sub">JobLog connects job seekers and employers across Rwanda. Post openings, apply in minutes, and chat directly with a verified JobLog account.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="/joblog/jobs" onclick="findJob();return false;">Find a Job</a>
+        <a class="btn btn-ghost btn-lg" href="/joblog/employers" onclick="findEmployee();return false;">Find an Employee</a>
+      </div>
+      <div class="hero-stats">
+        <span><strong>2</strong> separate JobLog account types</span>
+        <span><strong>2</strong> account types: employee &amp; employer</span>
+        <span><strong>24/7</strong> applications and chat</span>
+      </div>
+    </div>
+  </header>
+  <main>
+<section class="jobs-section" id="operationLinks" style="padding-top:10px;padding-bottom:0">
+      <div class="section-head"><div><span class="section-kicker">Operations</span><h2>Choose an action</h2></div></div>
+      <div class="jobs-grid">
+        <a class="job-card" href="/joblog/jobs" onclick="navigateTo('jobs');return false;"><h3>Browse Jobs</h3><p>See open jobs and apply.</p></a>
+        <a class="job-card" href="/joblog/login" onclick="navigateTo('login');return false;"><h3>Login</h3><p>Employee or publisher login.</p></a>
+        <a class="job-card" href="/joblog/register" onclick="navigateTo('register');return false;"><h3>Register Employee</h3><p>Create a JobLog employee account.</p></a>
+        <a class="job-card" href="/joblog/dashboard" onclick="navigateTo('dashboard');return false;"><h3>Dashboard</h3><p>Your JobLog workspace.</p></a>
+        <a class="job-card" href="/joblog/profile" onclick="navigateTo('profile');return false;"><h3>My Profile</h3><p>Edit profile and GPS.</p></a>
+        <a class="job-card" href="/joblog/notifications" onclick="navigateTo('notifications');return false;"><h3>Notifications</h3><p>Confirm/decline updates.</p></a>
+        <a class="job-card" href="/joblog/post-job" onclick="navigateTo('postJob');return false;"><h3>Post a Job</h3><p>Publisher posts a job.</p></a>
+        <a class="job-card" href="/joblog/applications" onclick="navigateTo('applications');return false;"><h3>Applications</h3><p>Review/track applications.</p></a>
+        <a class="job-card" href="/joblog/employees" onclick="navigateTo('employees');return false;"><h3>Employee Directory</h3><p>Publishers see employees + GPS.</p></a>
+        <a class="job-card" href="/joblog/publishers" onclick="navigateTo('publishers');return false;"><h3>Publisher Directory</h3><p>Employees see publishers + GPS.</p></a>
+        <a class="job-card" href="/joblog/chat" onclick="navigateTo('chat');return false;"><h3>Chat</h3><p>Message about an application.</p></a>
+      </div>
+    </section>
+
+    <section id="dashboard" class="panel dashboard-panel">
+      <div class="dashboard-head">
+        <div>
+          <span class="section-kicker">Your workspace</span>
+          <h2 id="welcome"></h2>
+          <p id="dashboardHint"></p>
+        </div>
+        <button type="button" type="button" class="btn btn-ghost" onclick="logout(this)">Logout</button>
+      </div>
+
+      <div id="seekerDashboard" class="dashboard-card hidden">
+        <div class="dashboard-card-head">
+          <h3>Employee dashboard</h3>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="loadApplications(this)">Refresh applications</button>
+        </div>
+        <p>Track applications and the jobs you saved.</p>
+        <div class="jobs-grid" style="margin:14px 0">
+          <a class="job-card" href="/joblog/jobs" onclick="navigateTo('jobs');return false;"><h3>Browse Jobs</h3><p>Find and apply for jobs.</p></a>
+          <a class="job-card" href="/joblog/applications" onclick="navigateTo('applications');return false;"><h3>My Applications</h3><p>Track your applications.</p></a>
+          <a class="job-card" href="/joblog/publishers" onclick="navigateTo('publishers');return false;"><h3>Publishers</h3><p>See publishers and GPS.</p></a>
+          <a class="job-card" href="/joblog/profile" onclick="navigateTo('profile');return false;"><h3>My Profile</h3><p>Update profile and GPS.</p></a>
+          <a class="job-card" href="/joblog/notifications" onclick="navigateTo('notifications');return false;"><h3>Notifications</h3><p>Confirm/decline updates.</p></a>
+        </div>
+        <h4>My applications</h4>
+        <div id="seekerApplications" class="application-grid"></div>
+        <div style="margin-top:18px">
+          <div class="dashboard-card-head"><h4>Publishers who want employees (full info + GPS)</h4><button type="button" class="btn btn-ghost btn-sm" onclick="loadPublisherDirectory(this)">Refresh</button></div>
+          <div id="publisherDirectory" class="application-grid"></div>
+        </div>
+        <h4>Saved jobs</h4>
+        <div id="savedJobs" class="application-grid"></div>
+      </div>
+
+      <div id="employerDashboard" class="dashboard-card hidden">
+        <div class="dashboard-card-head">
+          <h3>Employer dashboard</h3>
+          <span class="pill">Publistic seller session active</span>
+        </div>
+        <div class="employer-layout">
+          <div>
+            <h4>Publish a job</h4>
+            <form id="postJobForm" class="stack-form">
+              <label>Job title<input name="title" placeholder="e.g. Sales Assistant" required></label>
+              <div class="form-row">
+                <label>Company<input name="company" placeholder="Company name" required></label>
+                <label>Location<input name="location" placeholder="Kigali" required></label>
+              </div>
+              <label>Description<textarea name="description" rows="3" placeholder="Describe the role" required></textarea></label>
+              <div class="form-row">
+                <label>Salary<input name="salary" placeholder="Negotiable"></label>
+                <label>Job type
+                  <select name="job_type">
+                    <option>Full-time</option>
+                    <option>Part-time</option>
+                    <option>Contract</option>
+                    <option>Internship</option>
+                    <option>Remote</option>
+                  </select>
+                </label>
+              </div>
+              <label>Required degree (if necessary)<input name="required_degree" placeholder="e.g. Bachelor's in Marketing"></label>
+              <button type="submit" class="btn btn-primary">Publish Job</button>
+            </form>
+          </div>
+          <div>
+            <div class="dashboard-card-head">
+              <h4>Applicants</h4>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="loadApplications(this)">Refresh</button>
+            </div>
+            <p class="muted-note" style="margin:0 0 10px">Employees are grouped by work type: unskilled, skilled, and experienced.</p>
+            <div id="employerApplications" class="application-grid"></div>
+            <div style="margin-top:18px">
+              <div class="dashboard-card-head"><h4>All employees (full info + GPS)</h4><button type="button" class="btn btn-ghost btn-sm" onclick="loadEmployeeDirectory(this)">Refresh</button></div>
+              <div id="employeeDirectory" class="application-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    
+  </main>
+  <footer class="site-footer">
+    <div>
+      <span class="brand-mark small">JL</span>
+      <strong>JobLog</strong> by Publistic
+    </div>
+    <p>Find jobs and hire talent on the same platform. (c) 2026 Publistic Business.</p>
+    <div class="footer-links">
+      <a href="/" data-publistic-link>Publistic</a>
+      <a href="/client" data-publistic-link>Marketplace</a>
+      <a href="/help">Help</a>
+      <a href="/joblog/jobs" data-nav="jobs" onclick="findJob();return false;">Jobs</a>
+    </div>
+  </footer>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/global-controls.js"></script>
+  <script src="/js/icons.js"></script>
+  <script src="/joblog/app.js" defer></script>
+</body>
+</html>

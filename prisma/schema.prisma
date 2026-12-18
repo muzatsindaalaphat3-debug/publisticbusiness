@@ -1,0 +1,779 @@
+// ============================================
+// PUBLICTIC BUSINESS - Database Schema (Prisma)
+// Production-ready e-commerce & social platform
+// for Rwandan small merchants
+// ============================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  // Comes from DATABASE_URL. Render must use a persistent disk for SQLite or
+  // switch to PostgreSQL (see DEPLOYMENT.md).
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// USER - Umukoresha (Seller/Business Owner/Admin/Client)
+// ============================================
+model User {
+  id           String  @id @default(uuid())
+  name         String
+  email        String  @unique
+  phone        String  @unique
+  password     String
+  businessName String?
+  businessType String?
+  location     String?
+  latitude    Float? // GPS coordinates - used for real "nearby" distance filters
+  longitude   Float?
+  interests    String? // CLIENT only - what they want to buy (comma-separated categories)
+  avatar       String?
+  age          Int?
+  degree       String?
+  jobSkill     String? // Job the user can do / skills, used by JobLog employees
+  username     String?
+  workType     String? // "unskilled" | "skilled" | "experienced" (JobLog employee)
+  role         String  @default("SELLER") // "ADMIN" | "SELLER" | "CLIENT"
+  status       String  @default("VERIFIED") // "UNVERIFIED" | "VERIFIED"
+  isActive     Boolean @default(true)
+  isPaused     Boolean @default(false) // paused when subscription expires or balance <= 0
+  language     String  @default("rw") // "rw" | "en" | "fr"
+
+  // Confirmation fields - email-only verification
+  emailConfirmed    Boolean @default(false)
+  phoneConfirmed    Boolean @default(false) // legacy field; no SMS verification is used
+  confirmationCode  String? // single-use email verification link token
+  confirmationExpiry DateTime?
+  emailCode         String? // 6-digit email verification code (OTP)
+  emailCodeExpiry   DateTime?
+
+  // Password reset - ijambobanga ryibagiwe
+  resetToken       String?
+  resetTokenExpiry DateTime?
+
+  // Subscription fields
+  subscriptionTier    String?   // "none" | "half_day" | "full_day" | "weekly" | "monthly"
+  subscriptionExpiry  DateTime? // When current subscription ends
+  subscribedAt        DateTime? // When subscription was last purchased
+  continuousActiveDays Int      @default(0) // Days continuously active (for 1-month bonus)
+
+  // Free trial fields
+  freeTrialExpiry DateTime? // When 7-day free trial ends (auto-activated at registration)
+
+  walletBalance  Float @default(0)
+  dailyDeduction Float @default(200)
+
+  // Growth / commerce
+  storeSlug    String? @unique // public mini-store URL: /store/<storeSlug>
+  referralCode String? @unique // unique code shared by this merchant
+  referredById String? // the merchant who referred this user (one level)
+
+  deletedAt DateTime? // soft-delete timestamp
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  posts          Post[]
+  media          Media[]
+  products       Product[]
+  transactions   Transaction[]
+  socialAccounts SocialAccount[]
+  scheduledPosts ScheduledPost[]
+  banners        Banner[]
+  helpMessages   HelpMessage[]
+  chatMessages   ChatMessage[] @relation("ChatMessages")
+  notifications  Notification[]
+  ordersPlaced   Order[]       @relation("ClientOrders")
+  ordersReceived Order[]       @relation("SellerOrders")
+  likes          PostLike[]
+  comments       PostComment[]
+  reposts        PostRepost[]
+  productLikes   ProductLike[]
+  productComments ProductComment[]
+  productViews   ProductView[]
+  productShares  ProductShare[]
+  following       SellerFollow[]  @relation("SellerFollowing")
+  followers       SellerFollow[]  @relation("SellerFollowers")
+  sentFriendReqs     FriendRequest[] @relation("FriendSender")
+  receivedFriendReqs FriendRequest[] @relation("FriendReceiver")
+
+  referralsMade    Referral[]     @relation("ReferralReferrer")
+  referralReceived Referral?      @relation("ReferralReferee")
+  jobsPosted       Job[]          @relation("EmployerJobs")
+  jobApplications  JobApplication[] @relation("JobApplications")
+  jobMessagesSent  JobMessage[]   @relation("JobMessagesSent")
+  jobMessagesReceived JobMessage[] @relation("JobMessagesReceived")
+  planSubscription Subscription?
+  invoices         Invoice[]
+  aiUsage          AiUsage[]
+  auditLogs        AuditLog[]
+  withdrawals      Withdrawal[]
+}
+
+// ============================================
+// PRODUCT - Icicuruzwa kuri Marketplace
+// ============================================
+model Product {
+  id          String   @id @default(uuid())
+  userId      String
+  name        String
+  description String?
+  price       Float?
+  currency    String   @default("RWF")
+  imageUrl    String?
+  videoUrl    String?
+  images      String? // JSON array of additional image URLs
+  stock       Int?
+  slug        String?  @unique // public product URL: /store/<merchant>/p/<slug>
+  category    String?
+  isAvailable Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+  likes  ProductLike[]
+  comments ProductComment[]
+  views  ProductView[]
+  shares ProductShare[]
+
+  @@index([userId, isAvailable])
+  @@index([category])
+}
+
+// ============================================
+// PRODUCT_LIKE - Umukiriya yakunda igicuruzwa
+// Real, server-side likes (not browser-only favorites)
+// ============================================
+model ProductLike {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([productId, createdAt])
+}
+
+// ============================================
+// PRODUCT_COMMENT - Real marketplace conversation
+// Umukiriya abaza ikibazo ku gicuruzwa; umucuruzi
+// ashobora gusubiza nk'undi mukoresha.
+// ============================================
+model ProductComment {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String
+  text      String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+}
+
+// ============================================
+// PRODUCT_VIEW - Real "seen" counter for the marketplace
+// One row every time a product detail is opened. The buyer is optional so
+// guests are counted too; location is stored for "most seen near you".
+// ============================================
+model ProductView {
+  id        String   @id @default(uuid())
+  productId String
+  userId    String?
+  location  String?
+  createdAt DateTime @default(now())
+
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+  @@index([location, createdAt])
+}
+
+// ============================================
+// PRODUCT_SHARE - Umukiriya asangije igicuruzwa
+// ============================================
+model ProductShare {
+  id        String   @id @default(uuid())
+  productId String
+  userId    String?
+  channel   String?
+  createdAt DateTime @default(now())
+
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+}
+
+// ============================================
+// SELLER_FOLLOW - Umukiriya akurikira umucuruzi
+// Real follower graph used by the marketplace feed.
+// ============================================
+model SellerFollow {
+  id         String   @id @default(uuid())
+  followerId String
+  sellerId   String
+  createdAt  DateTime @default(now())
+
+  follower User @relation("SellerFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  seller   User @relation("SellerFollowers", fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, sellerId])
+  @@index([sellerId, createdAt])
+}
+
+// ============================================
+// POST - Iposti y'umucuruzi (requires 1 image + 1 video)
+// ============================================
+model Post {
+  id       String  @id @default(uuid())
+  userId   String
+  title    String
+  caption  String?
+  language String  @default("rw")
+
+  mediaId  String?
+  imageUrl String? // required: exactly 1 image
+  videoUrl String? // required: exactly 1 video
+
+  aiCaption  String?
+  aiLanguage String?
+
+  platforms String @default("[]")
+
+  status      String    @default("draft") // "draft" | "scheduled" | "posted" | "failed"
+  scheduledAt DateTime?
+  postedAt    DateTime?
+
+  // Background publishing queue with retry handling.
+  publishAttempts Int       @default(0)
+  lastError       String?
+  nextRetryAt     DateTime?
+
+  facebookPostId  String?
+  instagramPostId String?
+  tiktokPostId    String?
+  youtubePostId   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  media Media? @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes    PostLike[]
+  comments PostComment[]
+  reposts  PostRepost[]
+
+  @@index([userId, status, scheduledAt])
+  @@index([status, scheduledAt, nextRetryAt])
+  @@index([userId, createdAt])
+}
+
+// ============================================
+// MEDIA - Amafoto n'amashusho y'umucuruzi
+// ============================================
+model Media {
+  id           String  @id @default(uuid())
+  userId       String
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  url          String
+  thumbnailUrl String?
+  mediaType    String // "image" | "video"
+  duration     Float?
+  width        Int?
+  height       Int?
+
+  createdAt DateTime @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  posts Post[]
+
+  @@index([userId, createdAt])
+}
+
+// ============================================
+// SCHEDULED_POST
+// ============================================
+model ScheduledPost {
+  id          String    @id @default(uuid())
+  userId      String
+  postId      String?
+  caption     String
+  imageUrl    String?
+  videoUrl    String?
+  platforms   String
+  scheduledAt DateTime
+  status      String    @default("pending")
+  postedAt    DateTime?
+  error       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, scheduledAt])
+}
+
+// ============================================
+// SOCIAL_ACCOUNT
+// ============================================
+model SocialAccount {
+  id           String    @id @default(uuid())
+  userId       String
+  platform     String
+  accountId    String
+  accountName  String
+  accessToken  String?
+  refreshToken String?
+  expiresAt    DateTime?
+  isConnected  Boolean   @default(false)
+  profileUrl   String?
+  profilePic   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, platform])
+}
+
+// ============================================
+// TRANSACTION - Amasezerano y'amarangamutima
+// ============================================
+model Transaction {
+  id          String  @id @default(uuid())
+  userId      String
+  amount      Float
+  type        String // "deduction" | "topup" | "purchase" | "subscription" | "bonus" | "referral_reward"
+  description String
+  reference   String?
+  status      String  @default("completed")
+  provider    String?
+  metadata    String? // JSON: e.g. { "planCode": "STARTER" } for pending subscription payments
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([provider, reference])
+  @@index([status])
+}
+
+// ============================================
+// BANNER - One-click poster/thumbnail
+// ============================================
+model Banner {
+  id        String  @id @default(uuid())
+  userId    String
+  title     String
+  imageUrl  String
+  template  String  @default("modern")
+  data      String?
+  productId String?
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// ============================================
+// SYSTEM_SETTING - Admin Dynamic Settings
+// ============================================
+model SystemSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+// ============================================
+// HELP_MESSAGE - Client support messages
+// ============================================
+model HelpMessage {
+  id        String   @id @default(uuid())
+  userId    String?
+  name      String
+  email     String
+  subject   String
+  message   String
+  status    String   @default("pending") // "pending" | "read" | "resolved"
+  reply     String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
+// ============================================
+// CHAT_MESSAGE - Persistent live chat (all pages)
+// ============================================
+model ChatMessage {
+  id        String   @id @default(uuid())
+  room      String
+  fromId    String?
+  fromName  String
+  fromRole  String? // "CLIENT" | "SELLER" | "ADMIN"
+  avatar    String?
+  text      String
+  attachment String? // JSON: {type: "image"|"video"|"audio"|"file", url, name?, duration?, size?}
+  createdAt DateTime @default(now())
+
+  user User? @relation("ChatMessages", fields: [fromId], references: [id], onDelete: SetNull)
+
+  @@index([room, createdAt])
+}
+
+// ============================================
+// ORDER - Igicuruzwa umukiriya asabye kugura (apply)
+// ============================================
+model Order {
+  id        String   @id @default(uuid())
+  productId String
+  clientId  String
+  sellerId  String
+  message   String?
+  intent    String   @default("apply") // "apply" (ask seller) | "buy" (ready to purchase)
+  quantity  Int?
+  status    String   @default("pending") // "pending" | "accepted" | "rejected"
+  reply     String?
+  repliedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  client  User    @relation("ClientOrders", fields: [clientId], references: [id], onDelete: Cascade)
+  seller  User    @relation("SellerOrders", fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@index([sellerId, status])
+  @@index([clientId, status])
+}
+
+// ============================================
+// NOTIFICATION - Menyu y'ibimenyetso (bell)
+// ============================================
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("system") // "order" | "reply" | "chat" | "system" | "like" | "comment" | "repost" | "friend_request" | "friend_accepted" | "help_reply" | "subscription_end" | "warning" | "security"
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt])
+}
+
+// ============================================
+// FRIEND_REQUEST - Vyifashisha mu bucuruzi (friend requests)
+// ============================================
+model FriendRequest {
+  id         String   @id @default(uuid())
+  senderId   String
+  receiverId String
+  status     String   @default("pending") // "pending" | "accepted" | "declined"
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  sender   User @relation("FriendSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("FriendReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status])
+}
+
+// ============================================
+// POST_LIKE - Ukoresha yakunda iposti
+// ============================================
+model PostLike {
+  id        String   @id @default(uuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+}
+
+// ============================================
+// POST_COMMENT - Ijambo kuri iposti
+// ============================================
+model PostComment {
+  id        String   @id @default(uuid())
+  userId    String
+  postId    String
+  text      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt])
+}
+
+// ============================================
+// POST_REPOST - Gusubiramo gusangiza iposti
+// ============================================
+model PostRepost {
+  id        String   @id @default(uuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+}
+
+// ============================================
+// SUBSCRIPTION_PLAN - FREE / STARTER / GROWTH / PRO
+// Prices and quotas are editable by the administrator.
+// ============================================
+model SubscriptionPlan {
+  id           String  @id @default(uuid())
+  code         String  @unique // FREE | STARTER | GROWTH | PRO
+  name         String
+  description  String?
+  priceRwf     Float   @default(0)
+  intervalDays Int     @default(30)
+  features     String? // JSON array of feature strings
+  quotas       String? // JSON { aiRequests, products, scheduledPosts, socialAccounts }
+  isActive     Boolean @default(true)
+  sortOrder    Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subscriptions Subscription[]
+}
+
+// ============================================
+// SUBSCRIPTION - current paid plan for a merchant
+// ============================================
+model Subscription {
+  id            String    @id @default(uuid())
+  userId        String    @unique
+  planCode      String
+  status        String    @default("active") // active | expired | cancelled
+  startsAt      DateTime  @default(now())
+  endsAt        DateTime?
+  pricePaid     Float     @default(0)
+  transactionId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan SubscriptionPlan @relation(fields: [planCode], references: [code])
+
+  @@index([status, endsAt])
+}
+
+// ============================================
+// INVOICE - receipt for a subscription purchase
+// ============================================
+model Invoice {
+  id            String   @id @default(uuid())
+  userId        String
+  number        String   @unique
+  amount        Float
+  currency      String   @default("RWF")
+  description   String
+  status        String   @default("paid") // paid | refunded | void
+  planCode      String?
+  transactionId String?
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// ============================================
+// AI_USAGE - monthly quota tracking per merchant
+// ============================================
+model AiUsage {
+  id        String   @id @default(uuid())
+  userId    String
+  feature   String
+  provider  String?
+  model     String?
+  success   Boolean  @default(true)
+  tokens    Int?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// ============================================
+// REFERRAL - merchant growth programme
+// A reward is only paid after the referred merchant
+// makes a verified paid subscription purchase.
+// ============================================
+model Referral {
+  id           String    @id @default(uuid())
+  referrerId   String
+  refereeId    String    @unique
+  code         String
+  status       String    @default("pending") // pending | qualified | rewarded | cancelled
+  rewardAmount Float     @default(0)
+  qualifiedAt  DateTime?
+  rewardedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  referrer User @relation("ReferralReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referee  User @relation("ReferralReferee", fields: [refereeId], references: [id], onDelete: Cascade)
+
+  @@index([referrerId, status])
+  @@index([status])
+}
+
+// ============================================
+// PAYMENT_EVENT - provider-agnostic webhook idempotency
+// The unique (provider, reference) pair guarantees a
+// webhook can only ever be processed once, on SQLite
+// *and* PostgreSQL, without advisory locks.
+// ============================================
+model PaymentEvent {
+  id          String   @id @default(uuid())
+  provider    String
+  reference   String
+  eventType   String?
+  amount      Float?
+  status      String?
+  processedAt DateTime @default(now())
+
+  @@unique([provider, reference])
+}
+
+// ============================================
+// WITHDRAWAL - Paypack cashout audit trail
+// Every admin payout is written before the provider call and
+// reconciled afterwards, so a timeout can never lose the record.
+// ============================================
+model Withdrawal {
+  id          String   @id @default(uuid())
+  adminId     String
+  phone       String
+  amount      Float
+  provider    String   @default("paypack")
+  reference   String?
+  status      String   @default("pending")
+  description String?
+  metadata    String?
+  error       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  admin User @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([adminId, createdAt])
+  @@index([provider, reference])
+  @@index([status])
+}
+
+// ============================================
+// AUDIT_LOG - admin actions and sensitive changes
+// ============================================
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   String? // JSON, secrets redacted
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+}
+
+// ============================================
+// JOB - JobLog job posting
+// ============================================
+model Job {
+  id          String   @id @default(uuid())
+  employerId  String
+  title       String
+  company     String
+  description String
+  location    String
+  salary      String?
+  jobType     String   @default("Full-time")
+  requiredDegree String?
+  status      String   @default("OPEN") // OPEN | CLOSED
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  employer     User             @relation("EmployerJobs", fields: [employerId], references: [id], onDelete: Cascade)
+  applications JobApplication[]
+
+  @@index([status, createdAt])
+  @@index([employerId, createdAt])
+}
+
+model JobApplication {
+  id          String   @id @default(uuid())
+  jobId       String
+  seekerId    String
+  coverLetter String?
+  status      String   @default("PENDING") // PENDING | REVIEWING | ACCEPTED | REJECTED
+  employerNotified Boolean @default(false)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  job      Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  seeker   User         @relation("JobApplications", fields: [seekerId], references: [id], onDelete: Cascade)
+  messages JobMessage[]
+
+  @@unique([jobId, seekerId])
+  @@index([seekerId, createdAt])
+  @@index([jobId, createdAt])
+}
+
+model JobMessage {
+  id            String   @id @default(uuid())
+  applicationId String
+  senderId      String
+  receiverId    String
+  message       String
+  createdAt     DateTime @default(now())
+
+  application JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  sender      User           @relation("JobMessagesSent", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver    User           @relation("JobMessagesReceived", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, createdAt])
+}

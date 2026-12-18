@@ -1,0 +1,45 @@
+/* Publistic Business - Tailwind input (compiled to public/css/tailwind.css) */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tailwind 3.4 strips var() from fontFamily arrays - re-declare the
+   utility so the admin-selected font applies everywhere. */
+@layer utilities {
+  .font-sans {
+    font-family: var(--pb-font, 'Inter'), Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+}
+
+/* Default brand/ink palettes (match the original Play-CDN config).
+   Utilities compile to rgb(var(--pb-*-N) / alpha) so the Admin's
+   Appearance manager can re-theme the whole site at runtime by
+   overriding these CSS variables (see public/js/theme.js). */
+:root {
+  --pb-font: 'Inter';
+
+  --pb-brand-50: 238 242 255;
+  --pb-brand-100: 224 231 255;
+  --pb-brand-200: 199 210 254;
+  --pb-brand-300: 165 180 252;
+  --pb-brand-400: 129 140 248;
+  --pb-brand-500: 99 102 241;
+  --pb-brand-600: 79 70 229;
+  --pb-brand-700: 67 56 202;
+  --pb-brand-800: 55 48 163;
+  --pb-brand-900: 49 46 129;
+  --pb-brand-950: 30 27 75;
+
+  --pb-ink-50: 241 244 249;
+  --pb-ink-100: 226 232 242;
+  --pb-ink-200: 195 205 228;
+  --pb-ink-300: 158 172 208;
+  --pb-ink-400: 116 128 176;
+  --pb-ink-500: 68 84 130;
+  --pb-ink-600: 48 62 110;
+  --pb-ink-700: 28 36 70;
+  --pb-ink-800: 17 26 51;
+  --pb-ink-900: 10 15 36;
+  --pb-ink-950: 6 10 24;
+}

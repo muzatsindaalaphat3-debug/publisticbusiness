@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="rw-RW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#0a0f24">
+  <%- include('partials/seo-head.html', { seo: seo }) %>
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="/js/font-loader.js" defer></script>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-slate-50 font-sans text-slate-800">
+  <nav class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m3 11 18-5v12L3 14v-3z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
+          </svg>
+        </div>
+        <span class="font-extrabold text-slate-900">Publistic <span class="text-indigo-600">Business</span></span>
+      </a>
+      <div class="flex items-center gap-2">
+        <a data-joblog-link href="/joblog" class="btn-secondary text-sm">Find Employee</a>
+        <button id="shareBtn" class="btn-secondary text-sm" type="button">Share</button>
+        <a href="/register" class="btn-primary text-sm">Sell on Publistic</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="app" class="max-w-6xl mx-auto px-4 py-8">
+    <div class="py-20 text-center text-slate-400">Loading store...</div>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white mt-12">
+    <div class="max-w-6xl mx-auto px-4 py-6 text-sm text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>&copy; <span id="year"></span> Publistic Business</span>
+      <a data-joblog-link href="/joblog" class="text-indigo-600 font-semibold">JobLog - Find Employee</a>
+    </div>
+  </footer>
+
+  <script src="/js/fetch-guard.js"></script>
+  <script src="/js/user-ui.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/live-client.js"></script>
+<script src="/js/i18n.js"></script>
+<script src="/js/control-center.js"></script>
+<script src="/js/store.js"></script>
+<script src="/js/ai-assistant.js" defer></script>
+  <script src="/js/icons.js"></script>
+  <script src="/js/global-controls.js"></script>
+  <script src="/js/joblog-ad.js" defer></script>
+  <script src="/js/joblog-visibility.js" defer></script>
+</body>
+</html>

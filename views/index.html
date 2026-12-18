@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="rw-RW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#0a0f24">
+  <%- include('partials/seo-head.html', { seo: seo }) %>
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="/js/font-loader.js" defer></script>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-ink-950 font-sans text-slate-800">
+
+  <!-- Navigation -->
+  <nav class="landing-nav" id="mainNav">
+    <div class="nav-inner">
+      <a href="/" class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/40">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m3 11 18-5v12L3 14v-3z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
+          </svg>
+        </div>
+        <span class="text-xl font-extrabold text-white tracking-tight">Publistic<span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-300"> Business</span></span>
+      </a>
+      <div class="hidden md:flex items-center gap-7">
+        <a href="#features" class="nav-link">Features</a>
+        <a href="/client" class="nav-link">Marketplace</a>
+        <a href="/client/hub" class="nav-link">Client Hub</a>
+        <a data-joblog-link href="/joblog" class="nav-link">Find Employee</a>
+        <a href="/videos" class="nav-link">Videos</a>
+        <a href="/spotlight" class="nav-link">Spotlight</a>
+        <a href="#pricing" class="nav-link">Pricing</a>
+        <a href="#faq" class="nav-link">FAQ</a>
+        <div id="navLang"></div>
+        <div id="authNavDesktop" class="flex items-center gap-3">
+          <a href="/login" class="text-white/90 hover:text-white text-sm font-semibold px-4 py-2 rounded-lg border border-white/20 hover:border-white/40 transition">Login</a>
+          <a href="/register" class="bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 hover:opacity-90 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition shadow-lg shadow-indigo-500/30">Sign Up</a>
+        </div>
+      </div>
+      <button class="hamburger md:hidden text-white" onclick="toggleMobileMenu()"><i data-icon="menu" class="w-6 h-6"></i></button>
+    </div>
+    <!-- Mobile Menu -->
+    <div id="mobileMenu" class="hidden md:hidden bg-ink-950/95 backdrop-blur p-6 space-y-4 border-t border-white/10">
+      <a href="#features" class="block text-white/90 font-medium">Features</a>
+      <a href="/client" class="block text-white/90 font-medium">Marketplace</a>
+      <a href="/client/hub" class="block text-white/90 font-medium">Client Hub</a>
+      <a data-joblog-link href="/joblog" class="block text-white/90 font-medium">Find Employee</a>
+      <a href="/videos" class="block text-white/90 font-medium">Trading videos</a>
+      <a href="/spotlight" class="block text-white/90 font-medium">Spotlight</a>
+      <a href="#pricing" class="block text-white/90 font-medium">Pricing</a>
+      <a href="#faq" class="block text-white/90 font-medium">FAQ</a>
+      <a href="#about" class="block text-white/90 font-medium">About</a>
+      <div id="mobileLang"></div>
+      <div id="authNavMobile" class="space-y-3">
+        <a href="/login" class="block text-white/90 font-medium">Login</a>
+        <a href="/register" class="block bg-gradient-to-r from-indigo-500 to-cyan-400 text-white text-center font-semibold py-3 rounded-lg">Sign Up</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <video class="hero-video" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1">
+      <source src="/videos/primal-production-gallery.mp4" type="video/mp4">
+    </video>
+    <div class="hero-overlay"></div>
+
+    <div class="hero-content">
+      <div>
+        <div class="inline-flex items-center gap-2 glass-card px-4 py-2 rounded-full mb-6">
+          <span class="w-2 h-2 bg-cyan-400 rounded-full animate-pulse"></span>
+          <span class="text-white/90 text-sm font-medium shimmer-text">Trusted by 10,000+ Rwandan Merchants</span>
+        </div>
+        <h1 class="text-4xl md:text-6xl font-extrabold text-white leading-[1.1] mb-6 tracking-tight">
+          Bring Your Business To <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-300 shimmer-text">The World</span>
+        </h1>
+        <p class="text-lg text-white/70 mb-8 max-w-lg leading-relaxed">
+          AI-powered social media commerce for Rwandan merchants. Create, post, sell, and grow — all from one dream dashboard.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-4">
+          <a href="/register" class="bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 hover:opacity-95 text-white font-bold px-8 py-4 rounded-xl text-lg transition shadow-xl shadow-indigo-500/30 hover:shadow-2xl hover:-translate-y-0.5 flex items-center justify-center gap-3">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m3 11 18-5v12L3 14v-3z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+            Create Account (7 Days Free Trial)
+          </a>
+          <a href="#how" class="border-2 border-white/25 text-white font-semibold px-8 py-4 rounded-xl text-lg hover:bg-white/10 transition text-center">
+            See how it works
+          </a>
+        </div>
+        <div class="flex items-center gap-6 mt-9">
+          <div class="text-center">
+            <div class="text-2xl font-extrabold text-white" data-count="10">10K+</div>
+            <div class="text-white/45 text-xs font-medium mt-0.5">Merchants</div>
+          </div>
+          <div class="w-px h-8 bg-white/15"></div>
+          <div class="text-center">
+            <div class="text-2xl font-extrabold text-white">50M+</div>
+            <div class="text-white/45 text-xs font-medium mt-0.5">Posts Sent</div>
+          </div>
+          <div class="w-px h-8 bg-white/15"></div>
+          <div class="text-center">
+            <div class="text-2xl font-extrabold text-white">4.9<span class="text-cyan-300">★</span></div>
+            <div class="text-white/45 text-xs font-medium mt-0.5">Rating</div>
+          </div>
+        </div>
+      </div>
+      <div class="block mt-8 md:mt-0">
+        <div class="glass-hero rounded-2xl p-6 border">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+              <span class="text-white/85 text-sm font-bold">Live Demo</span>
+            </div>
+            <span id="demoStatus" class="text-xs text-white/40 font-semibold">Pick a tool</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mb-4" id="demoTabs">
+            <button type="button" class="demo-tab" data-tool="post"><i data-icon="rocket" class="w-4 h-4 text-cyan-300"></i><span>Auto-Post</span></button>
+            <button type="button" class="demo-tab" data-tool="caption"><i data-icon="sparkles" class="w-4 h-4 text-violet-300"></i><span>AI Captions</span></button>
+            <button type="button" class="demo-tab" data-tool="momo"><i data-icon="wallet" class="w-4 h-4 text-emerald-300"></i><span>Mobile Money</span></button>
+            <button type="button" class="demo-tab" data-tool="analytics"><i data-icon="chart" class="w-4 h-4 text-indigo-300"></i><span>Analytics</span></button>
+          </div>
+
+          <div id="demoContent" class="demo-content"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trusted by strip -->
+  <section class="bg-ink-900 border-t border-white/5 py-6">
+    <div class="max-w-6xl mx-auto px-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-slate-500 text-sm font-semibold">
+      <span class="uppercase tracking-widest text-xs text-white/40">Powering modern commerce</span>
+      <span>Mobile Money</span><span class="text-white/20">•</span>
+      <span>Facebook</span><span class="text-white/20">•</span>
+      <span>Instagram</span><span class="text-white/20">•</span>
+      <span>TikTok</span><span class="text-white/20">•</span>
+      <span>YouTube</span><span class="text-white/20">•</span>
+      <span>pubAI by xAI</span>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section id="how" class="section-padding bg-white">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-16 reveal">
+        <span class="inline-block text-xs font-bold uppercase tracking-widest text-brand-600 bg-brand-50 px-3 py-1 rounded-full mb-4">Getting Started</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4 tracking-tight">How It Works</h2>
+        <p class="text-slate-500 max-w-xl mx-auto">Three simple steps to launch your business on social media with AI by your side.</p>
+      </div>
+      <div class="grid md:grid-cols-3 gap-8">
+        <div class="text-center reveal">
+          <div class="w-16 h-16 bg-gradient-to-br from-indigo-100 to-violet-100 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-inner">
+            <i data-icon="pencil" class="w-8 h-8 text-indigo-600"></i>
+          </div>
+          <h3 class="text-xl font-bold text-slate-900 mb-2">Register</h3>
+          <p class="text-slate-500 leading-relaxed px-2">Create your account in minutes. Get 7 days of free full access.</p>
+        </div>
+        <div class="text-center reveal" style="transition-delay:0.1s">
+          <div class="w-16 h-16 bg-gradient-to-br from-violet-100 to-cyan-100 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-inner">
+            <i data-icon="shopping" class="w-8 h-8 text-violet-600"></i>
+          </div>
+          <h3 class="text-xl font-bold text-slate-900 mb-2">Add Products</h3>
+          <p class="text-slate-500 leading-relaxed px-2">Upload photos, videos, and descriptions of your products.</p>
+        </div>
+        <div class="text-center reveal" style="transition-delay:0.2s">
+          <div class="w-16 h-16 bg-gradient-to-br from-cyan-100 to-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-inner">
+            <i data-icon="rocket" class="w-8 h-8 text-cyan-600"></i>
+          </div>
+          <h3 class="text-xl font-bold text-slate-900 mb-2">Post to Social</h3>
+          <p class="text-slate-500 leading-relaxed px-2">Share your products on Facebook, Instagram, TikTok with one click.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" class="section-padding bg-gradient-to-b from-slate-50 to-white">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-16 reveal">
+        <span class="inline-block text-xs font-bold uppercase tracking-widest text-brand-600 bg-brand-50 px-3 py-1 rounded-full mb-4">Features</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4 tracking-tight">Powerful Features</h2>
+        <p class="text-slate-500 max-w-xl mx-auto">Everything you need to run a modern, digital shopfront.</p>
+      </div>
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="feature-card"><div class="w-12 h-12 bg-gradient-to-br from-indigo-100 to-violet-100 rounded-xl flex items-center justify-center mb-4"><i data-icon="sparkles" class="w-6 h-6 text-indigo-600"></i></div><h3 class="font-bold text-slate-900 mb-2">AI Caption Generator</h3><p class="text-slate-500 text-sm leading-relaxed">Generate compelling product captions in Kinyarwanda and English.</p></div>
+        <div class="feature-card"><div class="w-12 h-12 bg-gradient-to-br from-violet-100 to-cyan-100 rounded-xl flex items-center justify-center mb-4"><i data-icon="image" class="w-6 h-6 text-violet-600"></i></div><h3 class="font-bold text-slate-900 mb-2">Media Upload</h3><p class="text-slate-500 text-sm leading-relaxed">Upload product photos and videos with ease and drag & drop.</p></div>
+        <div class="feature-card"><div class="w-12 h-12 bg-gradient-to-br from-cyan-100 to-indigo-100 rounded-xl flex items-center justify-center mb-4"><i data-icon="palette" class="w-6 h-6 text-cyan-600"></i></div><h3 class="font-bold text-slate-900 mb-2">Banner Creator</h3><p class="text-slate-500 text-sm leading-relaxed">Create stunning product posters with one click.</p></div>
+        <div class="feature-card"><div class="w-12 h-12 bg-gradient-to-br from-pink-100 to-violet-100 rounded-xl flex items-center justify-center mb-4"><i data-icon="rocket" class="w-6 h-6 text-pink-600"></i></div><h3 class="font-bold text-slate-900 mb-2">Auto-Post</h3><p class="text-slate-500 text-sm leading-relaxed">Automatically post to Facebook, Instagram, TikTok on schedule.</p></div>
+        <div class="feature-card"><div class="w-12 h-12 bg-gradient-to-br from-emerald-100 to-cyan-100 rounded-xl flex items-center justify-center mb-4"><i data-icon="wallet" class="w-6 h-6 text-emerald-600"></i></div><h3 class="font-bold text-slate-900 mb-2">Mobile Money Payments</h3><p class="text-slate-500 text-sm leading-relaxed">Pay and receive instantly via Paypack (MTN MoMo &amp; Airtel Money).</p></div>
+        <div class="feature-card"><div class="w-12 h-12 bg-gradient-to-br from-indigo-100 to-cyan-100 rounded-xl flex items-center justify-center mb-4"><i data-icon="chart" class="w-6 h-6 text-indigo-600"></i></div><h3 class="font-bold text-slate-900 mb-2">Smart Analytics</h3><p class="text-slate-500 text-sm leading-relaxed">Track products, earnings, and real-time engagement metrics.</p></div>
+        <div class="feature-card"><div class="w-12 h-12 bg-gradient-to-br from-amber-100 to-orange-100 rounded-xl flex items-center justify-center mb-4"><i data-icon="chat" class="w-6 h-6 text-amber-600"></i></div><h3 class="font-bold text-slate-900 mb-2">Live Chat Support</h3><p class="text-slate-500 text-sm leading-relaxed">Real-time group & merchant chat with instant notifications.</p></div>
+        <div class="feature-card"><div class="w-12 h-12 bg-gradient-to-br from-sky-100 to-indigo-100 rounded-xl flex items-center justify-center mb-4"><i data-icon="smartphone" class="w-6 h-6 text-sky-600"></i></div><h3 class="font-bold text-slate-900 mb-2">Mobile-Ready</h3><p class="text-slate-500 text-sm leading-relaxed">Fully responsive from any phone, tablet, or computer.</p></div>
+        <div class="feature-card"><div class="w-12 h-12 bg-gradient-to-br from-fuchsia-100 to-violet-100 rounded-xl flex items-center justify-center mb-4"><i data-icon="target" class="w-6 h-6 text-fuchsia-600"></i></div><h3 class="font-bold text-slate-900 mb-2">Scheduling</h3><p class="text-slate-500 text-sm leading-relaxed">Plan and schedule posts ahead of time with a calendar.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section id="testimonials" class="section-padding bg-white">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-16 reveal">
+        <span class="inline-block text-xs font-bold uppercase tracking-widest text-brand-600 bg-brand-50 px-3 py-1 rounded-full mb-4">Testimonials</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4 tracking-tight">Loved by Merchants</h2>
+      </div>
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="feature-card">
+          <div class="flex text-amber-400 mb-3">★★★★★</div>
+          <p class="text-slate-600 text-sm leading-relaxed mb-4">"I used to spend hours posting my products. Publistic auto-posts and AI writes my captions. Growth has never been easier."</p>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center font-bold">M</div>
+            <div><p class="font-bold text-slate-900 text-sm">Marie U.</p><p class="text-xs text-slate-400">Fashion, Kigali</p></div>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="flex text-amber-400 mb-3">★★★★★</div>
+          <p class="text-slate-600 text-sm leading-relaxed mb-4">"Mobile money payments make it simple for my customers. The dashboard is beautiful and I can see my sales in real time."</p>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-cyan-400 text-white flex items-center justify-center font-bold">J</div>
+            <div><p class="font-bold text-slate-900 text-sm">Jean-Paul N.</p><p class="text-xs text-slate-400">Electronics, Huye</p></div>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="flex text-amber-400 mb-3">★★★★★</div>
+          <p class="text-slate-600 text-sm leading-relaxed mb-4">"The AI banner creator is magic. I can make professional-looking posters in seconds without any design skills."</p>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500 text-white flex items-center justify-center font-bold">A</div>
+            <div><p class="font-bold text-slate-900 text-sm">Aline K.</p><p class="text-xs text-slate-400">Beauty, Musanze</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section id="pricing" class="section-padding bg-gradient-to-b from-slate-50 to-white">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-16 reveal">
+        <span class="inline-block text-xs font-bold uppercase tracking-widest text-brand-600 bg-brand-50 px-3 py-1 rounded-full mb-4">Pricing</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4 tracking-tight">Simple monthly pricing</h2>
+        <p class="text-slate-500">Start free. Upgrade when your business grows. No daily charges.</p>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-5">
+        <div class="pricing-card">
+          <div class="text-sm font-semibold text-indigo-600 mb-2">Free</div>
+          <div class="text-4xl font-extrabold text-slate-900 mb-1 tracking-tight">0</div>
+          <div class="text-slate-400 text-sm mb-6">RWF / month</div>
+          <ul class="text-sm text-slate-600 space-y-3 mb-8 text-left">
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 5 products</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 10 AI generations</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 5 scheduled posts</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> Public mini-store</li>
+          </ul>
+          <a href="/register" class="btn-secondary w-full justify-center">Start Free</a>
+        </div>
+        <div class="pricing-card">
+          <div class="text-sm font-semibold text-indigo-600 mb-2">Starter</div>
+          <div class="text-4xl font-extrabold text-slate-900 mb-1 tracking-tight">3,000</div>
+          <div class="text-slate-400 text-sm mb-6">RWF / month</div>
+          <ul class="text-sm text-slate-600 space-y-3 mb-8 text-left">
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 50 products</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 100 AI generations</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 50 scheduled posts</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 2 social accounts</li>
+          </ul>
+          <a href="/register" class="btn-secondary w-full justify-center">Get Started</a>
+        </div>
+        <div class="pricing-card popular">
+          <div class="text-sm font-semibold text-indigo-600 mb-2">Growth</div>
+          <div class="text-4xl font-extrabold text-slate-900 mb-1 tracking-tight">5,000</div>
+          <div class="text-slate-400 text-sm mb-6">RWF / month</div>
+          <ul class="text-sm text-slate-600 space-y-3 mb-8 text-left">
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 300 products</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 500 AI generations</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 200 scheduled posts</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> Analytics + referrals</li>
+          </ul>
+          <a href="/register" class="btn-primary w-full justify-center">Get Started</a>
+        </div>
+        <div class="pricing-card">
+          <div class="text-sm font-semibold text-indigo-600 mb-2">Pro</div>
+          <div class="text-4xl font-extrabold text-slate-900 mb-1 tracking-tight">10,000</div>
+          <div class="text-slate-400 text-sm mb-6">RWF / month</div>
+          <ul class="text-sm text-slate-600 space-y-3 mb-8 text-left">
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 1,000 products</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 1,000 AI generations</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 6 social accounts</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> Priority support</li>
+          </ul>
+          <a href="/register" class="btn-secondary w-full justify-center">Get Started</a>
+        </div>
+        <div class="pricing-card">
+          <div class="text-sm font-semibold text-indigo-600 mb-2">Business</div>
+          <div class="text-4xl font-extrabold text-slate-900 mb-1 tracking-tight">20,000</div>
+          <div class="text-slate-400 text-sm mb-6">RWF / month</div>
+          <ul class="text-sm text-slate-600 space-y-3 mb-8 text-left">
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 5,000 products</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 5,000 AI generations</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> 10 social accounts</li>
+            <li class="flex items-center gap-2.5"><span class="text-indigo-500">&#10003;</span> Dedicated support</li>
+          </ul>
+          <a href="/register" class="btn-secondary w-full justify-center">Get Started</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="section-padding bg-white relative overflow-hidden">
+    <div class="faq-orb" aria-hidden="true"></div>
+    <div class="max-w-4xl mx-auto relative">
+      <div class="text-center mb-10 reveal">
+        <span class="inline-block text-xs font-bold uppercase tracking-widest text-brand-600 bg-brand-50 px-3 py-1 rounded-full mb-4">Q &amp; A</span>
+        <h2 class="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4 tracking-tight">Questions? We Have Answers</h2>
+        <p class="text-slate-500 max-w-xl mx-auto">Everything you need to know about starting, paying, and growing with Publistic Business. <span class="text-slate-400">Ibibazo bikunze kubazwa.</span></p>
+      </div>
+
+      <div class="faq-toolbar reveal">
+        <div class="faq-search">
+          <i data-icon="search" class="w-4 h-4 text-slate-400"></i>
+          <input id="faqSearch" type="search" placeholder="Search questions, e.g. mobile money, trial, pricing..." autocomplete="off" aria-label="Search questions">
+          <button id="faqClear" type="button" class="faq-clear hidden" aria-label="Clear search"><i data-icon="close" class="w-4 h-4"></i></button>
+        </div>
+        <div class="faq-filters" id="faqFilters" role="tablist" aria-label="FAQ categories">
+          <button type="button" class="faq-filter active" data-cat="all" role="tab" aria-selected="true">All</button>
+          <button type="button" class="faq-filter" data-cat="start" role="tab" aria-selected="false">Getting started</button>
+          <button type="button" class="faq-filter" data-cat="payments" role="tab" aria-selected="false">Payments</button>
+          <button type="button" class="faq-filter" data-cat="ai" role="tab" aria-selected="false">AI &amp; Posts</button>
+          <button type="button" class="faq-filter" data-cat="account" role="tab" aria-selected="false">Account</button>
+        </div>
+      </div>
+
+      <div id="faqList" class="faq-list reveal">
+        <div class="faq-item" data-cat="start" data-keywords="start begin register create account sign up trial free">
+          <button type="button" class="faq-q" aria-expanded="false">
+            <span>How do I start selling on Publistic Business?</span>
+            <span class="faq-icon" aria-hidden="true"><i data-icon="plus" class="w-4 h-4"></i></span>
+          </button>
+          <div class="faq-a"><div class="faq-a-inner">Create a free account in under two minutes, add your first product with a photo and price, then share your store link or post to social media. You get full access for 7 days, no card required. <span class="block mt-2 text-slate-400">Fungura konte ku buntu, ongezeho ibicuruzwa, utangire gucuruza ako kanya.</span></div></div>
+        </div>
+
+        <div class="faq-item" data-cat="start" data-keywords="free trial 7 days card credit no card">
+          <button type="button" class="faq-q" aria-expanded="false">
+            <span>Is there a free trial? Do I need a credit card?</span>
+            <span class="faq-icon" aria-hidden="true"><i data-icon="plus" class="w-4 h-4"></i></span>
+          </button>
+          <div class="faq-a"><div class="faq-a-inner">Yes. Every new merchant gets 7 days of full access completely free. No credit card, no upfront payment. When the trial ends, you can stay on the Free plan or upgrade to any paid plan from 3,000 RWF per month.</div></div>
+        </div>
+
+        <div class="faq-item" data-cat="payments" data-keywords="price pricing cost plans rwf monthly free 3000 5000">
+          <button type="button" class="faq-q" aria-expanded="false">
+            <span>How much does it cost after the trial?</span>
+            <span class="faq-icon" aria-hidden="true"><i data-icon="plus" class="w-4 h-4"></i></span>
+          </button>
+          <div class="faq-a"><div class="faq-a-inner">Plans start free forever. Paid plans range from 3,000 RWF/month (Starter) and 5,000 RWF/month (Growth) up to 10,000 RWF (Pro) and 20,000 RWF (Business). Pricing is monthly with no daily charges, and you can change plans anytime.</div></div>
+        </div>
+
+        <div class="faq-item" data-cat="payments" data-keywords="mobile money paypack pay payment receive wallet">
+          <button type="button" class="faq-q" aria-expanded="false">
+            <span>Can I accept mobile money payments?</span>
+            <span class="faq-icon" aria-hidden="true"><i data-icon="plus" class="w-4 h-4"></i></span>
+          </button>
+          <div class="faq-a"><div class="faq-a-inner">Yes. Paypack processes payments from MTN MoMo and Airtel Money, so your customers can pay from any phone. Payments land in your wallet after a verified webhook and you can track every transaction from the dashboard.</div></div>
+        </div>
+
+        <div class="faq-item" data-cat="ai" data-keywords="social facebook instagram tiktok youtube auto post schedule platform">
+          <button type="button" class="faq-q" aria-expanded="false">
+            <span>Which social platforms can I post to?</span>
+            <span class="faq-icon" aria-hidden="true"><i data-icon="plus" class="w-4 h-4"></i></span>
+          </button>
+          <div class="faq-a"><div class="faq-a-inner">You can publish and schedule to Facebook, Instagram, TikTok, and YouTube from one dashboard. Connect your accounts once and auto-post on a schedule while you focus on running your business.</div></div>
+        </div>
+
+        <div class="faq-item" data-cat="ai" data-keywords="ai caption kinyarwanda english generate description copywriting">
+          <button type="button" class="faq-q" aria-expanded="false">
+            <span>How does the AI caption generator work?</span>
+            <span class="faq-icon" aria-hidden="true"><i data-icon="plus" class="w-4 h-4"></i></span>
+          </button>
+          <div class="faq-a"><div class="faq-a-inner">Enter your product name and a few details, choose Kinyarwanda or English, and the AI writes a ready-to-post caption with a call to action and hashtags. You can edit, regenerate, or copy it in one click.</div></div>
+        </div>
+
+        <div class="faq-item" data-cat="ai" data-keywords="poster banner design skills photo product creator">
+          <button type="button" class="faq-q" aria-expanded="false">
+            <span>Do I need design skills to make posters?</span>
+            <span class="faq-icon" aria-hidden="true"><i data-icon="plus" class="w-4 h-4"></i></span>
+          </button>
+          <div class="faq-a"><div class="faq-a-inner">Not at all. The Poster Creator turns your product photo into a clean, professional banner automatically. Pick a template, adjust the text, and download or post it — no Photoshop or design experience needed.</div></div>
+        </div>
+
+        <div class="faq-item" data-cat="account" data-keywords="data secure privacy safe information customers photos">
+          <button type="button" class="faq-q" aria-expanded="false">
+            <span>Is my data and customer information safe?</span>
+            <span class="faq-icon" aria-hidden="true"><i data-icon="plus" class="w-4 h-4"></i></span>
+          </button>
+          <div class="faq-a"><div class="faq-a-inner">Your account is protected with encrypted passwords and secure sessions. Product media is stored privately, and we never sell your data. You can update or delete your information from Settings at any time.</div></div>
+        </div>
+
+        <div class="faq-item" data-cat="account" data-keywords="phone mobile app android iphone manage shop anywhere">
+          <button type="button" class="faq-q" aria-expanded="false">
+            <span>Can I manage my shop from my phone?</span>
+            <span class="faq-icon" aria-hidden="true"><i data-icon="plus" class="w-4 h-4"></i></span>
+          </button>
+          <div class="faq-a"><div class="faq-a-inner">Yes. Publistic Business is fully mobile-responsive, so you can add products, reply to customers, check analytics, and post to social media from any phone, tablet, or computer — no app install required.</div></div>
+        </div>
+
+        <div class="faq-item" data-cat="account" data-keywords="support help contact response time whatsapp chat">
+          <button type="button" class="faq-q" aria-expanded="false">
+            <span>How fast is support if I get stuck?</span>
+            <span class="faq-icon" aria-hidden="true"><i data-icon="plus" class="w-4 h-4"></i></span>
+          </button>
+          <div class="faq-a"><div class="faq-a-inner">Our team replies within a few hours during business days through live chat, the help form, WhatsApp, or email. Pro and Business plans get priority support for faster response times.</div></div>
+        </div>
+      </div>
+
+      <div id="faqEmpty" class="faq-empty hidden">
+        <i data-icon="search" class="w-8 h-8"></i>
+        <p>No questions match your search.</p>
+        <button type="button" onclick="resetFaqFilters()" class="btn-secondary">Clear filters</button>
+      </div>
+
+      <div class="faq-cta reveal">
+        <div>
+          <h3>Still have questions?</h3>
+          <p>Talk to a real person — we usually reply within a few hours.</p>
+        </div>
+        <div class="faq-cta-actions">
+          <a href="/help" class="btn-primary">Visit Help Center</a>
+          <a href="mailto:info@publistic.rw" class="btn-secondary">Email us</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "How do I start selling on Publistic Business?", "acceptedAnswer": {"@type": "Answer", "text": "Create a free account in under two minutes, add your first product with a photo and price, then share your store link or post to social media. You get full access for 7 days, no card required."}},
+      {"@type": "Question", "name": "Is there a free trial? Do I need a credit card?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Every new merchant gets 7 days of full access completely free. No credit card, no upfront payment."}},
+      {"@type": "Question", "name": "How much does it cost after the trial?", "acceptedAnswer": {"@type": "Answer", "text": "Plans start free forever. Paid plans range from 3,000 RWF to 20,000 RWF per month, with no daily charges."}},
+      {"@type": "Question", "name": "Can I accept mobile money payments?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Paypack processes payments from MTN MoMo and Airtel Money so customers can pay from any phone and you can track every transaction."}},
+      {"@type": "Question", "name": "Which social platforms can I post to?", "acceptedAnswer": {"@type": "Answer", "text": "You can publish and schedule to Facebook, Instagram, TikTok, and YouTube from one dashboard."}},
+      {"@type": "Question", "name": "How does the AI caption generator work?", "acceptedAnswer": {"@type": "Answer", "text": "Enter your product details, choose Kinyarwanda or English, and the AI writes a ready-to-post caption with a call to action and hashtags."}},
+      {"@type": "Question", "name": "Do I need design skills to make posters?", "acceptedAnswer": {"@type": "Answer", "text": "No. The Poster Creator turns your product photo into a professional banner automatically."}},
+      {"@type": "Question", "name": "Is my data and customer information safe?", "acceptedAnswer": {"@type": "Answer", "text": "Your account is protected with encrypted passwords and secure sessions. We never sell your data and you can update or delete your information anytime."}},
+      {"@type": "Question", "name": "Can I manage my shop from my phone?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Publistic Business is fully mobile-responsive, so you can manage your shop from any phone, tablet, or computer."}},
+      {"@type": "Question", "name": "How fast is support if I get stuck?", "acceptedAnswer": {"@type": "Answer", "text": "Our team replies within a few hours during business days through live chat, the help form, WhatsApp, or email."}}
+    ]
+  }
+  </script>
+
+  <!-- About + CTA -->
+  <section id="about" class="section-padding bg-ink-950 relative overflow-hidden">
+    <div class="aurora" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+    <div class="max-w-3xl mx-auto text-center relative">
+      <span class="inline-block text-xs font-bold uppercase tracking-widest text-indigo-300 bg-white/10 px-3 py-1 rounded-full mb-4">About</span>
+      <h2 class="text-3xl md:text-4xl font-extrabold text-white mb-6 tracking-tight">About Publistic Business</h2>
+      <p class="text-slate-300 text-lg leading-relaxed mb-10">
+        Publistic Business is an AI-powered social media automation platform built for Rwandan small merchants. We help you create, schedule, and auto-post product listings across Facebook, Instagram, and TikTok — all from a single dashboard. Our mission is to digitize Rwanda's marketplace by connecting sellers with buyers across the country and beyond.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-4 justify-center">
+        <a href="/register" class="bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 text-white font-bold px-8 py-4 rounded-xl text-lg transition shadow-xl shadow-indigo-500/30 hover:-translate-y-0.5">Start Free Today</a>
+        <a href="#how" class="border-2 border-white/25 text-white font-semibold px-8 py-4 rounded-xl text-lg hover:bg-white/10 transition">Learn More</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Newsletter -->
+  <section id="newsletter" class="section-padding bg-white">
+    <div class="max-w-2xl mx-auto text-center reveal">
+      <span class="inline-block text-xs font-bold uppercase tracking-widest text-brand-600 bg-brand-50 px-3 py-1 rounded-full mb-4">Stay Updated</span>
+      <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900 mb-3 tracking-tight">Get tips to grow your business</h2>
+      <p class="text-slate-500 mb-6">Join our newsletter for marketing tips, product updates, and merchant success stories.</p>
+      <form onsubmit="subscribeNewsletter(event)" class="flex flex-col sm:flex-row gap-3">
+        <input type="email" required id="newsletterEmail" placeholder="Enter your email" class="flex-1 px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+        <button type="submit" id="newsletterBtn" class="btn-primary justify-center">
+          <span id="newsletterBtnLabel">Subscribe</span>
+        </button>
+      </form>
+      <p id="newsletterMsg" class="mt-3 text-sm text-green-600 hidden" role="status"></p>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer" id="siteFooter">
+    <div class="footer-grid">
+      <div>
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m3 11 18-5v12L3 14v-3z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          </div>
+          <span class="text-lg font-bold text-white tracking-tight">Publistic Business</span>
+        </div>
+        <p class="text-slate-400 text-sm leading-relaxed" id="footerAbout">
+          AI-powered social media platform for Rwandan merchants. Create, post, and sell — all in one place.
+        </p>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4 text-sm text-white">Contact</h4>
+        <div class="space-y-2 text-slate-400 text-sm" id="footerContact">
+          <div id="footerPhone"><span class="skeleton skeleton-dark w-28"></span></div>
+          <div id="footerEmail"><span class="skeleton skeleton-dark w-36"></span></div>
+          <div id="footerAddress"><span class="skeleton skeleton-dark w-24"></span></div>
+        </div>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4 text-sm text-white">Links</h4>
+        <div class="space-y-2 text-slate-400 text-sm">
+          <a href="/register" class="block hover:text-white transition">Sign Up</a>
+          <a href="/login" class="block hover:text-white transition">Login</a>
+          <a href="/marketplace" class="block hover:text-white transition">Marketplace</a>
+          <a href="/client/hub" class="block hover:text-white transition">Client Hub</a>
+          <a data-joblog-link href="/joblog" class="block hover:text-white transition">JobLog - Find Employee / Find Job</a>
+          <a href="/videos" class="block hover:text-white transition">Trading videos</a>
+          <a href="/spotlight" class="block hover:text-white transition">Spotlight</a>
+          <a href="#faq" class="block hover:text-white transition">FAQ</a>
+          <a href="/help" class="block hover:text-white transition">Help</a>
+        </div>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4 text-sm text-white">Follow Us</h4>
+        <div class="flex gap-3" id="footerSocial"></div>
+      </div>
+    </div>
+    <div class="footer-bottom" id="footerCopyright">
+      &copy; 2026 Publistic Business. All rights reserved.
+    </div>
+  </footer>
+
+<script src="/js/fetch-guard.js"></script>
+  <script src="/js/user-ui.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/icons.js"></script>
+<script src="/js/i18n.js"></script>
+  <script src="/js/motion.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    (function () {
+      var KEY = 'publistic_newsletter';
+
+      function newsletterState() {
+        try {
+          return JSON.parse(localStorage.getItem(KEY));
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function setNewsletterState(email) {
+        try { localStorage.setItem(KEY, JSON.stringify({ email: email, at: Date.now() })); } catch (e) {}
+      }
+
+      function applyNewsletterState() {
+        var input = document.getElementById('newsletterEmail');
+        var form = input && input.closest('form');
+        var msg = document.getElementById('newsletterMsg');
+        var st = newsletterState();
+        if (!st || !st.email || !input || !form) return;
+        input.value = st.email;
+        input.disabled = true;
+        var btn = form.querySelector('button[type="submit"]');
+        if (btn) { btn.disabled = true; btn.textContent = 'Subscribed'; }
+        if (msg) {
+          msg.classList.remove('hidden');
+          msg.textContent = 'You are already subscribed: ' + st.email + '. Urakoze!';
+        }
+      }
+
+      window.subscribeNewsletter = function (e) {
+        e.preventDefault();
+        var input = document.getElementById('newsletterEmail');
+        var msg = document.getElementById('newsletterMsg');
+        var btn = document.getElementById('newsletterBtn');
+        var label = document.getElementById('newsletterBtnLabel');
+        if (!input || !msg) return;
+        var email = input.value.trim();
+        var valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+        if (!valid) {
+          msg.classList.remove('hidden', 'text-green-600');
+          msg.classList.add('text-red-500');
+          msg.textContent = 'Please enter a valid email address.';
+          input.focus();
+          return;
+        }
+        if (btn && btn.disabled) return;
+
+        if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
+        if (label) label.textContent = 'Subscribing';
+        msg.classList.add('hidden');
+
+        setTimeout(function () {
+          setNewsletterState(email);
+          try { localStorage.setItem('publistic_newsletter_last', email); } catch (err) {}
+          if (btn) btn.classList.remove('is-loading');
+          msg.classList.remove('hidden', 'text-red-500');
+          msg.classList.add('text-green-600');
+          msg.textContent = 'Urakoze! You are subscribed: ' + email;
+          applyNewsletterState();
+        }, 850);
+      };
+
+      document.addEventListener('DOMContentLoaded', applyNewsletterState);
+      if (document.readyState !== 'loading') applyNewsletterState();
+    })();
+  </script>
+  <script src="/js/live-client.js"></script>
+  <script src="/js/control-center.js"></script>
+<script src="/js/ai-assistant.js" defer></script>
+  <script src="/js/global-controls.js"></script>
+  <script src="/js/joblog-ad.js" defer></script>
+  <script src="/js/joblog-visibility.js" defer></script>
+</body>
+</html>

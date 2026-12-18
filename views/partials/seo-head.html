@@ -1,0 +1,19 @@
+<title><%= seo.title %></title>
+<link rel="canonical" href="<%= seo.canonical || 'https://DOMAIN-YAWE.com/' %>">
+<meta name="description" content="<%= seo.description %>">
+<meta name="keywords" content="<%= seo.keywords %>">
+<meta name="robots" content="<%= seo.robots %>">
+<meta property="og:type" content="<%= seo.type %>">
+<meta property="og:site_name" content="<%= seo.siteName %>">
+<meta property="og:locale" content="<%= seo.locale %>">
+<meta property="og:title" content="<%= seo.title %>">
+<meta property="og:description" content="<%= seo.description %>">
+<meta property="og:url" content="<%= seo.canonical || 'https://DOMAIN-YAWE.com/' %>">
+<meta property="og:image" content="<%= seo.image || 'https://DOMAIN-YAWE.com/og-default.png' %>">
+<meta property="og:image:alt" content="<%= seo.imageAlt %>">
+<meta name="twitter:card" content="<%= seo.twitterCard %>">
+<meta name="twitter:title" content="<%= seo.title %>">
+<meta name="twitter:description" content="<%= seo.description %>">
+<meta name="twitter:image" content="<%= seo.image || 'https://DOMAIN-YAWE.com/og-default.png' %>">
+<meta name="twitter:url" content="<%= seo.canonical || 'https://DOMAIN-YAWE.com/' %>">
+<% if (seo.jsonLd) { %><script type="application/ld+json"><%- seo.jsonLd %></script><% } %>
