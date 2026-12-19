@@ -2411,6 +2411,17 @@ function restoreStudioDraftIntoForm() {
   if (draft.imageUrl || draft.videoUrl) saveStudioDraft();
 }
 
+function downloadPostStudioShortcut() {
+  var url = window.location.origin + '/dashboard?section=create';
+  var content = '[InternetShortcut]\nURL=' + url + '\n';
+  var blob = new Blob([content], { type: 'application/internet-shortcut' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Publistic-Post-Creator.url';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+}
+
 function studioKeyboardShortcuts(e) {
   if (currentSection !== 'create') return;
   var tag = (e.target && e.target.tagName || '').toLowerCase();

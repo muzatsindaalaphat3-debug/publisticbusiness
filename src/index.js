@@ -34,6 +34,7 @@ const {
 const prisma = require('./prisma');
 
 const app = express();
+app.disable('x-powered-by');
 const server = http.createServer(app);
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
@@ -568,11 +569,15 @@ async function startServer(port = PORT) {
     console.error('[BACKFILL] Failed to backfill identifiers:', error.message);
   }
 
-  server.listen(port, () => {
-    console.log(`\n[START] Publistic Business server running at http://localhost:${port}`);
-    console.log(`[ENV] Environment: ${process.env.NODE_ENV || 'development'}`);
-    console.log('[DB] Prisma database connection configured via DATABASE_URL\n');
-  });
+  
+server.listen(port, '0.0.0.0', () => {
+  console.log(
+    `\n[START] Publistic Business server running on port ${port}`
+  );
+  console.log(`[ENV] Environment: ${process.env.NODE_ENV || 'development'}`);
+  console.log('[DB] Prisma database connection configured via DATABASE_URL\n');
+});
+
 
   const { setupSocket } = require('./socket');
   setupSocket(server);
