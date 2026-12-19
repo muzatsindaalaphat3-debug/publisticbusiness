@@ -381,6 +381,8 @@ function writeSettingsCache(map) {
 }
 
 function renderFooter(s) {
+  var ytLink = document.getElementById('footerYoutubeLink');
+  if (ytLink && s && s.social_youtube) ytLink.href = s.social_youtube;
   s = s || {};
 
   const about = document.getElementById('footerAbout');
@@ -398,7 +400,7 @@ function renderFooter(s) {
   const copyright = document.getElementById('footerCopyright');
   if (copyright) copyright.textContent = s.footer_copyright || FOOTER_FALLBACK.footer_copyright;
 
-  // Social links - real brand logos
+  // Social links - real brand logos (YouTube preferred over Twitter/X)
   const social = document.getElementById('footerSocial');
   if (social) {
     const icon = (name) => window.IconLoader && window.IconLoader.icon ? window.IconLoader.icon(name) : '';
@@ -406,9 +408,8 @@ function renderFooter(s) {
       { id: 'social_facebook', icon: 'facebook', label: 'Facebook' },
       { id: 'social_instagram', icon: 'instagram', label: 'Instagram' },
       { id: 'social_tiktok', icon: 'tiktok', label: 'TikTok' },
-      { id: 'social_whatsapp', icon: 'whatsappLogo', label: 'WhatsApp' },
-      { id: 'social_twitter', icon: 'twitter', label: 'X (Twitter)' },
-      { id: 'social_youtube', icon: 'youtube', label: 'YouTube' }
+      { id: 'social_youtube', icon: 'youtube', label: 'YouTube' },
+      { id: 'social_whatsapp', icon: 'whatsappLogo', label: 'WhatsApp' }
     ];
     const links = [];
     socials.forEach(function (item) {

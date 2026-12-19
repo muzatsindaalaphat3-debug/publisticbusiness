@@ -8,10 +8,11 @@ const { authMiddleware, sellerMiddleware } = require('../middleware/auth');
 const prisma = require('../prisma');
 
 const metricsCache = new Map();
+const overviewCache = new Map();
 
 async function getLiveMetrics(userId) {
   const cached = metricsCache.get(userId);
-  if (cached && Date.now() - cached.at < 4000) return cached.value;
+  if (cached && Date.now() - cached.at < 15000) return cached.value;
   const [stats, series] = await Promise.all([
     countDashboardStats(userId),
     buildActivitySeries(userId)
@@ -21,67 +22,59 @@ async function getLiveMetrics(userId) {
   return value;
 }
 
+async function getOverview(userId) {
+  const cached = overviewCache.get(userId);
+  if (cached && Date.now() - cached.at < 15000) return cached.value;
+
+  const [user, postGroups, mediaGroups, socialAccounts, recentTransactions, totalBanners] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { name: true, businessName: true, walletBalance: true, dailyDeduction: true, language: true }
+    }),
+    prisma.post.groupBy({ by: ['status'], where: { userId }, _count: { _all: true } }),
+    prisma.media.groupBy({ by: ['mediaType'], where: { userId }, _count: { _all: true } }),
+    prisma.socialAccount.findMany({
+      where: { userId },
+      select: { platform: true, isConnected: true, accountName: true }
+    }),
+    prisma.transaction.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+      select: { id: true, amount: true, type: true, description: true, status: true, createdAt: true, provider: true }
+    }),
+    prisma.banner.count({ where: { userId } })
+  ]);
+
+  const postCounts = { total: 0, posted: 0, scheduled: 0, drafts: 0 };
+  for (const row of postGroups) {
+    const n = row._count?._all || 0;
+    postCounts.total += n;
+    if (row.status === 'posted') postCounts.posted = n;
+    else if (row.status === 'scheduled') postCounts.scheduled = n;
+    else if (row.status === 'draft') postCounts.drafts = n;
+  }
+  const mediaCounts = { total: 0, images: 0, videos: 0 };
+  for (const row of mediaGroups) {
+    const n = row._count?._all || 0;
+    mediaCounts.total += n;
+    if (row.mediaType === 'image') mediaCounts.images = n;
+    else if (row.mediaType === 'video') mediaCounts.videos = n;
+  }
+
+  const value = { user, posts: postCounts, media: mediaCounts, socialAccounts, recentTransactions, totalBanners };
+  overviewCache.set(userId, { at: Date.now(), value });
+  return value;
+}
+
 // ALL routes require seller/admin role
 router.use(authMiddleware, sellerMiddleware);
 
 // GET /api/dashboard/overview - Amakuru yose yo ku dashboard
 router.get('/overview', async (req, res) => {
   try {
-    const userId = req.userId;
-
-    const [
-      user,
-      totalPosts,
-      postedCount,
-      scheduledCount,
-      draftCount,
-      totalMedia,
-      imagesCount,
-      videosCount,
-      socialAccounts,
-      recentTransactions,
-      totalBanners
-    ] = await Promise.all([
-      prisma.user.findUnique({
-        where: { id: userId },
-        select: {
-          name: true,
-          businessName: true,
-          walletBalance: true,
-          dailyDeduction: true,
-          language: true
-        }
-      }),
-      prisma.post.count({ where: { userId } }),
-      prisma.post.count({ where: { userId, status: 'posted' } }),
-      prisma.post.count({ where: { userId, status: 'scheduled' } }),
-      prisma.post.count({ where: { userId, status: 'draft' } }),
-      prisma.media.count({ where: { userId } }),
-      prisma.media.count({ where: { userId, mediaType: 'image' } }),
-      prisma.media.count({ where: { userId, mediaType: 'video' } }),
-      prisma.socialAccount.findMany({
-        where: { userId },
-        select: { platform: true, isConnected: true, accountName: true }
-      }),
-      prisma.transaction.findMany({
-        where: { userId },
-        orderBy: { createdAt: 'desc' },
-        take: 5
-      }),
-      prisma.banner.count({ where: { userId } })
-    ]);
-
-    res.json({
-      success: true,
-      dashboard: {
-        user,
-        posts: { total: totalPosts, posted: postedCount, scheduled: scheduledCount, drafts: draftCount },
-        media: { total: totalMedia, images: imagesCount, videos: videosCount },
-        socialAccounts,
-        recentTransactions,
-        totalBanners
-      }
-    });
+    const dashboard = await getOverview(req.userId);
+    res.json({ success: true, dashboard });
   } catch (error) {
     console.error('Dashboard error:', error);
     res.status(500).json({ error: 'Failed to load dashboard' });

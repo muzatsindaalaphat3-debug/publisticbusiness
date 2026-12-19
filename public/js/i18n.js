@@ -563,8 +563,25 @@ window.I18n = (function() {
       ).join('') + '</div>';
   }
 
-  function applyStoredLang() { try { setLang(currentLang); } catch {} }
+  function autoMountLangSwitcher() {
+    try {
+      if (document.querySelector('.lang-switcher')) return;
+      var host = document.getElementById('langSwitcherMount') || document.querySelector('[data-lang-switcher]') || null;
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'langSwitcherMount';
+        host.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:9999;background:rgba(255,255,255,.96);border:1px solid #e5e7eb;border-radius:999px;padding:4px 6px;box-shadow:0 8px 24px rgba(0,0,0,.12);backdrop-filter:blur(6px)';
+        document.body.appendChild(host);
+      }
+      initLangSwitcher(host);
+    } catch (e) {}
+  }
+
+  function applyStoredLang() {
+    try { autoMountLangSwitcher(); setLang(currentLang); autoMountLangSwitcher(); } catch {}
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyStoredLang);
   else applyStoredLang();
+  window.addEventListener('pb:languagechange', function(){ try{ autoMountLangSwitcher(); }catch(e){} });
   return { t, setLang, getLang, initLangSwitcher, applyStoredLang, autoMarkText };
 })();

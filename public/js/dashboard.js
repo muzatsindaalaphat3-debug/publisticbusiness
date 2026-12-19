@@ -32,6 +32,40 @@ var selectedImageUrl = '';
 var selectedVideoUrl = '';
 var editingProductId = null;
 
+async function loadDashboardFooter() {
+  try {
+    var res = await fetch('/api/admin/settings/public');
+    var data = await res.json();
+    var s = {};
+    (data.settings || []).forEach(function (it) { if (it && it.key) s[it.key] = it.value; });
+    var set = function (id, val) { var el = document.getElementById(id); if (el && val) el.textContent = val; };
+    set('footerAbout', s.footer_about);
+    set('footerPhone', s.footer_phone);
+    set('footerEmail', s.footer_email);
+    set('footerAddress', s.footer_address);
+    var c = document.getElementById('footerCopyright');
+    if (c && s.footer_copyright) c.innerHTML = s.footer_copyright;
+    var social = document.getElementById('footerSocial');
+    if (social && window.IconLoader) {
+      var items = [
+        { id: 'social_facebook', icon: 'facebook', label: 'Facebook' },
+        { id: 'social_instagram', icon: 'instagram', label: 'Instagram' },
+        { id: 'social_tiktok', icon: 'tiktok', label: 'TikTok' },
+        { id: 'social_youtube', icon: 'youtube', label: 'YouTube' },
+        { id: 'social_whatsapp', icon: 'whatsappLogo', label: 'WhatsApp' }
+      ];
+      var html = '';
+      items.forEach(function (it) {
+        var url = s[it.id];
+        if (url && window.IconLoader.icon(it.icon)) {
+          html += '<a href="' + url + '" target="_blank" rel="noopener" aria-label="' + it.label + '" title="' + it.label + '" class="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center hover:bg-brand-500 transition" style="color:#fff">' + window.IconLoader.icon(it.icon) + '</a>';
+        }
+      });
+      if (html) { social.innerHTML = html; window.IconLoader.apply(social); }
+    }
+  } catch (e) { /* footer stays with defaults */ }
+}
+
 // --- Platform brand logo helper (real social media logos) ---
 var PLATFORM_META = {
   facebook: { icon: 'facebook', color: '#1877f2' },
@@ -1699,11 +1733,20 @@ var studioVideoUrl = '';
 var studioLang = (localStorage.getItem('lang') || 'rw') === 'en' ? 'en' : 'rw';
 var studioTone = 'friendly';
 var studioBusy = false;
+var STUDIO_TONE_PRICING = { friendly: 0, professional: 1, playful: 1.5 };
 
 function studioUser() { return getUser() || {}; }
 function studioBizName() { var u = studioUser(); return u.businessName || u.name || 'Dotte Bag'; }
 function studioBizLoc() { var u = studioUser(); return u.location || 'Kigali'; }
 function studioBizInitial() { var n = studioBizName(); return n ? n[0].toUpperCase() : 'D'; }
+function studioBizAvatarUrl() { var u = studioUser(); return u.avatar || u.profileImage || ''; }
+function studioAvatarHTML(sizePx, extraClass) {
+  var url = studioBizAvatarUrl();
+  var size = sizePx || 38;
+  var cls = extraClass || 'biz-avatar';
+  if (url) return '<div class="' + cls + '" style="overflow:hidden"><img src="' + escHTML(url) + '" alt="avatar" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block"></div>';
+  return '<div class="' + cls + '">' + escHTML(studioBizInitial()) + '</div>';
+}
 
 // Escaping helper for safe HTML injection of user text
 function escHTML(s) {
@@ -1843,7 +1886,7 @@ async function renderCreate() {
       // Studio header
       '<div class="studio-head">' +
         '<div class="studio-biz">' +
-          '<div class="biz-avatar">' + escHTML(studioBizInitial()) + '</div>' +
+          studioAvatarHTML(38,'biz-avatar') +
           '<div>' +
             '<div class="biz-name">' + escHTML(biz) + '</div>' +
             '<div class="biz-loc"><svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg> ' + escHTML(loc) + '</div>' +
@@ -1883,10 +1926,11 @@ async function renderCreate() {
                   '<input type="text" id="aiDesc" class="input-field" style="padding:10px 12px" placeholder="' + (studioLang === 'rw' ? 'e.g. Gikozwe n\'abafundi bo i Kigali' : 'e.g. Made by local artisans in Kigali') + '"></div>' +
               '</div>' +
               '<div class="text-xs font-semibold text-gray-600 mb-2">' + (studioLang === 'rw' ? 'Ijwi rya caption' : 'Caption tone') + '</div>' +
-              '<div class="ai-tone-row">' +
-                '<button type="button" class="ai-tone-chip active" data-tone="friendly" onclick="setStudioTone(this)">Friendly</button>' +
-                '<button type="button" class="ai-tone-chip" data-tone="professional" onclick="setStudioTone(this)">Professional</button>' +
-                '<button type="button" class="ai-tone-chip" data-tone="playful" onclick="setStudioTone(this)">Playful</button>' +
+              '<div class="text-[11px] text-gray-400 mb-2" id="studio-tone-note">' + (studioLang==='rw' ? 'Hitamo uburyo: Inshuti ni ubuntu, Professional=1 RWF, Playful=1.5 RWF.' : (studioLang==='fr' ? 'Ton: Amical gratuit, Professional=1 RWF, Playful=1.5 RWF.' : 'Tone: Friendly free, Professional 1 RWF, Playful 1.5 RWF.')) + '</div>' +
+              '<div class="ai-tone-row" id="studioToneChips">' +
+                '<button type="button" class="ai-tone-chip active" data-tone="friendly" onclick="setStudioTone(this)">' + (studioLang==='rw'?'Inshuti':'Friendly') + ' (Free)</button>' +
+                '<button type="button" class="ai-tone-chip" data-tone="professional" onclick="setStudioTone(this)">Professional (1 RWF)</button>' +
+                '<button type="button" class="ai-tone-chip" data-tone="playful" onclick="setStudioTone(this)">Playful (1.5 RWF)</button>' +
               '</div>' +
               '<button onclick="generateCaption()" class="studio-publish-btn" id="aiGenerateBtn" style="min-width:100%"><i data-icon="sparkles"></i> Generate caption with AI</button>' +
               '<div id="aiStatus" class="text-xs mt-2 hidden"></div>' +
@@ -1903,6 +1947,7 @@ async function renderCreate() {
           // Media picker
           '<div class="studio-panel" style="--d:140ms">' +
             '<div class="studio-field-label"><span>' + (studioLang === 'rw' ? 'Hitamo ifoto (1)' : 'Choose photo (1)') + '</span><span class="text-blue-600 text-xs font-semibold" id="imageSelLabel">' + (studioLang === 'rw' ? 'Nta yatoranijwe' : 'None selected') + '</span></div>' +
+            '<div class="flex flex-wrap gap-2 mb-2"><label class="btn-secondary text-xs cursor-pointer" style="padding:8px 10px;display:inline-flex;gap:6px;align-items:center"><input type="file" accept="image/*" class="hidden" onchange="uploadStudioMediaFromDevice(this,\'image\')">?? ' + (studioLang==='rw'?'Shyiraho ifoto (device)':'Upload photo (device)') + '</label></div>' +
             (images.length === 0
               ? '<p class="text-gray-400 text-sm py-2">' + (studioLang === 'rw' ? 'Nta ifoto iriho. Shyiraho ifoto muri Media.' : 'No photos yet. Upload in the Media section.') + '</p>'
               : '<div class="media-pick-grid" id="imageSelector">' +
@@ -1916,6 +1961,7 @@ async function renderCreate() {
                 '</div>'
             ) +
             '<div class="studio-field-label mt-4"><span>' + (studioLang === 'rw' ? 'Hitamo video (1)' : 'Choose video (1)') + '</span><span class="text-purple-600 text-xs font-semibold" id="videoSelLabel">' + (studioLang === 'rw' ? 'Nta yatoranijwe' : 'None selected') + '</span></div>' +
+            '<div class="flex flex-wrap gap-2 mb-2"><label class="btn-secondary text-xs cursor-pointer" style="padding:8px 10px;display:inline-flex;gap:6px;align-items:center"><input type="file" accept="video/*" class="hidden" onchange="uploadStudioMediaFromDevice(this,\'video\')">?? ' + (studioLang==='rw'?'Shyiraho video (device)':'Upload video (device)') + '</label></div>' +
             (videos.length === 0
               ? '<p class="text-gray-400 text-sm py-2">' + (studioLang === 'rw' ? 'Nta video iriho. Shyiraho video muri Media.' : 'No videos yet. Upload in the Media section.') + '</p>'
               : '<div class="media-pick-grid" id="videoSelector">' +
@@ -1973,7 +2019,7 @@ async function renderCreate() {
               '</button>' +
             '</div>' +
             '<div id="studioDraftNote" class="text-xs mt-2 hidden" style="color:#16a34a;"></div>' +
-            '<div class="text-xs text-gray-400 mt-2">' + (studioLang === 'rw' ? 'Kuri buri publish hashyirwaho 50 RWF. Draft ibika ku buryo bwikora mu icarimwe cyawe.' : '50 RWF deducted per publish. Draft autosaves to this device.') + '</div>' +
+            '<div class="text-xs text-gray-400 mt-2">' + (studioLang === 'rw' ? 'Friendly ni ubuntu. Professional = 1 RWF, Playful = 1.5 RWF. Publish fee: 50 RWF kuri post yatangajwe. Shortcuts: Ctrl+S bika draft, Ctrl+Enter post now.' : (studioLang==='fr' ? 'Friendly est gratuit. Professional = 1 RWF, Playful = 1.5 RWF. Frais de publication: 50 RWF. Raccourcis: Ctrl+S brouillon, Ctrl+Entr?e publier.' : 'Friendly is free. Professional = 1 RWF, Playful = 1.5 RWF. Publish fee: 50 RWF when published. Shortcuts: Ctrl+S save draft, Ctrl+Enter post now.')) + '</div>' +
           '</div>' +
 
           // MoMo Pay
@@ -2004,7 +2050,7 @@ async function renderCreate() {
             '<div class="phone-notch"><div class="notch-bar"></div></div>' +
             '<div class="phone-screen">' +
               '<div class="phone-header">' +
-                '<div class="ph-avatar">' + escHTML(studioBizInitial()) + '</div>' +
+                studioAvatarHTML(28,'ph-avatar') +
                 '<div class="flex-1 min-w-0">' +
                   '<div class="ph-name">' + escHTML(biz) + '</div>' +
                   '<div class="ph-meta"><span class="ph-loc">' + escHTML(loc) + '</span></div>' +
@@ -2103,6 +2149,36 @@ function selectVideoMedia(el) {
   if (placed) placed.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+function uploadStudioMediaFromDevice(input, kind) {
+  var file = input && input.files && input.files[0];
+  if (!file) return;
+  var label = kind === 'video' ? 'videoSelLabel' : 'imageSelLabel';
+  var setStatus = function (msg) { var el = document.getElementById(label); if (el) el.textContent = msg; };
+  setStatus(studioLang === 'rw' ? 'Birimo gupakira...' : 'Uploading...');
+  var fd = new FormData();
+  fd.append('file', file);
+  fetch('/api/media/upload', { method: 'POST', headers: { 'Authorization': 'Bearer ' + getToken() }, body: fd })
+    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+    .then(function (r) {
+      if (!r.ok) throw new Error((r.data && r.data.error) || 'Upload failed');
+      var media = r.data.media || {};
+      var url = media.url || r.data.url;
+      if (!url) throw new Error('No file URL returned');
+      if ((media.mediaType || '').toLowerCase() === 'video' || kind === 'video') {
+        studioVideoUrl = url;
+        var v = document.getElementById('videoSelLabel'); if (v) v.textContent = file.name;
+      } else {
+        studioImageUrl = url;
+        var im = document.getElementById('imageSelLabel'); if (im) im.textContent = file.name;
+      }
+      updateStudioMediaPreview();
+      saveStudioDraft();
+      setStatus(file.name);
+    })
+    .catch(function (err) { alert(friendlyError(err)); setStatus(studioLang === 'rw' ? 'Byanze' : 'Failed'); })
+    .finally(function () { input.value = ''; });
+}
+
 function toggleStudioPlatform(el) {
   var platform = el.dataset.platform;
   var idx = studioPlatforms.indexOf(platform);
@@ -2191,6 +2267,12 @@ async function generateCaption() {
   var timeoutId = controller ? setTimeout(function () { controller.abort(); }, 60000) : null;
 
   try {
+    const tonePrice = STUDIO_TONE_PRICING[studioTone] || 0;
+    if (tonePrice > 0) {
+      const ok = confirm(studioLang==='rw' ? ('Uburyo bwa ' + studioTone + ' buhenze ' + tonePrice + ' RWF. Komeza?') : (studioLang==='fr' ? ('Le ton ' + studioTone + ' co?te ' + tonePrice + ' RWF. Continuer ?') : ('The ' + studioTone + ' tone costs ' + tonePrice + ' RWF. Continue?')));
+      if (!ok) { setStudioAIBusy(false); if (statusEl) statusEl.style.display='none'; return; }
+    }
+    
     var res = await fetch('/api/ai/generate-caption', {
       method: 'POST',
       headers: authHeaders(),
@@ -2328,6 +2410,16 @@ function restoreStudioDraftIntoForm() {
   if (schedule) schedule.value = draft.schedule || '';
   if (draft.imageUrl || draft.videoUrl) saveStudioDraft();
 }
+
+function studioKeyboardShortcuts(e) {
+  if (currentSection !== 'create') return;
+  var tag = (e.target && e.target.tagName || '').toLowerCase();
+  var inField = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveStudioDraftToServer(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); autoPostStudio('now'); }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') { e.preventDefault(); autoPostStudio('schedule'); }
+}
+document.addEventListener('keydown', studioKeyboardShortcuts);
 
 function wireStudioDraftAutosave() {
   ['postTitle', 'postCaption', 'postSchedule'].forEach(function (id) {

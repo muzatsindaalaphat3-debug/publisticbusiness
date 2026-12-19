@@ -464,6 +464,7 @@ router.post('/generate-caption', aiLimiter, async (req, res) => {
 
     const lang = cleanLanguage(language);
     const plat = cleanPlatform(platform);
+    const safeTone = ['friendly','professional','playful'].includes(String(tone||'').toLowerCase()) ? String(tone).toLowerCase() : 'friendly';
     const langName = LANG_NAMES[lang];
 
     const hashtags = {
@@ -488,7 +489,7 @@ Generate ONE compelling product caption in ${langName} for the following product
 Product name: ${productName}
 Product type: ${productType || 'general'}
 Description: ${description || productName}
-Tone: ${tone || 'friendly, confident, professional'}
+Tone: ${safeTone}\nTone pricing context: friendly is free, professional costs 1 RWF, playful costs 1.5 RWF. Do not mention prices unless user asks; just follow the selected tone.
 ${platformHints[plat] ? 'Platform style: ' + platformHints[plat] : ''}
 Include a short call to action and include relevant hashtags.
 Keep it natural and authentic for the Rwanda market. ${RW_LANGUAGE_RULE} Do NOT include the product name unless it sounds natural.

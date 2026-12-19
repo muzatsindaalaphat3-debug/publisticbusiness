@@ -7,9 +7,8 @@
       el.style.display = 'none';
       el.setAttribute('aria-hidden', 'true');
     });
-    var ad = document.getElementById('pb-joblog-ad');
-    if (ad) ad.remove();
-    window.__pbJoblogHiddenByActivity = true;
+    // keep the free JobLog ad visible (localized) while hiding nav links when not eligible
+    window.__pbJoblogHiddenByActivity = false;
   }
 
   function showJoblogLinks() {

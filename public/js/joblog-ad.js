@@ -3,17 +3,45 @@
 
   var SECONDS_KEY = 'pb_joblog_ad_seconds';
   var DISMISS_KEY = 'pb_joblog_ad_dismissed_at';
-  var LIMIT_SECONDS = 300;
+  var LIMIT_SECONDS = 120; // show sooner so users notice it
   var DAY_MS = 24 * 60 * 60 * 1000;
+
+  var COPY = {
+    rw: {
+      title: 'JobLog by Publistic',
+      text: 'Urashaka akazi cyangwa umukozi? Koresha JobLog ku buntu. Konti ya JobLog itandukanye na Publistic.',
+      cta: 'Fungura JobLog',
+      aria: 'Kwamamaza kwa JobLog',
+      close: 'Funga'
+    },
+    en: {
+      title: 'JobLog by Publistic',
+      text: 'Hiring or looking for work? Use JobLog for free. JobLog uses its own verified account, separate from Publistic.',
+      cta: 'Open JobLog',
+      aria: 'JobLog advertisement',
+      close: 'Dismiss'
+    },
+    fr: {
+      title: 'JobLog by Publistic',
+      text: 'Vous recrutez ou cherchez un emploi ? Utilisez JobLog gratuitement. Le compte JobLog est séparé de Publistic.',
+      cta: 'Ouvrir JobLog',
+      aria: 'Publicité JobLog',
+      close: 'Fermer'
+    }
+  };
+
+  function lang() {
+    try { return (window.I18n && window.I18n.getLang && window.I18n.getLang()) || localStorage.getItem('lang') || 'rw'; }
+    catch (e) { return 'rw'; }
+  }
+  function t() { return COPY[lang()] || COPY.rw; }
 
   function read(key) {
     try { return window.localStorage.getItem(key); } catch (error) { return null; }
   }
-
   function write(key, value) {
     try { window.localStorage.setItem(key, value); } catch (error) { /* storage unavailable */ }
   }
-
   function dismissedRecently() {
     var at = Number(read(DISMISS_KEY) || 0);
     return Boolean(at) && Date.now() - at < DAY_MS;
@@ -41,37 +69,38 @@
     if (banner) banner.remove();
   }
 
+  function applyCopy() {
+    var banner = document.getElementById('pb-joblog-ad');
+    if (!banner) return;
+    var copy = t();
+    banner.setAttribute('aria-label', copy.aria);
+    var title = banner.querySelector('[data-jl-title]');
+    var text = banner.querySelector('[data-jl-text]');
+    var link = banner.querySelector('[data-jl-link]');
+    var close = banner.querySelector('[data-jl-close]');
+    if (title) title.textContent = copy.title;
+    if (text) text.textContent = copy.text;
+    if (link) link.textContent = copy.cta;
+    if (close) close.setAttribute('aria-label', copy.close);
+  }
+
   function show() {
     if (window.__pbJoblogHiddenByActivity) return;
     if (document.getElementById('pb-joblog-ad') || dismissedRecently()) return;
     addStyles();
-
+    var copy = t();
     var banner = document.createElement('aside');
     banner.id = 'pb-joblog-ad';
     banner.setAttribute('role', 'dialog');
-    banner.setAttribute('aria-label', 'JobLog advertisement');
-
-    var title = document.createElement('strong');
-    title.textContent = 'JobLog by Publistic';
-
-    var text = document.createElement('span');
-    text.textContent = 'Hiring or looking for work? Use JobLog with its own verified accounts (separate from Publistic).';
-
-    var link = document.createElement('a');
-    link.href = '/joblog';
-    link.textContent = 'Open JobLog';
-
-    var close = document.createElement('button');
-    close.type = 'button';
-    close.setAttribute('aria-label', 'Dismiss');
-    close.textContent = 'x';
-    close.addEventListener('click', dismiss);
-
-    banner.appendChild(close);
-    banner.appendChild(title);
-    banner.appendChild(text);
-    banner.appendChild(link);
+    banner.setAttribute('aria-label', copy.aria);
+    banner.innerHTML =
+      '<button type="button" data-jl-close aria-label="' + copy.close + '">x</button>' +
+      '<strong data-jl-title></strong>' +
+      '<span data-jl-text></span>' +
+      '<a data-jl-link href="/joblog"></a>';
+    banner.querySelector('[data-jl-close]').addEventListener('click', dismiss);
     document.body.appendChild(banner);
+    applyCopy();
   }
 
   function tick() {
@@ -81,5 +110,6 @@
     if (seconds >= LIMIT_SECONDS) show();
   }
 
+  document.addEventListener('pb:languagechange', applyCopy);
   window.setInterval(tick, 1000);
 })();
