@@ -665,19 +665,50 @@ router.post('/notifications/read', joblogAuth, async (req, res) => {
 
 router.get('/jobs', joblogAuth, async (req, res) => {
   try {
-    const jobs = await q(
-       `SELECT j.id, j.employerId as employer_id,
-               COALESCE(u.businessName, u.name, 'Employer') as employer_name,
-               u.avatar as employer_avatar, u.location as employer_location,
-               u.latitude as employer_latitude, u.longitude as employer_longitude,
-               COALESCE(j.requiredDegree, '') as required_degree,
-               j.title, j.company, j.description, j.location,
-               COALESCE(j.salary, '') as salary, j.jobType as job_type,
-               LOWER(j.status) as status, j.createdAt as created_at
-        FROM Job j LEFT JOIN User u ON u.id=j.employerId
-        WHERE j.status='OPEN' ORDER BY j.createdAt DESC LIMIT 100`
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 100;
+    const offset = (page - 1) * limit;
+    const search = String(req.query.q || '').trim();
+    const searchLocation = String(req.query.location || '').trim();
+    const searchJobType = String(req.query.jobType || '').trim();
+
+    const whereConditions = ["j.status='OPEN'"];
+    const whereParams = [];
+
+    if (search) {
+      whereConditions.push(`(j.title LIKE ? OR j.company LIKE ? OR j.description LIKE ?)`);
+      const like = `%${search}%`;
+      whereParams.push(like, like, like);
+    }
+    if (searchLocation) {
+      whereConditions.push(`j.location LIKE ?`);
+      whereParams.push(`%${searchLocation}%`);
+    }
+    if (searchJobType) {
+      whereConditions.push(`j.jobType LIKE ?`);
+      whereParams.push(`%${searchJobType}%`);
+    }
+
+    const whereClause = whereConditions.join(' AND ');
+    const query = `
+      SELECT j.id, j.employerId as employer_id,
+             COALESCE(u.businessName, u.name, 'Employer') as employer_name,
+             u.avatar as employer_avatar, u.location as employer_location,
+             u.latitude as employer_latitude, u.longitude as employer_longitude,
+             COALESCE(j.requiredDegree, '') as required_degree,
+             j.title, j.company, j.description, j.location,
+             COALESCE(j.salary, '') as salary, j.jobType as job_type,
+             LOWER(j.status) as status, j.createdAt as created_at
+      FROM Job j LEFT JOIN User u ON u.id=j.employerId
+      WHERE ${whereClause}
+      ORDER BY j.createdAt DESC LIMIT ${limit} OFFSET ${offset}
+    `;
+    const jobs = await q(query, ...whereParams);
+    const jobsCount = await q(
+      `SELECT COUNT(*) as cnt FROM Job j LEFT JOIN User u ON u.id=j.employerId WHERE ${whereClause}`, ...whereParams
     );
-    res.json(jobs);
+    const total = jobsCount[0].cnt;
+    res.json({ jobs, total, page, limit });
   } catch (error) {
     console.error('JobLog jobs error:', error.message);
     res.status(500).json({ error: 'Could not load jobs.' });
@@ -697,12 +728,17 @@ router.post('/jobs', joblogAuth, requireEmployer, async (req, res) => {
       return res.status(400).json({ error: 'Please complete all required job fields.' });
     }
 
+    // ----- read the global approval flag (stored in SystemSetting) -----
+    const setting = await prisma.systemSetting.findFirst({ where: { key: 'job_approval_required' } });
+    const needApproval = setting && setting.value === 'true';
+    const initialStatus = needApproval ? 'PENDING' : 'OPEN';
+
     const id = randomUUID();
     const now = new Date().toISOString();
-    await x(
+     await x(
       `INSERT INTO Job (id,employerId,title,company,description,location,salary,jobType,requiredDegree,status,createdAt,updatedAt)
-       VALUES (?,?,?,?,?,?,?,?,?,'OPEN',?,?)`,
-      id, req.userId, title, company, description, location, salary || null, jobType, requiredDegree, now, now
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      id, req.userId, title, company, description, location, salary || null, jobType, requiredDegree, now, now, initialStatus
     );
     res.status(201).json({ message: 'Job published successfully.', jobId: id });
   } catch (error) {
@@ -724,6 +760,23 @@ router.delete('/jobs/:id', joblogAuth, requireEmployer, async (req, res) => {
   } catch (error) {
     console.error('JobLog close job error:', error.message);
     res.status(500).json({ error: 'Could not close job.' });
+  }
+});
+
+router.patch('/admin/jobs/:id/approve', joblogAuth, async (req, res) => {
+  try {
+    if (req.userRole !== 'ADMIN') {
+      return res.status(403).json({ error: 'Admin only.' });
+    }
+    const jobId = req.params.id;
+    const rows = await q('SELECT status FROM Job WHERE id=? LIMIT 1', jobId);
+    if (!rows[0]) return res.status(404).json({ error: 'Job not found.' });
+    const newStatus = rows[0].status === 'PENDING' ? 'OPEN' : 'PENDING';
+    await x('UPDATE Job SET status=?, updatedAt=? WHERE id=?', newStatus, new Date().toISOString(), jobId);
+    res.json({ message: `Job ${newStatus.toLowerCase()}d.`, jobId, status: newStatus });
+  } catch (error) {
+    console.error('Job approval error:', error.message);
+    res.status(500).json({ error: 'Could not update job status.' });
   }
 });
 
