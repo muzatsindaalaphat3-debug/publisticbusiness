@@ -78,6 +78,24 @@
           </a>
         </div>
 
+        <!-- Onboarding progress indicator -->
+        <div class="auth-progress mb-6" aria-live="polite" role="status">
+          <div class="progress-step active" data-step="1">
+            <span class="step-number">1</span>
+            <span class="step-label">Rola yubahire</span>
+          </div>
+          <span class="progress-line"></span>
+          <div class="progress-step" data-step="2">
+            <span class="step-number">2</span>
+            <span class="step-label">Ibi gikorwa</span>
+          </div>
+          <span class="progress-line"></span>
+          <div class="progress-step" data-step="3">
+            <span class="step-number">3</span>
+            <span class="step-label">Kubona mu buryo</span>
+          </div>
+        </div>
+
         <h2>Fungura konte</h2>
         <p class="sub">Biratwara iminota mike, kandi amakuru yawe aba yifashishijwe gusa kujya no kohereza ibicuruzwa.</p>
 
@@ -626,6 +644,81 @@
       });
     })();
   </script>
+<script>
+    // Onboarding progress indicator
+    (function () {
+      var steps = document.querySelectorAll('.progress-step');
+      var currentStep = 1;
+
+      function updateProgress(step) {
+        currentStep = step;
+        steps.forEach(function (s, i) {
+          if (i < step) {
+            s.classList.add('completed');
+            s.classList.remove('active');
+          } else if (i === step - 1) {
+            s.classList.add('active');
+            s.classList.remove('completed');
+          } else {
+            s.classList.remove('active', 'completed');
+          }
+        });
+        var line = document.querySelector('.progress-line');
+        if (line) {
+          line.style.width = ((step - 1) / (steps.length - 1) * 100) + '%';
+        }
+      }
+
+      // Role selection advances step
+      document.querySelectorAll('.role-card').forEach(function (card) {
+        card.addEventListener('click', function () {
+          var role = this.getAttribute('data-role') || (this.id === 'roleSeller' ? 'SELLER' : 'CLIENT');
+          // Store selected role for later use
+          window.selectedRole = role;
+          updateProgress(2);
+        });
+      });
+
+      // Form completion advances step (basic check)
+      function checkFormProgress() {
+        var name = document.getElementById('name');
+        var email = document.getElementById('email');
+        var phone = document.getElementById('phone');
+        var pass = document.getElementById('password');
+
+        var hasName = name && name.value.trim().length >= 2;
+        var hasEmail = email && EMAIL_RE.test(email.value.trim());
+        var hasPhone = phone && validPhone(phone.value);
+        var hasPass = pass && pass.value.length >= 8;
+
+        var allFilled = hasName && hasEmail && hasPhone && hasPass;
+        if (allFilled) {
+          updateProgress(3);
+        }
+        return allFilled;
+      }
+
+      var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      function validPhone(v) {
+        var raw = String(v == null ? '' : v).trim();
+        if (!raw || !/^\+?[0-9\s\-().]+$/.test(raw)) return '';
+        var digits = raw.replace(/\D/g, '');
+        if (digits.indexOf('250') === 0) digits = digits.slice(3);
+        if (digits.length === 9 && digits.charAt(0) !== '0') digits = '0' + digits;
+        return digits.length === 9 && /^0(78|79|72|73)\d{7}$/.test(digits);
+      }
+
+      ;[document.getElementById('name'), document.getElementById('email'), document.getElementById('phone'), document.getElementById('password')].forEach(function (el) {
+        if (el) el.addEventListener('input', checkFormProgress);
+      });
+
+      // Submit button text update based on role
+      var btnLabel = document.getElementById('regBtnLabel');
+      if (btnLabel) {
+        btnLabel.textContent = window.selectedRole === 'CLIENT' ? 'Fungura Konte' : 'Fungura Konte (Iminsi 7 yubusa)';
+      }
+    })();
+</script>
 <script src="/js/ai-assistant.js" defer></script>
   <script src="/js/i18n.js"></script>
   <script src="/js/control-center.js"></script>
@@ -633,4 +726,3 @@
   <script src="/js/joblog-ad.js" defer></script>
   <script src="/js/joblog-visibility.js" defer></script>
 </body>
-</html>

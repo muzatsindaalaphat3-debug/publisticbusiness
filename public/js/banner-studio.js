@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
   'use strict';
 
   var state = {
@@ -7,6 +7,8 @@
     selectedIds: [],
     images: [],
     selectedImageByProduct: {},
+    mediaPhotos: [],
+    selectedMediaUrl: '',
     format: 'post',
     theme: 'midnight',
     touched: {},
@@ -343,12 +345,12 @@
       '<button type="button" class="poster-tool" onclick="addPosterBadge(\'FREE DELIVERY\')" title="Free delivery badge">FREE</button>' +
       '<button type="button" class="poster-tool" onclick="addPosterCta()" title="Call to action">CTA</button>' +
       '<button type="button" class="poster-tool" onclick="addPosterContact()" title="WhatsApp contact badge">WA</button>' +
-      '<button type="button" class="poster-tool" onclick="addPosterShape(\'rect\')" title="Rectangle">▭</button>' +
-      '<button type="button" class="poster-tool" onclick="addPosterShape(\'circle\')" title="Circle">●</button>' +
-      '<button type="button" class="poster-tool" onclick="addPosterShape(\'triangle\')" title="Triangle">▲</button>' +
-      '<button type="button" class="poster-tool" onclick="addPosterShape(\'frame\')" title="Frame">▢</button>' +
+      '<button type="button" class="poster-tool" onclick="addPosterShape(\'rect\')" title="Rectangle">â–­</button>' +
+      '<button type="button" class="poster-tool" onclick="addPosterShape(\'circle\')" title="Circle">â—</button>' +
+      '<button type="button" class="poster-tool" onclick="addPosterShape(\'triangle\')" title="Triangle">â–²</button>' +
+      '<button type="button" class="poster-tool" onclick="addPosterShape(\'frame\')" title="Frame">â–¢</button>' +
       '<button type="button" class="poster-tool" onclick="addPosterImage()" title="Add product image">IMG</button>' +
-      '<button type="button" class="poster-tool poster-tool-danger" onclick="posterLayerAction(\'delete\')" title="Delete selected">⌫</button>' +
+      '<button type="button" class="poster-tool poster-tool-danger" onclick="posterLayerAction(\'delete\')" title="Delete selected">âŒ«</button>' +
       '</div>';
   }
 
@@ -390,6 +392,8 @@
     state.elements = [];
     state.selectedId = null;
     state.edited = false;
+    state.mediaPhotos = [];
+    state.selectedMediaUrl = '';
     window.__posterLibrary = banners;
 
     var initial = state.products[0] || {};
@@ -453,14 +457,32 @@
         '</div>' +
 
         '<div class="bg-white rounded-2xl p-5 shadow-sm mt-6">' +
+          '<div class="mb-5 rounded-xl border border-slate-200 p-4 bg-slate-50">' +
+            '<div class="flex items-start justify-between gap-3 flex-wrap">' +
+              '<div>' +
+                '<p class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1" data-i18n="flyer.mediaTitle">Media Photos</p>' +
+                '<p class="text-xs text-slate-500" data-i18n="flyer.mediaHint">Choose an uploaded product photo to create an AI flyer.</p>' +
+              '</div>' +
+              '<div class="flex gap-2 flex-wrap">' +
+                '<button type="button" onclick="pickBannerMediaPhoto()" class="btn-secondary text-sm" data-i18n="flyer.choosePhoto">Choose photo</button>' +
+                '<label class="btn-secondary text-sm cursor-pointer" style="margin:0">' +
+                  '<span data-i18n="flyer.uploadPhoto">Upload photo</span>' +
+                  '<input type="file" accept="image/*" class="hidden" onchange="uploadBannerMediaPhoto(this)">' +
+                '</label>' +
+                '<button type="button" onclick="aiFlyerFromMedia()" class="btn-primary text-sm" data-i18n="flyer.aiFlyer">AI Flyer (free tone)</button>' +
+              '</div>' +
+            '</div>' +
+            '<div id="bannerMediaStatus" class="text-xs text-slate-500 mt-2"></div>' +
+            '<div id="bannerMediaPicker" class="hidden mt-3 grid grid-cols-3 sm:grid-cols-6 gap-2"></div>' +
+          '</div>' +
           productPicker +
           '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">' +
             '<div>' +
               '<label class="block text-xs font-bold text-slate-600 mb-1" for="bannerFormat">Canvas preset</label>' +
               '<select id="bannerFormat" onchange="setBannerFormat(this.value)" class="input-field">' +
-                '<option value="post">Square post &middot; 1080 × 1080</option>' +
-                '<option value="wide">Landscape &middot; 1200 × 630</option>' +
-                '<option value="story">Story / reel &middot; 1080 × 1920</option>' +
+                '<option value="post">Square post &middot; 1080 Ã— 1080</option>' +
+                '<option value="wide">Landscape &middot; 1200 Ã— 630</option>' +
+                '<option value="story">Story / reel &middot; 1080 Ã— 1920</option>' +
               '</select>' +
             '</div>' +
             '<div>' +
@@ -715,7 +737,7 @@
         '<span class="poster-handle poster-handle-ne" data-handle="ne"></span>' +
         '<span class="poster-handle poster-handle-sw" data-handle="sw"></span>' +
         '<span class="poster-handle poster-handle-se" data-handle="se"></span>' +
-        '<span class="poster-handle poster-handle-rotate" data-handle="rotate">↻</span>';
+        '<span class="poster-handle poster-handle-rotate" data-handle="rotate">â†»</span>';
     }
     return '<div class="' + classes + '" data-id="' + escapeAttr(element.id) + '" style="' + style + '">' +
       '<div class="poster-el-content">' + content + '</div>' + handles + '</div>';
@@ -992,8 +1014,8 @@
         lines.push(line);
         if (lines.length === maxLines) {
           var last = lines[lines.length - 1];
-          while (last.length > 1 && ctx.measureText(last + '…').width > maxWidth) last = last.slice(0, -1);
-          lines[lines.length - 1] = last + '…';
+          while (last.length > 1 && ctx.measureText(last + 'â€¦').width > maxWidth) last = last.slice(0, -1);
+          lines[lines.length - 1] = last + 'â€¦';
           return lines;
         }
         line = words[i];
@@ -1159,7 +1181,7 @@
     }
     var available = w - 34 * unit - dot;
     var fitted = text;
-    while (fitted.length > 2 && ctx.measureText(fitted).width > available) fitted = fitted.slice(0, -2) + '…';
+    while (fitted.length > 2 && ctx.measureText(fitted).width > available) fitted = fitted.slice(0, -2) + 'â€¦';
     ctx.fillText(fitted, x + 18 * unit + dot, y + h / 2, available);
     ctx.restore();
   }
@@ -1538,7 +1560,170 @@
   window.markBannerField = markBannerField;
   window.queueBannerRender = queueBannerRender;
   window.generateBanner = generateBanner;
+  function tFlyer(key, fallback) {
+    if (window.I18n && typeof window.I18n.t === 'function') return window.I18n.t(key, fallback || key);
+    return fallback || key;
+  }
+
+  function setBannerMediaStatus(message, error) {
+    var el = document.getElementById('bannerMediaStatus');
+    if (!el) return;
+    el.textContent = message || '';
+    el.style.color = error ? '#dc2626' : '#64748b';
+  }
+
+  async function loadBannerMediaPhotos(force) {
+    if (state.mediaPhotos.length && !force) return state.mediaPhotos;
+    var res = await fetch('/api/media', { headers: authHeaders() });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error(data.error || 'Failed to load media');
+    state.mediaPhotos = (data.media || []).filter(function (m) { return m && m.mediaType === 'image' && m.url; });
+    return state.mediaPhotos;
+  }
+
+  function renderBannerMediaPicker() {
+    var el = document.getElementById('bannerMediaPicker');
+    if (!el) return;
+    if (!state.mediaPhotos.length) {
+      el.innerHTML = '<div class="col-span-full text-xs text-slate-400">' + escapeText(tFlyer('flyer.noMedia', 'No media photos yet. Upload one or add product media first.')) + '</div>';
+      return;
+    }
+    el.innerHTML = state.mediaPhotos.slice(0, 18).map(function (m) {
+      var url = bannerImageUrl(m.url);
+      var active = state.selectedMediaUrl === m.url;
+      return '<button type="button" onclick="selectBannerMediaPhoto(\'' + escapeAttr(m.url) + '\')" class="rounded-lg overflow-hidden border ' + (active ? 'border-brand-500 ring-2 ring-brand-200' : 'border-slate-200') + '" title="' + escapeAttr(m.caption || m.url) + '" style="padding:0;background:#fff">' +
+        '<img src="' + escapeAttr(url) + '" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">' +
+      '</button>';
+    }).join('');
+  }
+
+  async function pickBannerMediaPhoto() {
+    var picker = document.getElementById('bannerMediaPicker');
+    if (picker && !picker.classList.contains('hidden') && state.mediaPhotos.length) {
+      picker.classList.add('hidden');
+      return;
+    }
+    try {
+      setBannerMediaStatus(tFlyer('common.loading', 'Loading...'));
+      await loadBannerMediaPhotos(true);
+      if (picker) picker.classList.remove('hidden');
+      renderBannerMediaPicker();
+      setBannerMediaStatus(state.selectedMediaUrl ? '' : tFlyer('flyer.mediaHint', 'Choose an uploaded product photo to create an AI flyer.'));
+    } catch (err) {
+      setBannerMediaStatus(err.message || 'Failed', true);
+    }
+  }
+
+  async function selectBannerMediaPhoto(url) {
+    state.selectedMediaUrl = url;
+    var picker = document.getElementById('bannerMediaPicker');
+    if (picker) picker.classList.remove('hidden');
+    renderBannerMediaPicker();
+    await setBannerMediaAsPosterImage(url);
+    setBannerMediaStatus('');
+  }
+
+  async function setBannerMediaAsPosterImage(url) {
+    var src = bannerImageUrl(url);
+    var img = await loadBannerImage(src);
+    if (!img) { note(tFlyer('flyer.aiFlyerFailed', 'Could not load image.'), true); return; }
+    state.imageCache[url] = img;
+    ensureElements();
+    var imageEls = state.elements.filter(function (el) { return el.type === 'image'; });
+    if (imageEls[0]) {
+      imageEls[0].src = url;
+      imageEls[0].name = 'Media photo';
+      state.selectedId = imageEls[0].id;
+    } else {
+      var element = makeElement('image', { x: 0.28, y: 0.2, w: 0.44, h: 0.38, src: url, name: 'Media photo', radius: 28, shadow: 34, zoom: 1, opacity: 1, blend: 'normal', fit: 'cover' });
+      state.selectedId = element.id;
+    }
+    markEdited();
+    generateBanner();
+  }
+
+  async function uploadBannerMediaPhoto(input) {
+    var file = input && input.files && input.files[0];
+    if (!file) return;
+    if (!file.type || file.type.indexOf('image/') !== 0) { setBannerMediaStatus('Select an image file.', true); input.value=''; return; }
+    var form = new FormData();
+    form.append('file', file);
+    try {
+      setBannerMediaStatus(tFlyer('flyer.uploading', 'Uploading...'));
+      var res = await fetch('/api/media/upload', { method: 'POST', headers: { 'Authorization': 'Bearer ' + getToken() }, body: form });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      var url = (data.media && data.media.url) || data.url;
+      if (url) {
+        state.mediaPhotos.unshift({ id: data.media && data.media.id, mediaType: 'image', url: url, caption: file.name });
+        state.selectedMediaUrl = url;
+        var picker = document.getElementById('bannerMediaPicker');
+        if (picker) picker.classList.remove('hidden');
+        renderBannerMediaPicker();
+        await setBannerMediaAsPosterImage(url);
+      }
+      setBannerMediaStatus(tFlyer('common.success', 'Success'));
+    } catch (err) {
+      setBannerMediaStatus(err.message || 'Upload failed', true);
+    } finally {
+      input.value = '';
+    }
+  }
+
+  async function aiFlyerFromMedia() {
+    try {
+      if (!state.selectedMediaUrl && state.mediaPhotos.length === 0) await loadBannerMediaPhotos(true);
+      var url = state.selectedMediaUrl || (state.mediaPhotos[0] && state.mediaPhotos[0].url);
+      if (!url) { setBannerMediaStatus(tFlyer('flyer.noMedia', 'No media photos yet. Upload one or add product media first.'), true); return; }
+      if (state.selectedMediaUrl !== url) await selectBannerMediaPhoto(url);
+      var title = value('bannerTitle') || (state.products[0] && state.products[0].name) || 'Product';
+      var desc = (state.products.find(function(p){ return state.selectedIds.indexOf(p.id)!==-1; }) || {}).description || title;
+      setBannerMediaStatus(tFlyer('common.loading', 'Loading...'));
+      var btn = document.querySelector('#aiFlyerBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.style.opacity = '.7';
+      }
+      var res = await fetch('/api/ai/generate-caption', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ productName: title, description: desc, tone: 'friendly', includeCta: true, includeHashtags: false, businessName: value('bannerBrand') || '', price: value('bannerPrice') || '', currency: value('bannerCurrency') || 'RWF' })
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (btn) {
+        btn.disabled = false;
+        btn.style.opacity = '';
+      }
+      if (!res.ok) throw new Error(data.error || 'AI failed');
+      var caption = String(data.caption || '').trim();
+      if (caption) {
+        var firstLine = caption.split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean)[0] || title;
+        var tag = caption.split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean)[1] || firstLine;
+        var titleEl = document.getElementById('bannerTitle');
+        var tagEl = document.getElementById('bannerTagline');
+        if (titleEl && !titleEl.value.trim()) titleEl.value = title;
+        if (tagEl) tagEl.value = tag.slice(0, 120);
+        markEdited();
+        generateBanner();
+      }
+      setBannerMediaStatus(tFlyer('flyer.aiFlyerDone', 'AI Flyer is ready.'));
+    } catch (err) {
+      var errorMsg = err.message || tFlyer('flyer.aiFlyerFailed', 'AI Flyer failed. Please try again.');
+      setBannerMediaStatus(errorMsg, true);
+    } finally {
+      var btn = document.querySelector('#aiFlyerBtn');
+      if (btn) {
+        btn.disabled = false;
+        btn.style.opacity = '';
+      }
+    }
+  }
+
   window.suggestBannerCopy = suggestBannerCopy;
+  window.pickBannerMediaPhoto = pickBannerMediaPhoto;
+  window.selectBannerMediaPhoto = selectBannerMediaPhoto;
+  window.uploadBannerMediaPhoto = uploadBannerMediaPhoto;
+  window.aiFlyerFromMedia = aiFlyerFromMedia;
   window.downloadBanner = downloadBanner;
   window.saveBanner = saveBanner;
   window.deleteBanner = deleteBanner;
@@ -1556,3 +1741,7 @@
   window.alignPosterElement = alignPosterElement;
   window.posterLayerAction = posterLayerAction;
 })();
+
+
+
+

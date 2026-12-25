@@ -287,6 +287,64 @@ body {
 .auth-alert.error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
 .auth-alert.success { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
 
+/* ---------- Onboarding progress indicator ---------- */
+.auth-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+.auth-progress .progress-step {
+  flex: 0 0 33.333%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #6b7280;
+  transition: color 0.2s;
+}
+.auth-progress .progress-step.active {
+  color: #1d4ed8;
+}
+.auth-progress .progress-step.completed {
+  color: #059669;
+}
+.auth-progress .progress-step .step-number {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  margin-bottom: 4px;
+  transition: background 0.2s, color 0.2s;
+}
+.auth-progress .progress-step.active .step-number {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+.auth-progress .progress-step.completed .step-number {
+  background: #059669;
+  color: #ffffff;
+}
+.auth-progress .step-label {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+}
+.auth-progress .progress-line {
+  flex: 1;
+  height: 2px;
+  background: #e2e8f0;
+  margin: 0 8px;
+}
+.auth-progress [role="status"]:focus-visible .progress-step:not(.active):not(.completed) {
+  outline: 2px solid #bfdbfe;
+  outline-offset: 2px;
+}
+
 /* ---------- Fields ---------- */
 form { margin-top: 18px; }
 .field { margin-top: 16px; }
