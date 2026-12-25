@@ -207,6 +207,13 @@ router.post('/checkout', authMiddleware, async (req, res) => {
       environment: PAYPACK_CASHIN_ENVIRONMENT,
       reference: checkoutReference
     });
+    await audit({
+      actorId: req.userId,
+      action: 'payment.cashin_initiated',
+      targetType: 'Transaction',
+      targetId: paypackReference,
+      metadata: { amount: numericAmount, reference: checkoutReference, phone: normalizedPhone }
+    });
   } catch (err) {
     console.error('[PAYMENTS] Paypack cash-in failed:', err.message);
     const actionable = ['PAYPACK_NUMBER_NOT_APPROVED', 'PAYPACK_MERCHANT_BALANCE', 'PAYPACK_AUTH_FAILED'];
@@ -223,6 +230,13 @@ router.post('/checkout', authMiddleware, async (req, res) => {
       amount: numericAmount,
       reference: paypackReference,
       metadata: { ...metadata, phone: normalizedPhone, checkoutReference }
+    });
+    await audit({
+      actorId: req.userId,
+      action: 'payment.cashin_recorded',
+      targetType: 'Transaction',
+      targetId: transaction.id,
+      metadata: { reference: paypackReference, amount: numericAmount, userId: targetUserId }
     });
     return res.status(201).json({
       success: true,
@@ -916,60 +930,96 @@ router.post('/paypack-webhook', async (req, res) => {
             status: data.status
           }
         });
+        await audit({
+          actorId: user.id,
+          action: 'payment.event.created',
+          targetType: 'PaymentEvent',
+          targetId: ref,
+          metadata: { provider: 'paypack', eventType: data.kind, amount, status: data.status }
+        });
 
         // Real money is now held by Paypack on the platform's behalf.
-        await increaseMerchantBalance(tx, amount);
+// Real money is now held by Paypack on the platform's behalf.
+  const balanceChange = await increaseMerchantBalance(tx, amount);
+  await audit({
+    actorId: user.id,
+    action: 'payment.merchant_balance.incremented',
+    targetType: 'User',
+    targetId: user.id,
+    metadata: { amount, previousBalance: balanceChange.previousBalance, newBalance: balanceChange.newBalance }
+  });
 
         let creditAmount = amount;
         let description;
 
-        if (isDailyDeposit && dailyDays > 0) {
-          const extra = amount - dailyCharge;
-          description = `Daily access - ${dailyDays} day(s) at ${dailyRate} RWF/day (${phone})`;
-          const metadata = safeMetadata({
-            ...pendingMetadata,
-            source: 'daily_deposit',
-            planCode: 'DAILY',
-            days: dailyDays,
-            dailyRate
-          });
-
-          if (pending) {
-            await tx.transaction.update({
-              where: { id: pending.id },
-              data: { amount: dailyCharge, type: 'subscription', status: 'completed', description, metadata }
+          if (isDailyDeposit && dailyDays > 0) {
+            const extra = amount - dailyCharge;
+            description = `Daily access - ${dailyDays} day(s) at ${dailyRate} RWF/day (${phone})`;
+            const metadata = safeMetadata({
+              ...pendingMetadata,
+              source: 'daily_deposit',
+              planCode: 'DAILY',
+              days: dailyDays,
+              dailyRate
             });
-          } else {
-            await tx.transaction.create({
-              data: {
-                userId: user.id,
-                amount: dailyCharge,
-                type: 'subscription',
-                description,
-                status: 'completed',
-                provider: 'paypack',
-                reference: ref,
-                metadata
-              }
-            });
-          }
 
-          if (extra > 0) {
-            await tx.user.update({ where: { id: user.id }, data: { walletBalance: { increment: extra } } });
-            await tx.transaction.create({
-              data: {
-                userId: user.id,
-                amount: extra,
-                type: 'topup',
-                description: `Extra amount from daily deposit - ${extra} RWF (${phone})`,
-                status: 'completed',
-                provider: 'paypack',
-                reference: `${ref}-extra`
-              }
-            });
-          }
+            if (pending) {
+              await tx.transaction.update({
+                where: { id: pending.id },
+                data: { amount: dailyCharge, type: 'subscription', status: 'completed', description, metadata }
+              });
+              await audit({
+                actorId: user.id,
+                action: 'payment.transaction.updated',
+                targetType: 'Transaction',
+                targetId: pending.id,
+                metadata: { reference: ref, amount: dailyCharge, type: 'subscription', status: 'completed' }
+              });
+            } else {
+              await tx.transaction.create({
+                data: {
+                  userId: user.id,
+                  amount: dailyCharge,
+                  type: 'subscription',
+                  description,
+                  status: 'completed',
+                  provider: 'paypack',
+                  reference: ref,
+                  metadata
+                }
+              });
+              await audit({
+                actorId: user.id,
+                action: 'payment.transaction.created',
+                targetType: 'Transaction',
+                targetId: ref,
+                metadata: { reference: ref, amount: dailyCharge, type: 'subscription', status: 'completed' }
+              });
+            }
 
-          const activation = await activateDailySubscription({
+            if (extra > 0) {
+              await tx.user.update({ where: { id: user.id }, data: { walletBalance: { increment: extra } } });
+              await tx.transaction.create({
+                data: {
+                  userId: user.id,
+                  amount: extra,
+                  type: 'topup',
+                  description: `Extra amount from daily deposit - ${extra} RWF (${phone})`,
+                  status: 'completed',
+                  provider: 'paypack',
+                  reference: `${ref}-extra`
+                }
+              });
+              await audit({
+                actorId: user.id,
+                action: 'payment.transaction.created',
+                targetType: 'Transaction',
+                targetId: `${ref}-extra`,
+                metadata: { reference: `${ref}-extra`, amount: extra, type: 'topup', status: 'completed' }
+              });
+            }
+
+            const activation = await activateDailySubscription({
             userId: user.id,
             days: dailyDays,
             pricePaid: dailyCharge,
@@ -990,47 +1040,61 @@ router.post('/paypack-webhook', async (req, res) => {
           };
         }
 
-        if (shouldActivate) {
-          const extra = amount - plan.priceRwf;
-          description = `Paypack ${plan.name} plan payment confirmed - ${plan.priceRwf} RWF (${phone})`;
+          if (shouldActivate) {
+            const extra = amount - plan.priceRwf;
+            description = `Paypack ${plan.name} plan payment confirmed - ${plan.priceRwf} RWF (${phone})`;
 
-          if (extra > 0) {
-            // Overpayment goes to the wallet instead of being lost.
-            await tx.user.update({ where: { id: user.id }, data: { walletBalance: { increment: extra } } });
-            creditAmount = extra;
-          }
+            if (extra > 0) {
+              // Overpayment goes to the wallet instead of being lost.
+              await tx.user.update({ where: { id: user.id }, data: { walletBalance: { increment: extra } } });
+              creditAmount = extra;
+            }
 
-          if (pending) {
-            await tx.transaction.update({
-              where: { id: pending.id },
-              data: { amount: plan.priceRwf, status: 'completed', description }
+            if (pending) {
+              await tx.transaction.update({
+                where: { id: pending.id },
+                data: { amount: plan.priceRwf, status: 'completed', description }
+              });
+              await audit({
+                actorId: user.id,
+                action: 'payment.transaction.updated',
+                targetType: 'Transaction',
+                targetId: pending.id,
+                metadata: { reference: ref, amount: plan.priceRwf, type: 'subscription', status: 'completed' }
+              });
+            }
+
+            const activation = await activateSubscription({
+              userId: user.id,
+              planCode: plan.code,
+              pricePaid: plan.priceRwf,
+              transactionId: pending?.id || null,
+              tx
             });
+
+            if (extra > 0) {
+              await tx.transaction.create({
+                data: {
+                  userId: user.id,
+                  amount: extra,
+                  type: 'topup',
+                  description: `Extra amount from plan payment - ${extra} RWF (${phone})`,
+                  status: 'completed',
+                  provider: 'paypack',
+                  reference: `${ref}-overpay`
+                }
+              });
+              await audit({
+                actorId: user.id,
+                action: 'payment.transaction.created',
+                targetType: 'Transaction',
+                targetId: `${ref}-overpay`,
+                metadata: { reference: `${ref}-overpay`, amount: extra, type: 'topup', status: 'completed' }
+              });
+            }
+
+            return { duplicate: false, subscription: activation.subscription, plan, creditAmount, extra };
           }
-
-          const activation = await activateSubscription({
-            userId: user.id,
-            planCode: plan.code,
-            pricePaid: plan.priceRwf,
-            transactionId: pending?.id || null,
-            tx
-          });
-
-          if (extra > 0) {
-            await tx.transaction.create({
-              data: {
-                userId: user.id,
-                amount: extra,
-                type: 'topup',
-                description: `Extra amount from plan payment - ${extra} RWF (${phone})`,
-                status: 'completed',
-                provider: 'paypack',
-                reference: `${ref}-overpay`
-              }
-            });
-          }
-
-          return { duplicate: false, subscription: activation.subscription, plan, creditAmount, extra };
-        }
 
         // Normal top-up (or plan payment that was too small).
         const updated = await tx.user.update({
@@ -1047,6 +1111,13 @@ router.post('/paypack-webhook', async (req, res) => {
             where: { id: pending.id },
             data: { status: 'completed', description, ...(pendingPlanCode && { type: 'topup' }) }
           });
+          await audit({
+            actorId: user.id,
+            action: 'payment.transaction.updated',
+            targetType: 'Transaction',
+            targetId: pending.id,
+            metadata: { reference: ref, amount, type: pendingPlanCode ? 'topup_small' : 'topup', status: 'completed' }
+          });
         } else {
           await tx.transaction.create({
             data: {
@@ -1058,6 +1129,13 @@ router.post('/paypack-webhook', async (req, res) => {
               provider: 'paypack',
               reference: ref
             }
+          });
+          await audit({
+            actorId: user.id,
+            action: 'payment.transaction.created',
+            targetType: 'Transaction',
+            targetId: ref,
+            metadata: { reference: ref, amount, type: pendingPlanCode ? 'topup_small' : 'topup', status: 'completed' }
           });
         }
 

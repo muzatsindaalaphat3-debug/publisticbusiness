@@ -31,7 +31,7 @@ async function increaseMerchantBalance(db, amount) {
     update: { value: String(next), description: DESCRIPTION },
     create: { key: MERCHANT_BALANCE_KEY, value: String(next), description: DESCRIPTION }
   });
-  return next;
+  return { previousBalance: current, newBalance: next };
 }
 
 async function reserveMerchantBalance(db, amount) {
