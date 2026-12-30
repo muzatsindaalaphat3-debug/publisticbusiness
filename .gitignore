@@ -6,3 +6,57 @@ public/uploads/*
 dist/
 *.log
 .DS_Store
+# Local environment and secrets
+.env
+.env.*
+
+!.env.example
+
+# Local databases and backups
+*.db
+*.sqlite
+*.sqlite3
+*.db-*
+*.db.backup*
+
+# Local logs and test outputs
+*.log
+*-out.txt
+*-err.txt
+stdout.txt
+stderr.txt
+server_output.txt
+test-output.txt
+test_output.txt
+test_results*.txt
+dev-output.txt
+
+# Local audit and temporary files
+*.diff.txt
+*_diff.txt
+*_worddiff.txt
+*_utf8.txt
+dirlist.txt
+filelist.txt
+pubfilelist.txt
+srcfilelist.txt
+viewfilelist.txt
+clean_filelist.txt
+
+# Temporary files accidentally created by command execution
+/node
+/npx
+/powershell
+/set
+/{
+/deserializeFields(params.model
+/serializeFields(params.model
+/prisma.$executeRawUnsafe(sql
+/prisma.$queryRawUnsafe(sql
+# Local database inspection and migration scripts
+/_count.js
+/_migrate.js
+
+# Accidental empty temporary files
+/cb(null
+/column.name)

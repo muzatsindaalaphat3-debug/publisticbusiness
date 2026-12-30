@@ -1,0 +1,1 @@
+node --test "C:\Users\hp\OneDrive\Desktop\publistic-business\test\core.test.js"

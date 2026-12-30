@@ -94,10 +94,6 @@ function safeChannelImage(value) {
   if (/^https?:\/\/(?!localhost|127\.0\.0\.1)/i.test(url) && !/^https:\/\//i.test(url)) return '';
   return url;
 }
-function youtubeChannelFrameHTML() {
-  return '<video src="/videos/primal-production-gallery.mp4#t=2" class="w-full h-full object-cover" muted playsinline preload="metadata" aria-label="YouTube channel image"></video>';
-}
-
 // --- Section router ---
 function showSection(section) {
   // Guard: warn before leaving Settings with unsaved changes
@@ -105,6 +101,12 @@ function showSection(section) {
     if (!confirm('Hari impinduka zitabikitse. Ushaka kuzitandukanya?')) return;
     window.__settingsDirty = false;
   }
+
+  if (section === 'create' && currentSection !== 'create' && !window.__openingEditedDraft) {
+    if (editingPostId) clearStudioDraft();
+    editingPostId = null;
+  }
+  if (currentSection === 'create' && section !== 'create') editingPostId = null;
 
   document.querySelectorAll('.sidebar-link').forEach(function (el) {
     el.classList.toggle('active', el.dataset.section === section);
@@ -122,7 +124,6 @@ function showSection(section) {
     social: renderSocial,
     wallet: renderWallet,
     referrals: renderReferrals,
-    banners: renderBanners,
     products: renderProducts,
     orders: renderOrders,
     settings: renderSettings,
@@ -169,6 +170,13 @@ function loadingHTML(msg) {
   '</div>';
 }
 
+function loadingHTMLSmall(msg) {
+  return '<div class="flex items-center justify-center py-8 text-sm text-gray-400">' +
+    '<div class="w-8 h-8 rounded-full border-2 border-brand-100 border-t-brand-500 animate-spin"></div>' +
+    '<span>' + (msg || 'Kurura...') + '</span>' +
+  '</div>';
+}
+
 // --- Attractive splash shown while the Post Studio loads ---
 function studioSplashHTML() {
   return '<div class="studio-splash">' +
@@ -193,6 +201,23 @@ function studioTileFlash(el) {
   setTimeout(function () { el.classList.remove('sel-flash'); }, 600);
 }
 
+function dashNumLarge(n) {
+  if (n == null || isNaN(Number(n))) return '0';
+  n = Number(n);
+  if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'K';
+  return String(Math.round(n));
+}
+
+// Mobile-friendly number formatting
+function dashNumMobile(n) {
+  if (n == null || isNaN(Number(n))) return '0';
+  n = Number(n);
+  if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (n >= 1000) return (n / 1000) + 'K';
+  return String(Math.round(n));
+}
+
 // --- Section-specific skeleton helpers ---
 function skeletonOverview() {
   return '<div class="fade-in">' +
@@ -213,9 +238,21 @@ function skeletonOverview() {
     '<div class="bg-white rounded-2xl p-6 shadow-sm">' +
       '<div class="h-5 w-56 bg-gray-200 rounded animate-pulse mb-4"></div>' +
       Array(3).fill(0).map(function() {
-        return '<div class="flex items-center justify-between py-3" style="border-bottom:1px solid #f1f5f9"><div><div class="h-4 w-48 bg-gray-200 rounded animate-pulse mb-1"></div><div class="h-3 w-24 bg-gray-100 rounded animate-pulse"></div></div><div class="h-5 w-20 bg-gray-200 rounded animate-pulse"></div></div>';
+        return '<div class="flex items-center justify-between py-3" style="border-bottom:1px solid #f1f5f9"><div><div class="h-4 w-48 bg-gray-200 rounded animate-pulse mb-1"></div><div class="h-3 w-24 bg-gray-100 rounded animate-pulse"></div></div><div class="h-5 w-20 bg-gray-100 rounded animate-pulse"></div></div>';
       }).join('') +
     '</div></div>';
+}
+
+function skeletonOverviewMobile() {
+  return '<div class="fade-in">' +
+    '<div class="space-y-4">' +
+      '<div class="stat-card-mobile"><div class="h-6 w-12 bg-gray-200 rounded-xl animate-pulse mb-2"></div><div class="h-4 w-20 bg-gray-100 rounded animate-pulse"></div></div>' +
+      '<div class="stat-card-mobile"><div class="h-6 w-12 bg-gray-200 rounded-xl animate-pulse mb-2"></div><div class="h-4 w-20 bg-gray-100 rounded animate-pulse"></div></div>' +
+      '<div class="stat-card-mobile"><div class="h-6 w-12 bg-gray-200 rounded-xl animate-pulse mb-2"></div><div class="h-4 w-20 bg-gray-100 rounded animate-pulse"></div></div>' +
+      '<div class="stat-card-mobile"><div class="h-6 w-12 bg-gray-200 rounded-xl animate-pulse mb-2"></div><div class="h-4 w-20 bg-gray-100 rounded animate-pulse"></div></div>' +
+      '<div class="stat-card-mobile"><div class="h-6 w-12 bg-gray-200 rounded-xl animate-pulse mb-2"></div><div class="h-4 w-20 bg-gray-100 rounded animate-pulse"></div></div>' +
+    '</div>' +
+  '</div>';
 }
 
 function skeletonPosts() {
@@ -291,6 +328,18 @@ function skeletonWallet() {
         return '<div class="flex items-center gap-3 py-3" style="border-bottom:1px solid #f1f5f9"><div class="w-10 h-10 bg-gray-200 rounded-full animate-pulse"></div><div class="flex-1"><div class="h-4 w-48 bg-gray-200 rounded animate-pulse mb-1"></div><div class="h-3 w-24 bg-gray-100 rounded animate-pulse"></div></div><div class="h-5 w-20 bg-gray-200 rounded animate-pulse"></div></div>';
       }).join('') +
     '</div></div>';
+}
+
+function skeletonWalletMobile() {
+  return '<div class="fade-in">' +
+    '<div class="space-y-3">' +
+      '<div class="rounded-2xl p-4 bg-gray-200 animate-pulse" style="height:80px"></div>' +
+      '<div class="rounded-2xl p-4 bg-gray-100 animate-pulse" style="height:60px"></div>' +
+      '<div class="rounded-2xl p-4 bg-gray-200 animate-pulse" style="height:80px"></div>' +
+      '<div class="rounded-2xl p-4 bg-gray-100 animate-pulse" style="height:60px"></div>' +
+      '<div class="rounded-2xl p-4 bg-gray-200 animate-pulse" style="height:80px"></div>' +
+    '</div>' +
+  '</div>';
 }
 
 function skeletonBanners() {
@@ -479,10 +528,7 @@ function dashFilteredActivity() {
   return dashboardState.activity.filter(function (item) { return item.category === filter; });
 }
 
-function renderActivityFeed(highlightId) {
-  var list = document.getElementById('dashActivityFeed');
-  if (!list) return;
-
+function renderActivityListHTML() {
   var items = dashFilteredActivity();
   if (!items.length) {
     var message = !dashboardState.loaded
@@ -492,15 +538,19 @@ function renderActivityFeed(highlightId) {
         : dashboardState.filter === 'all'
           ? 'Nta bikorwa birabaho. Tangira uposte cyangwa usangize ibicuruzwa.'
           : 'Nta bikorwa muri iyi filter.';
-    list.innerHTML = '<div class="activity-empty">' +
+    return '<div class="activity-empty">' +
       (window.IconLoader ? window.IconLoader.icon('sparkles') : '') +
       '<p>' + escHTML(message) + '</p>' +
       (dashboardState.feedError ? '<button type="button" class="activity-btn ok" onclick="refreshDashboard(false)">Ongera ugerageze</button>' : '') +
     '</div>';
-    return;
   }
+  return items.map(activityItemHTML).join('');
+}
 
-  list.innerHTML = items.map(activityItemHTML).join('');
+function renderActivityFeed(highlightId) {
+  var list = document.getElementById('dashActivityFeed');
+  if (!list) return;
+  list.innerHTML = renderActivityListHTML();
   if (highlightId) {
     var children = list.children;
     for (var i = 0; i < children.length; i++) {
@@ -510,6 +560,72 @@ function renderActivityFeed(highlightId) {
       }
     }
   }
+}
+
+function renderActivityFeedDesktop(d, stats) {
+  var counts = dashboardState.counts || { all: 0, sales: 0, engagement: 0, followers: 0, requests: 0 };
+  var livePill = '<span class="live-pill connecting" data-live-pill><span class="live-dot connecting" data-live-dot></span><span data-live-label>Connecting</span></span>';
+  return '' +
+    '<div class="dash-grid">' +
+      '<div class="dash-col-main">' +
+        '<div class="dash-card dash-activity-card">' +
+          '<div class="dash-card-head">' +
+            '<div>' +
+              '<div class="dash-eyebrow">' + livePill + '<span class="dash-eyebrow-text">Live</span></div>' +
+              '<h3>' + (window.IconLoader ? window.IconLoader.icon('sparkles') : '') + ' Recent activity</h3>' +
+              '<p id="dashLiveStatus">Connecting to live updates...</p>' +
+            '</div>' +
+            '<button type="button" id="dashRefreshBtn" class="dash-icon-btn" onclick="refreshDashboard(false)" title="Refresh" aria-label="Refresh">' +
+              (window.IconLoader ? window.IconLoader.icon('refresh') : '&#8635;') +
+            '</button>' +
+          '</div>' +
+          '<div class="activity-tabs">' +
+            '<button type="button" class="activity-tab active" data-filter="all" onclick="setActivityFilter(\'all\')">All <span data-af-count="all">' + (counts.all || 0) + '</span></button>' +
+            '<button type="button" class="activity-tab" data-filter="sales" onclick="setActivityFilter(\'sales\')">Sales <span data-af-count="sales">' + (counts.sales || 0) + '</span></button>' +
+            '<button type="button" class="activity-tab" data-filter="engagement" onclick="setActivityFilter(\'engagement\')">Engagement <span data-af-count="engagement">' + (counts.engagement || 0) + '</span></button>' +
+            '<button type="button" class="activity-tab" data-filter="followers" onclick="setActivityFilter(\'followers\')">Followers <span data-af-count="followers">' + (counts.followers || 0) + '</span></button>' +
+            '<button type="button" class="activity-tab" data-filter="requests" onclick="setActivityFilter(\'requests\')">Requests <span data-af-count="requests">' + (counts.requests || 0) + '</span></button>' +
+          '</div>' +
+          '<div id="dashActivityFeed" class="activity-feed">' + renderActivityListHTML() + '</div>' +
+          '<div class="dash-card-foot"><span id="dashUpdatedAt">Waiting for data...</span><span>Real orders, followers &amp; engagement</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="dash-col-side">' +
+        '<div class="dash-card">' +
+          '<div class="dash-card-head"><div><h3>' + (window.IconLoader ? window.IconLoader.icon('chart') : '') + ' 7-day activity</h3><p>Orders, followers and engagement</p></div></div>' +
+          '<div id="dashSpark" class="dash-spark">' + renderSparklineHTML() + '</div>' +
+          '<div class="dash-spark-legend"><span>Last 7 days</span><span id="dashHeroOrders">' + ((stats.pendingOrders || 0) > 0 ? stats.pendingOrders + ' order zitegereje' : 'Nta order itegereje') + '</span></div>' +
+        '</div>' +
+        '<div class="dash-card">' +
+          '<div class="dash-card-head"><div><h3>' + (window.IconLoader ? window.IconLoader.icon('send') : '') + ' Quick actions</h3><p>Common seller tasks</p></div></div>' +
+          '<div class="dash-tools">' +
+            '<button type="button" class="dash-tool" onclick="showSection(\'create\')"><span class="dash-tool-ico" style="background:#eef2ff;color:#4f46e5">' + (window.IconLoader ? window.IconLoader.icon('plus') : '+') + '</span><span class="dash-tool-body"><strong>Create post</strong><small>Publish or schedule content</small></span><span class="dash-tool-arrow">&rsaquo;</span></button>' +
+            '<button type="button" class="dash-tool" onclick="showSection(\'products\')"><span class="dash-tool-ico" style="background:#ecfeff;color:#0891b2">' + (window.IconLoader ? window.IconLoader.icon('box') : '') + '</span><span class="dash-tool-body"><strong>Add product</strong><small>List items in marketplace</small></span><span class="dash-tool-arrow">&rsaquo;</span></button>' +
+            '<button type="button" class="dash-tool" onclick="showSection(\'orders\')"><span class="dash-tool-ico" style="background:#dcfce7;color:#15803d">' + (window.IconLoader ? window.IconLoader.icon('shopping') : '') + '</span><span class="dash-tool-body"><strong>Orders</strong><small>Review pending orders</small></span>' + ((stats.pendingOrders || 0) > 0 ? '<span class="dash-tool-badge">' + stats.pendingOrders + '</span>' : '<span class="dash-tool-arrow">&rsaquo;</span>') + '</button>' +
+            '<button type="button" class="dash-tool" onclick="copyStoreLink()"><span class="dash-tool-ico" style="background:#fef3c7;color:#b45309">' + (window.IconLoader ? window.IconLoader.icon('link') : '') + '</span><span class="dash-tool-body"><strong>Copy store link</strong><small>Share with customers</small></span><span class="dash-tool-arrow">&rsaquo;</span></button>' +
+          '</div>' +
+        '</div>' +
+        (d.recentTransactions && d.recentTransactions.length ? '<div class="dash-card"><div class="dash-card-head"><div><h3>' + (window.IconLoader ? window.IconLoader.icon('wallet') : '') + ' Recent transactions</h3><p>Latest wallet activity</p></div><button type="button" class="dash-link-btn" onclick="showSection(\'wallet\')">View all</button></div><div class="dash-tx-list">' + d.recentTransactions.slice(0, 4).map(transactionRowHTML).join('') + '</div></div>' : '') +
+      '</div>' +
+    '</div>';
+}
+
+function renderActivityFeedMobile(d, stats) {
+  var counts = dashboardState.counts || { all: 0, sales: 0, engagement: 0, followers: 0, requests: 0 };
+  return '' +
+    '<div class="dash-card dash-activity-card">' +
+      '<div class="dash-card-head">' +
+        '<div><h3>' + (window.IconLoader ? window.IconLoader.icon('sparkles') : '') + ' Recent activity</h3><p id="dashLiveStatus">Connecting to live updates...</p></div>' +
+        '<button type="button" id="dashRefreshBtn" class="dash-icon-btn" onclick="refreshDashboard(false)" title="Refresh" aria-label="Refresh">' + (window.IconLoader ? window.IconLoader.icon('refresh') : '&#8635;') + '</button>' +
+      '</div>' +
+      '<div class="activity-tabs">' +
+        '<button type="button" class="activity-tab active" data-filter="all" onclick="setActivityFilter(\'all\')">All <span data-af-count="all">' + (counts.all || 0) + '</span></button>' +
+        '<button type="button" class="activity-tab" data-filter="sales" onclick="setActivityFilter(\'sales\')">Sales <span data-af-count="sales">' + (counts.sales || 0) + '</span></button>' +
+        '<button type="button" class="activity-tab" data-filter="engagement" onclick="setActivityFilter(\'engagement\')">Engagement <span data-af-count="engagement">' + (counts.engagement || 0) + '</span></button>' +
+      '</div>' +
+      '<div id="dashActivityFeed" class="activity-feed">' + renderActivityListHTML() + '</div>' +
+      '<div class="dash-card-foot"><span id="dashUpdatedAt">Waiting for data...</span></div>' +
+    '</div>';
 }
 
 function renderActivityTabs() {
@@ -580,23 +696,24 @@ async function dashRespondFriend(id, action, btn) {
   }
 }
 
-function renderSparkline() {
-  var el = document.getElementById('dashSpark');
-  if (!el) return;
+function renderSparklineHTML() {
   var series = dashboardState.series || [];
-  if (!series.length) {
-    el.innerHTML = '<p class="empty-metrics">Nta makuru arahari.</p>';
-    return;
-  }
+  if (!series.length) return '<p class="activity-empty-simple">Nta makuru arahari.</p>';
   var max = Math.max.apply(null, series.map(function (d) { return Number(d.total) || 0; }).concat([1]));
-  el.innerHTML = series.map(function (d) {
+  return series.map(function (d) {
     var height = Math.max(6, Math.round(((Number(d.total) || 0) / max) * 100));
-    return '<div class="dash-spark-col" title="' + escAttribute(d.date) + ' · ' +
-      (d.orders || 0) + ' orders · ' + (d.engagement || 0) + ' engagement · ' + (d.followers || 0) + ' followers">' +
+    return '<div class="dash-spark-col" title="' + escAttribute(d.date) + ' - ' +
+      (d.orders || 0) + ' orders, ' + (d.engagement || 0) + ' engagement, ' + (d.followers || 0) + ' followers">' +
       '<div class="dash-spark-track"><div class="dash-spark-bar" style="height:' + height + '%"></div></div>' +
       '<span class="dash-spark-label">' + escHTML(d.label) + '</span>' +
     '</div>';
   }).join('');
+}
+
+function renderSparkline() {
+  var el = document.getElementById('dashSpark');
+  if (!el) return;
+  el.innerHTML = renderSparklineHTML();
 }
 
 function renderLiveStats() {
@@ -669,7 +786,7 @@ function setDashLiveMode(mode) {
       : mode === 'polling'
         ? 'Auto-refresh every 30 seconds'
         : mode === 'offline'
-          ? 'Connection lost — reconnecting'
+          ? 'Connection lost â€” reconnecting'
           : 'Connecting to live updates...';
   }
 }
@@ -905,225 +1022,147 @@ function transactionRowHTML(t) {
 
 async function renderOverview() {
   var main = document.getElementById('mainContent');
-  main.innerHTML = skeletonOverview();
+  var user = getUser();
+  var isMobile = window.innerWidth < 768;
 
-  var feedPromise = fetchDashboardFeed().catch(function () { return null; });
+  main.innerHTML = isMobile ? skeletonOverviewMobile() : skeletonOverview();
 
-  try {
-    var res = await fetch('/api/dashboard/overview', { headers: authHeaders() });
-    var data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Failed');
+    var feedPromise = fetchDashboardFeed().catch(function () { return null; });
 
-    var d = data.dashboard;
-    var stats = dashboardState.stats || {
-      pendingOrders: 0,
-      followers: 0,
-      engagement: 0,
-      postComments: 0,
-      pendingFriendRequests: 0
-    };
+    try {
+      var res = await fetch('/api/dashboard/overview', { headers: authHeaders() });
+      var data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed');
 
-    dashboardState.stats = stats;
-    dashboardState.loaded = false;
-    dashboardState.feedError = false;
-    dashboardState.filter = dashboardState.filter || 'all';
+      var d = data.dashboard;
+      var stats = dashboardState.stats || {
+        pendingOrders: 0,
+        followers: 0,
+        engagement: 0,
+        postComments: 0,
+        pendingFriendRequests: 0
+      };
 
-    var connectedCount = d.socialAccounts.filter(function (a) { return a.isConnected; }).length;
-    var user = getUser();
-    var subStatus = 'none';
-    var subExpiry = null;
-    if (user) {
-      var now = new Date();
-      if (user.subscriptionExpiry && new Date(user.subscriptionExpiry) > now) {
-        subStatus = 'active';
-        subExpiry = new Date(user.subscriptionExpiry);
-      } else if (user.subscriptionExpiry) {
-        subStatus = 'expired';
+      dashboardState.stats = stats;
+      dashboardState.loaded = false;
+      dashboardState.feedError = false;
+      dashboardState.filter = dashboardState.filter || 'all';
+
+      var connectedCount = (d.socialAccounts || []).filter(function (a) { return a.isConnected; }).length;
+      var user = getUser();
+      var subStatus = 'none';
+      var subExpiry = null;
+      if (user) {
+        var now = new Date();
+        if (user.subscriptionExpiry && new Date(user.subscriptionExpiry) > now) {
+          subStatus = 'active';
+          subExpiry = new Date(user.subscriptionExpiry);
+        } else if (user.subscriptionExpiry) {
+          subStatus = 'expired';
+        }
       }
-    }
 
-    var subBanner = subBannerHTML(subStatus);
-    var livePill = '<span class="live-pill connecting" data-live-pill><span class="live-dot connecting" data-live-dot></span><span data-live-label>Connecting</span></span>';
+      var subBanner = subBannerHTML(subStatus);
 
-    main.innerHTML =
-      '<div class="fade-in">' +
-        subBanner +
-        '<div class="dash-hero">' +
-          '<div class="dash-hero-main">' +
-            '<span class="dash-eyebrow">' + livePill + '<span class="dash-eyebrow-text">Business overview</span></span>' +
-            '<h1>Muraho, ' + escHTML(d.user.name) + '</h1>' +
-            '<p>' + escHTML(d.user.businessName || 'Dashboard yawe') +
-              ' · ' + connectedCount + ' social accounts' +
-              ' · ' + (subStatus === 'active' ? 'Subscription active' : subStatus === 'expired' ? 'Subscription expired' : 'No subscription') +
-            '</p>' +
-            '<p class="dash-hero-orders" id="dashHeroOrders">' +
-              ((stats.pendingOrders || 0) > 0 ? stats.pendingOrders + ' order zitegereje' : 'Nta order itegereje') +
-            '</p>' +
-          '</div>' +
-          '<div class="dash-hero-actions">' +
-            '<button type="button" class="btn-secondary" onclick="copyStoreLink()"><i data-icon="link"></i> Share store</button>' +
-            '<button type="button" class="btn-primary" onclick="showSection(\'create\')"><i data-icon="sparkles"></i> Create Post</button>' +
-          '</div>' +
-        '</div>' +
+      var kpis = isMobile
+        ? renderKPIsMobile(d, stats, connectedCount, user, subStatus, subExpiry)
+        : renderKPIsDesktop(d, stats, connectedCount, user, subStatus, subExpiry);
 
-        '<div class="dash-kpis">' +
-          '<button type="button" class="dash-kpi" onclick="showSection(\'posts\')">' +
-            '<span class="dash-kpi-icon" style="background:#eef2ff;color:#4f46e5"><i data-icon="pencil"></i></span>' +
-            '<span class="dash-kpi-label">Posts</span>' +
-            '<span class="dash-kpi-value">' + d.posts.total + '</span>' +
-            '<span class="dash-kpi-sub">' + d.posts.posted + ' posted · ' + d.posts.scheduled + ' scheduled</span>' +
-          '</button>' +
-          '<button type="button" class="dash-kpi" onclick="showSection(\'orders\')">' +
-            '<span class="dash-kpi-icon" style="background:#dcfce7;color:#15803d"><i data-icon="shopping"></i></span>' +
-            '<span class="dash-kpi-label">Pending orders</span>' +
-            '<span class="dash-kpi-value" data-live-stat="pendingOrders">' + dashNum(stats.pendingOrders) + '</span>' +
-            '<span class="dash-kpi-sub">Awitegereje igisubizo</span>' +
-          '</button>' +
-          '<button type="button" class="dash-kpi" onclick="showSection(\'feed\')">' +
-            '<span class="dash-kpi-icon" style="background:#fef3c7;color:#b45309"><i data-icon="users"></i></span>' +
-            '<span class="dash-kpi-label">Followers</span>' +
-            '<span class="dash-kpi-value" data-live-stat="followers">' + dashNum(stats.followers) + '</span>' +
-            '<span class="dash-kpi-sub">Abakurikira mu marketplace</span>' +
-          '</button>' +
-          '<button type="button" class="dash-kpi" onclick="showSection(\'analytics\')">' +
-            '<span class="dash-kpi-icon" style="background:#fce7f3;color:#be185d"><i data-icon="chart"></i></span>' +
-            '<span class="dash-kpi-label">Engagement</span>' +
-            '<span class="dash-kpi-value" data-live-stat="engagement">' + dashNum(stats.engagement) + '</span>' +
-            '<span class="dash-kpi-sub">Likes, comments &amp; shares</span>' +
-          '</button>' +
-          '<button type="button" class="dash-kpi" onclick="showSection(\'wallet\')">' +
-            '<span class="dash-kpi-icon" style="background:#e0f2fe;color:#0369a1"><i data-icon="wallet"></i></span>' +
-            '<span class="dash-kpi-label">Wallet</span>' +
-            '<span class="dash-kpi-value" style="font-size:22px">' + Number(d.user.walletBalance || 0).toLocaleString() + ' <small>RWF</small></span>' +
-            '<span class="dash-kpi-sub">' + (subExpiry ? 'Subscription until ' + subExpiry.toLocaleDateString('en', { month: 'short', day: 'numeric' }) : 'Top up to publish') + '</span>' +
-          '</button>' +
-        '</div>' +
+      var activityHTML = isMobile
+        ? renderActivityFeedMobile(d, stats)
+        : renderActivityFeedDesktop(d, stats);
 
-        '<div class="dash-grid">' +
-          '<div class="dash-col-main">' +
-            '<div class="dash-card">' +
-              '<div class="dash-card-head">' +
-                '<div><h3>Quick tools</h3><p>Actions zihuse z\'ubucuruzi bwawe</p></div>' +
-              '</div>' +
-              '<div class="dash-tools">' +
-                '<button type="button" class="dash-tool" onclick="showSection(\'create\')">' +
-                  '<span class="dash-tool-ico" style="background:#eef2ff;color:#4f46e5"><i data-icon="sparkles"></i></span>' +
-                  '<span class="dash-tool-body"><strong>Create Post</strong><small>AI caption &amp; publish</small></span>' +
-                  '<span class="dash-tool-arrow">→</span>' +
-                '</button>' +
-                '<button type="button" class="dash-tool" onclick="showSection(\'products\')">' +
-                  '<span class="dash-tool-ico" style="background:#ecfdf5;color:#047857"><i data-icon="box"></i></span>' +
-                  '<span class="dash-tool-body"><strong>Add Product</strong><small>Ongeraho igicuruzwa</small></span>' +
-                  '<span class="dash-tool-arrow">→</span>' +
-                '</button>' +
-                '<button type="button" class="dash-tool" onclick="showSection(\'orders\')">' +
-                  '<span class="dash-tool-ico" style="background:#fff7ed;color:#c2410c"><i data-icon="shopping"></i></span>' +
-                  '<span class="dash-tool-body"><strong>Reply to Orders</strong><small>Subiza abakiriya vuba</small></span>' +
-                  '<span class="dash-tool-badge" data-live-stat="pendingOrders">' + dashNum(stats.pendingOrders) + '</span>' +
-                '</button>' +
-                '<button type="button" class="dash-tool" onclick="copyStoreLink()">' +
-                  '<span class="dash-tool-ico" style="background:#f0f9ff;color:#0369a1"><i data-icon="store"></i></span>' +
-                  '<span class="dash-tool-body"><strong>Share Store</strong><small>Copy store link</small></span>' +
-                  '<span class="dash-tool-arrow">→</span>' +
-                '</button>' +
-              '</div>' +
-            '</div>' +
+      main.innerHTML =
+        '<div class="fade-in">' +
+          subBanner +
+          kpis +
+          activityHTML +
+        '</div>';
 
-            '<div class="dash-card dash-activity-card">' +
-              '<div class="dash-card-head">' +
-                '<div>' +
-                  '<h3>Live activity ' + livePill + '</h3>' +
-                  '<p>Orders, comments, likes, followers &amp; requests</p>' +
-                '</div>' +
-                '<button type="button" id="dashRefreshBtn" class="dash-icon-btn" onclick="refreshDashboard(false)" title="Refresh activity" aria-label="Refresh activity">↻</button>' +
-              '</div>' +
-              '<div class="activity-tabs" id="activityTabs">' +
-                '<button type="button" class="activity-tab active" data-filter="all" onclick="setActivityFilter(\'all\')">All <span data-af-count="all">0</span></button>' +
-                '<button type="button" class="activity-tab" data-filter="sales" onclick="setActivityFilter(\'sales\')">Sales <span data-af-count="sales">0</span></button>' +
-                '<button type="button" class="activity-tab" data-filter="engagement" onclick="setActivityFilter(\'engagement\')">Engagement <span data-af-count="engagement">0</span></button>' +
-                '<button type="button" class="activity-tab" data-filter="followers" onclick="setActivityFilter(\'followers\')">Followers <span data-af-count="followers">0</span></button>' +
-                '<button type="button" class="activity-tab" data-filter="requests" onclick="setActivityFilter(\'requests\')">Requests <span data-af-count="requests">0</span></button>' +
-              '</div>' +
-              '<div class="activity-feed" id="dashActivityFeed"></div>' +
-              '<div class="dash-card-foot">' +
-                '<span id="dashLiveStatus">Connecting to live updates...</span>' +
-                '<button type="button" class="dash-link-btn" onclick="showSection(\'feed\')">Open full feed →</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
+      // Apply feed data (already in-flight) then start live updates.
+      feedPromise.then(function (feedData) {
+        if (feedData && feedData.success) {
+          dashApplyFeed(feedData);
+        } else {
+          refreshDashboard(true);
+        }
+      });
+      startDashboardPolling();
+      initDashboardRealtime();
 
-          '<aside class="dash-col-side">' +
-            '<div class="dash-card">' +
-              '<div class="dash-card-head">' +
-                '<div><h3>Real-time analytics</h3><p id="dashUpdatedAt">Waiting for data...</p></div>' +
-                livePill +
-              '</div>' +
-              '<div class="dash-spark" id="dashSpark"></div>' +
-              '<div class="dash-spark-legend"><span>Last 7 days</span><span>orders · engagement · followers</span></div>' +
-              '<div class="dash-stat-list">' +
-                '<button type="button" class="dash-stat-row" onclick="showSection(\'orders\')">' +
-                  '<span class="dash-stat-ico" style="background:#dcfce7;color:#15803d"><i data-icon="shopping"></i></span>' +
-                  '<span class="dash-stat-name">Pending orders</span>' +
-                  '<span class="dash-stat-value" data-live-stat="pendingOrders">' + dashNum(stats.pendingOrders) + '</span>' +
-                '</button>' +
-                '<button type="button" class="dash-stat-row" onclick="showSection(\'feed\')">' +
-                  '<span class="dash-stat-ico" style="background:#e0e7ff;color:#4338ca"><i data-icon="chat"></i></span>' +
-                  '<span class="dash-stat-name">Post comments</span>' +
-                  '<span class="dash-stat-value" data-live-stat="postComments">' + dashNum(stats.postComments) + '</span>' +
-                '</button>' +
-                '<button type="button" class="dash-stat-row" onclick="showSection(\'analytics\')">' +
-                  '<span class="dash-stat-ico" style="background:#fce7f3;color:#be185d"><i data-icon="heart"></i></span>' +
-                  '<span class="dash-stat-name">Total engagement</span>' +
-                  '<span class="dash-stat-value" data-live-stat="engagement">' + dashNum(stats.engagement) + '</span>' +
-                '</button>' +
-                '<button type="button" class="dash-stat-row" onclick="showSection(\'feed\')">' +
-                  '<span class="dash-stat-ico" style="background:#fef3c7;color:#b45309"><i data-icon="users"></i></span>' +
-                  '<span class="dash-stat-name">Followers</span>' +
-                  '<span class="dash-stat-value" data-live-stat="followers">' + dashNum(stats.followers) + '</span>' +
-                '</button>' +
-                '<button type="button" class="dash-stat-row" onclick="showSection(\'friends\')">' +
-                  '<span class="dash-stat-ico" style="background:#fae8ff;color:#a21caf"><i data-icon="users"></i></span>' +
-                  '<span class="dash-stat-name">Friend requests</span>' +
-                  '<span class="dash-stat-value" data-live-stat="pendingFriendRequests">' + dashNum(stats.pendingFriendRequests) + '</span>' +
-                '</button>' +
-              '</div>' +
-            '</div>' +
-
-            '<div class="dash-card">' +
-              '<div class="dash-card-head">' +
-                '<div><h3>Wallet activity</h3><p>Amasezerano y\'ibishunzwe</p></div>' +
-                '<button type="button" class="dash-link-btn" onclick="showSection(\'wallet\')">View all</button>' +
-              '</div>' +
-              (d.recentTransactions.length === 0
-                ? '<p class="activity-empty-simple">Nta sezerano rivaliwe.</p>'
-                : '<div class="dash-tx-list">' + d.recentTransactions.map(transactionRowHTML).join('') + '</div>') +
-            '</div>' +
-          '</aside>' +
-        '</div>' +
-      '</div>';
-
-    window.IconLoader.apply(main);
-    renderActivityFeed();
-    renderActivityTabs();
-    renderLiveStats();
-    renderSparkline();
-    dashUpdatedText();
-    setDashLiveMode(dashLiveState.mode || 'connecting');
-
-    feedPromise.then(function (feedData) {
-      if (currentSection !== 'overview') return;
-      if (!feedData) {
-        dashboardState.loaded = true;
-        dashboardState.feedError = true;
-        renderActivityFeed();
-        dashUpdatedText();
-        return;
-      }
-      dashApplyFeed(feedData);
-    });
   } catch (err) {
-    main.innerHTML = errorHTML(err.message, 'renderOverview');
+    main.innerHTML = errorHTML(friendlyError(err), 'renderOverview');
   }
+}
+
+function renderKPIsDesktop(d, stats, connectedCount, user, subStatus, subExpiry) {
+  return '' +
+    '<div class="dash-kpis">' +
+      '<button type="button" class="dash-kpi" onclick="showSection(\'posts\')">' +
+        '<span class="dash-kpi-icon" style="background:#eef2ff;color:#4f46e5"><i data-icon="pencil"></i></span>' +
+        '<span class="dash-kpi-label">Posts</span>' +
+        '<span class="dash-kpi-value">' + d.posts.total + '</span>' +
+        '<span class="dash-kpi-sub">' + d.posts.posted + ' posted Â· ' + d.posts.scheduled + ' scheduled</span>' +
+      '</button>' +
+      '<button type="button" class="dash-kpi" onclick="showSection(\'orders\')">' +
+        '<span class="dash-kpi-icon" style="background:#dcfce7;color:#15803d"><i data-icon="shopping"></i></span>' +
+        '<span class="dash-kpi-label">Pending orders</span>' +
+        '<span class="dash-kpi-value" data-live-stat="pendingOrders">' + dashNum(stats.pendingOrders) + '</span>' +
+        '<span class="dash-kpi-sub">Awitegereje igisubizo</span>' +
+      '</button>' +
+      '<button type="button" class="dash-kpi" onclick="showSection(\'feed\')">' +
+        '<span class="dash-kpi-icon" style="background:#fef3c7;color:#b45309"><i data-icon="users"></i></span>' +
+        '<span class="dash-kpi-label">Followers</span>' +
+        '<span class="dash-kpi-value" data-live-stat="followers">' + dashNum(stats.followers) + '</span>' +
+        '<span class="dash-kpi-sub">Abakurikira mu marketplace</span>' +
+      '</button>' +
+      '<button type="button" class="dash-kpi" onclick="showSection(\'analytics\')">' +
+        '<span class="dash-kpi-icon" style="background:#fce7f3;color:#be185d"><i data-icon="chart"></i></span>' +
+        '<span class="dash-kpi-label">Engagement</span>' +
+        '<span class="dash-kpi-value" data-live-stat="engagement">' + dashNum(stats.engagement) + '</span>' +
+        '<span class="dash-kpi-sub">Likes, comments &amp; shares</span>' +
+      '</button>' +
+      '<button type="button" class="dash-kpi" onclick="showSection(\'wallet\')">' +
+        '<span class="dash-kpi-icon" style="background:#e0f2fe;color:#0369a1"><i data-icon="wallet"></i></span>' +
+        '<span class="dash-kpi-label">Wallet</span>' +
+        '<span class="dash-kpi-value" style="font-size:22px">' + Number(d.user.walletBalance || 0).toLocaleString() + ' <small>RWF</small></span>' +
+        '<span class="dash-kpi-sub">' + (subExpiry ? 'Subscription until ' + subExpiry.toLocaleDateString('en', { month: 'short', day: 'numeric' }) : 'Top up to publish') + '</span>' +
+      '</button>' +
+    '</div>';
+}
+
+function renderKPIsMobile(d, stats, connectedCount, user, subStatus, subExpiry) {
+  var subText = subExpiry
+    ? 'Sub ' + subExpiry.toLocaleDateString('en', { month: 'short', day: 'numeric' })
+    : 'No subscription';
+
+  return '' +
+    '<div class="dash-kpis-mobile">' +
+      '<button type="button" class="dash-kpi dash-kpi-mobile" onclick="showSection(\'posts\')">' +
+        '<span class="dash-kpi-icon" style="background:#eef2ff;color:#4f46e5"><i data-icon="pencil"></i></span>' +
+        '<span class="dash-kpi-label">Posts</span>' +
+        '<span class="dash-kpi-value">' + dashNumMobile(d.posts.total) + '</span>' +
+        '<span class="dash-kpi-sub">' + d.posts.posted + ' posted</span>' +
+      '</button>' +
+      '<button type="button" class="dash-kpi dash-kpi-mobile" onclick="showSection(\'orders\')">' +
+        '<span class="dash-kpi-icon" style="background:#dcfce7;color:#15803d"><i data-icon="shopping"></i></span>' +
+        '<span class="dash-kpi-label">Orders</span>' +
+        '<span class="dash-kpi-value" data-live-stat="pendingOrders">' + dashNumMobile(stats.pendingOrders) + '</span>' +
+        '<span class="dash-kpi-sub">Pending</span>' +
+      '</button>' +
+      '<button type="button" class="dash-kpi dash-kpi-mobile" onclick="showSection(\'feed\')">' +
+        '<span class="dash-kpi-icon" style="background:#fef3c7;color:#b45309"><i data-icon="users"></i></span>' +
+        '<span class="dash-kpi-label">Followers</span>' +
+        '<span class="dash-kpi-value" data-live-stat="followers">' + dashNumMobile(stats.followers) + '</span>' +
+        '<span class="dash-kpi-sub">Abakurikira</span>' +
+      '</button>' +
+      '<button type="button" class="dash-kpi dash-kpi-mobile" onclick="showSection(\'wallet\')">' +
+        '<span class="dash-kpi-icon" style="background:#e0f2fe;color:#0369a1"><i data-icon="wallet"></i></span>' +
+        '<span class="dash-kpi-label">Wallet</span>' +
+        '<span class="dash-kpi-value">' + dashNumMobile(Number((d.user && d.user.walletBalance) || 0)) + ' <small>RWF</small></span>' +
+        '<span class="dash-kpi-sub">' + subText + '</span>' +
+      '</button>' +
+    '</div>';
 }
 
 // ============================================
@@ -1167,7 +1206,7 @@ async function renderPosts() {
                   hasMediaBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700 ml-2">1 video</span>';
                 }
               }
-              var publishable = (p.status === 'draft' || p.status === 'scheduled') && p.imageUrl && p.videoUrl;
+              var publishable = (p.status === 'draft' || p.status === 'scheduled') && (p.imageUrl || p.videoUrl);
               return '<div class="bg-white rounded-2xl p-6 shadow-sm">' +
                 '<div class="flex gap-4 mb-4">' +
                   // Product photo (thumbnail / igicuruzwa)
@@ -1176,12 +1215,14 @@ async function renderPosts() {
                       ? '<img src="' + p.imageUrl + '" alt="' + p.title + '" class="w-full h-full object-cover" onerror="this.style.display=\'none\'">'
                       : '<div class="w-full h-full flex items-center justify-center text-gray-400"><i data-icon="image"></i></div>') +
                     '<span class="absolute bottom-1 left-1 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-full">Igicuruzwa</span>' +
+                    '<span class="absolute top-1 right-1 pointer-events-none">' + studioAvatarHTML(28, 'border-2 border-white shadow') + '</span>' +
                   '</div>' +
                   // Playable video
                   '<div class="relative w-32 h-32 rounded-xl overflow-hidden flex-shrink-0" style="background:#0f172a">' +
                     (p.videoUrl
                       ? '<video src="' + p.videoUrl + '" class="w-full h-full object-cover" controls preload="metadata" poster="' + (p.imageUrl || '') + '"></video>'
                       : '<div class="w-full h-full flex items-center justify-center text-white/50"><i data-icon="box"></i></div>') +
+                    '<span class="absolute top-1 right-1 pointer-events-none">' + studioAvatarHTML(28, 'border-2 border-white shadow') + '</span>' +
                   '</div>' +
                 '</div>' +
                 '<div class="flex items-start justify-between">' +
@@ -1199,9 +1240,12 @@ async function renderPosts() {
                     '</div>' +
                     '<p class="text-xs text-gray-400 mt-2">' + new Date(p.createdAt).toLocaleDateString('rw') + '</p>' +
                   '</div>' +
-                  '<div class="flex gap-2 ml-4">' +
+                  '<div class="flex gap-2 ml-4 flex-wrap justify-end">' +
                     (publishable
                       ? '<button onclick="publishPost(\'' + p.id + '\')" class="btn-primary text-sm" style="padding:6px 14px"><i data-icon="send"></i> Publish</button>'
+                      : '') +
+                    ((p.status === 'draft' || p.status === 'scheduled')
+                      ? '<button onclick="editPostDraft(\'' + p.id + '\')" class="btn-secondary text-sm" style="padding:6px 14px">Edit</button>'
                       : '') +
                     postFavoriteBtn(p) +
                     '<button onclick="deletePost(\'' + p.id + '\')" class="btn-danger text-sm" style="padding:6px 14px"><i data-icon="trash"></i></button>' +
@@ -1281,6 +1325,7 @@ function postRowHTML(p) {
 
 // --- Favorites section (posts) ---
 var currentSection = 'overview';
+var editingPostId = null;
 
 async function renderFavorites() {
   var main = document.getElementById('mainContent');
@@ -1327,11 +1372,52 @@ async function publishPost(id) {
     var res = await fetch('/api/posts/' + id + '/publish', { method: 'POST', headers: authHeaders() });
     var data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed');
-    alert(data.message || 'Yapostingatse!');
+    var lines = [data.message || (data.success ? 'Yapostingatse!' : 'Ntabyapublishejwe.')];
+    if (data.publishedPlatforms && data.publishedPlatforms.length) lines.push('Published: ' + data.publishedPlatforms.join(', '));
+    if (data.simulatedPlatforms && data.simulatedPlatforms.length) lines.push('Prepared only (not published): ' + data.simulatedPlatforms.join(', '));
+    if (data.failedPlatforms && data.failedPlatforms.length) {
+      lines.push('Failed: ' + data.failedPlatforms.map(function (p) {
+        return p + (data.results && data.results[p] && data.results[p].error ? ' (' + data.results[p].error + ')' : '');
+      }).join('; '));
+    }
+    if (data.charged) lines.push('Charged: ' + (data.fee || 50) + ' RWF');
+    alert(lines.join('\n'));
     renderPosts();
   } catch (err) {
     alert(friendlyError(err));
   }
+}
+
+async function editPostDraft(id) {
+  try {
+    var res = await fetch('/api/posts', { headers: authHeaders() });
+    var data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed');
+    var post = (data.posts || []).find(function (p) { return p.id === id; });
+    if (!post) throw new Error('Post not found');
+    editingPostId = post.id;
+    window.__openingEditedDraft = true;
+    localStorage.setItem(STUDIO_DRAFT_KEY, JSON.stringify({
+      title: post.title || '',
+      caption: post.caption || '',
+      schedule: post.scheduledAt ? new Date(post.scheduledAt).toISOString().slice(0, 16) : '',
+      imageUrl: post.imageUrl || '',
+      videoUrl: post.videoUrl || '',
+      platforms: Array.isArray(post.platforms) ? post.platforms.slice() : ['facebook'],
+      updatedAt: Date.now()
+    }));
+    showSection('create');
+    window.__openingEditedDraft = false;
+  } catch (err) {
+    window.__openingEditedDraft = false;
+    alert(friendlyError(err));
+  }
+}
+
+function cancelPostDraftEdit() {
+  editingPostId = null;
+  clearStudioDraft();
+  showSection('posts');
 }
 
 async function deletePost(id) {
@@ -1361,72 +1447,19 @@ async function renderMedia() {
 
     var media = data.media || [];
     var mediaTab = window.__dashMediaTab === 'youtube' ? 'youtube' : 'uploads';
-    var launchVideoSrc = '/videos/primal-production-gallery.mp4';
-    var launchTitle = 'Launch: Rwanda fertilizer - Primal production gallery';
-    var playableVideos = [{ src: launchVideoSrc, title: launchTitle, label: 'Featured launch video' }];
-    media.forEach(function (m) {
-      if (m.mediaType === 'video' && m.url) {
-        playableVideos.push({ src: m.url, title: m.originalName || 'Uploaded video', label: 'My upload' });
-      }
-    });
-
-    var launchList = playableVideos.map(function (v, i) {
-      var active = i === 0
-        ? ' border-indigo-300 bg-indigo-50/70'
-        : ' border-slate-200 bg-white';
-      return '<button type="button" data-launch-video="' + escAttribute(v.src) + '" data-launch-title="' + escAttribute(v.title) + '" class="launch-video-item w-full flex items-center gap-3 text-left rounded-xl border p-2 hover:border-indigo-300 hover:bg-indigo-50/50 transition' + active + '">' +
-        '<span class="launch-video-thumb flex-shrink-0 rounded-lg overflow-hidden bg-black">' +
-          '<video src="' + escAttribute(v.src) + '#t=1" muted playsinline preload="metadata" class="w-full h-full object-cover"></video>' +
-        '</span>' +
-        '<span class="min-w-0 flex-1">' +
-          '<span class="block text-xs font-bold text-gray-800 truncate">' + escHTML(v.title) + '</span>' +
-          '<span class="block text-[10px] text-gray-500 mt-0.5">' + escHTML(v.label) + '</span>' +
-        '</span>' +
-        '<i data-icon="play" class="w-4 h-4 text-indigo-500 flex-shrink-0"></i>' +
-      '</button>';
-    }).join('');
-
-    var launchPanel =
-      '<div class="bg-white rounded-2xl p-5 shadow-sm mb-6">' +
-        '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
-          '<div>' +
-            '<h2 class="text-lg font-bold text-gray-800">Launch gallery player</h2>' +
-            '<p class="text-sm text-gray-500">Watch the product launch video, then pick another video from the playlist.</p>' +
-          '</div>' +
-          '<button type="button" onclick="window.__dashMediaTab=\'youtube\';showSection(\'media\');return false;" class="text-sm font-bold text-brand-600 hover:text-brand-800">Find more videos</button>' +
-        '</div>' +
-        '<div>' +
-          '<video id="launchVideoPlayer" controls playsinline preload="auto" class="launch-video-player">' +
-            '<source src="' + escAttribute(launchVideoSrc) + '" type="video/mp4">' +
-          '</video>' +
-          '<div class="flex flex-wrap items-center justify-between gap-2 mt-3">' +
-            '<p id="launchVideoTitle" class="text-sm font-semibold text-gray-700">' + escHTML(launchTitle) + '</p>' +
-            '<span class="rounded-full bg-slate-900 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">1080p HD</span>' +
-          '</div>' +
-        '</div>' +
-        '<div class="mt-5">' +
-          '<div class="flex items-center justify-between mb-2">' +
-            '<h3 class="text-sm font-bold text-gray-800">Playlist</h3>' +
-            '<span class="text-[10px] font-bold text-gray-400">' + playableVideos.length + ' videos</span>' +
-          '</div>' +
-          '<div id="launchVideoPlaylist" class="launch-video-playlist">' + launchList + '</div>' +
-        '</div>' +
-      '</div>';
-
     main.innerHTML =
       '<div class="fade-in">' +
         '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
-          '<h1 class="text-2xl font-bold text-gray-800 flex items-center gap-2"><i data-icon="image"></i> Photos, Videos & YouTube</h1>' +
-          '<button type="button" onclick="window.__dashMediaTab=\'youtube\';showSection(\'media\');return false;" class="text-sm font-bold text-brand-600 hover:text-brand-800">Watch videos here</button>' +
+          '<h1 class="text-2xl font-bold text-gray-800 flex items-center gap-2"><i data-icon="image"></i> Photos, Videos & Trending in Rwanda</h1>' +
+          '<button type="button" onclick="window.__dashMediaTab=\'youtube\';showSection(\'media\');return false;" class="text-sm font-bold text-brand-600 hover:text-brand-800">Discover trends</button>' +
         '</div>' +
-        launchPanel +
 
         '<div class="media-tabs" role="tablist">' +
           '<button type="button" class="media-tab ' + (mediaTab === 'uploads' ? 'active' : '') + '" data-media-tab="uploads" role="tab" aria-selected="' + (mediaTab === 'uploads') + '">' +
             '<i data-icon="image"></i> My uploads' +
           '</button>' +
           '<button type="button" class="media-tab ' + (mediaTab === 'youtube' ? 'active' : '') + '" data-media-tab="youtube" role="tab" aria-selected="' + (mediaTab === 'youtube') + '">' +
-            '<i data-icon="youtube"></i> YouTube trading videos' +
+            '<i data-icon="sparkles"></i> Trending in Rwanda' +
           '</button>' +
         '</div>' +
 
@@ -1474,43 +1507,41 @@ async function renderMedia() {
         '</div>' +
 
         '<div id="mediaYoutubePanel" class="' + (mediaTab === 'youtube' ? '' : 'hidden') + '">' +
-          '<div class="media-yt-toolbar">' +
-            '<form id="mediaYoutubeForm" class="media-yt-search" role="search">' +
-              '<input id="mediaYoutubeSearch" type="search" value="trading" placeholder="Search real YouTube trading videos..." aria-label="Search YouTube videos">' +
-              '<button type="submit" class="btn-primary"><i data-icon="search"></i> Search</button>' +
-            '</form>' +
-            '<p class="text-xs text-gray-500">Live results when available. Cached or curated videos are shown if YouTube quota is limited.</p>' +
+          '<div class="bg-white rounded-2xl p-5 shadow-sm mb-5">' +
+            '<div class="flex flex-wrap items-start justify-between gap-3 mb-3">' +
+              '<div>' +
+                '<h2 class="text-lg font-bold text-gray-800">Trending in Rwanda</h2>' +
+                '<p class="text-sm text-gray-500">Ideas matched to your business category and products. Watch official embeds for inspiration only; never copy or republish copyrighted videos.</p>' +
+              '</div>' +
+              '<span class="text-[11px] font-semibold uppercase tracking-wide bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full">Region: RW</span>' +
+            '</div>' +
+            '<div class="media-yt-toolbar">' +
+              '<form id="mediaYoutubeForm" class="media-yt-search" role="search">' +
+                '<input id="mediaYoutubeSearch" type="search" value="" placeholder="Search ideas for your business in Rwanda..." aria-label="Search trending videos">' +
+                '<button type="submit" class="btn-primary"><i data-icon="search"></i> Search</button>' +
+              '</form>' +
+              '<div class="flex flex-wrap gap-2" id="trendCategoryChips">' +
+                '<button type="button" class="btn-secondary text-xs" data-trend-category="">Auto</button>' +
+                '<button type="button" class="btn-secondary text-xs" data-trend-category="fashion">Fashion</button>' +
+                '<button type="button" class="btn-secondary text-xs" data-trend-category="electronics">Electronics</button>' +
+                '<button type="button" class="btn-secondary text-xs" data-trend-category="beauty">Beauty</button>' +
+                '<button type="button" class="btn-secondary text-xs" data-trend-category="food">Food</button>' +
+              '</div>' +
+            '</div>' +
+            '<p id="mediaYoutubeStatus" class="text-sm text-gray-500 mb-3">Loading personalized ideas...</p>' +
+            '<div id="mediaYoutubeGrid" class="yt-grid"></div>' +
           '</div>' +
-          '<p id="mediaYoutubeStatus" class="text-sm text-gray-500 mb-3">Search real YouTube videos about trading.</p>' +
-          '<div id="mediaYoutubeGrid" class="yt-grid"></div>' +
+          '<div class="bg-white rounded-2xl p-5 shadow-sm" id="savedTrendsPanel">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
+              '<h3 class="text-base font-bold text-gray-800">Saved inspiration</h3>' +
+              '<span class="text-xs text-gray-400">Stored on this device</span>' +
+            '</div>' +
+            '<div id="savedTrendsList"></div>' +
+          '</div>' +
         '</div>' +
       '</div>';
 
     window.IconLoader.apply(main);
-
-    var launchButtons = main.querySelectorAll('[data-launch-video]');
-    launchButtons.forEach(function (button) {
-      button.addEventListener('click', function () {
-        var src = button.getAttribute('data-launch-video') || '';
-        src = src.replace(/#t=\d+(?:\.\d+)?$/, '');
-        if (!/^(\/uploads\/|\/videos\/|https?:\/\/)/i.test(src)) return;
-        var player = document.getElementById('launchVideoPlayer');
-        if (!player) return;
-        var label = document.getElementById('launchVideoTitle');
-        player.pause();
-        player.src = src;
-        player.load();
-        if (label) label.textContent = button.getAttribute('data-launch-title') || 'Video';
-        launchButtons.forEach(function (item) {
-          item.classList.remove('border-indigo-300', 'bg-indigo-50/70');
-          item.classList.add('border-slate-200', 'bg-white');
-        });
-        button.classList.remove('border-slate-200', 'bg-white');
-        button.classList.add('border-indigo-300', 'bg-indigo-50/70');
-        var played = player.play();
-        if (played && played.catch) played.catch(function () {});
-      });
-    });
 
     main.querySelectorAll('[data-delete-media]').forEach(function (btn) {
       btn.addEventListener('click', function (event) {
@@ -1570,7 +1601,7 @@ async function renderMedia() {
         });
         if (uploadsPanel) uploadsPanel.classList.toggle('hidden', tab !== 'uploads');
         if (youtubePanel) youtubePanel.classList.toggle('hidden', tab !== 'youtube');
-        if (tab === 'youtube') loadYoutubeMedia();
+        if (tab === 'youtube') loadTrendingRwanda();
         else if (youtubeSearchTimer) {
           clearTimeout(youtubeSearchTimer);
           youtubeSearchTimer = null;
@@ -1587,7 +1618,7 @@ async function renderMedia() {
           clearTimeout(youtubeSearchTimer);
           youtubeSearchTimer = null;
         }
-        loadYoutubeMedia(youtubeInput ? youtubeInput.value : 'trading');
+        loadTrendingRwanda({ q: youtubeInput ? youtubeInput.value : '' });
       });
     }
     if (youtubeInput) {
@@ -1595,44 +1626,208 @@ async function renderMedia() {
         if (youtubeSearchTimer) clearTimeout(youtubeSearchTimer);
         youtubeSearchTimer = setTimeout(function () {
           youtubeSearchTimer = null;
-          loadYoutubeMedia(youtubeInput.value);
+          loadTrendingRwanda({ q: youtubeInput.value });
         }, 600);
       });
     }
+    main.querySelectorAll('[data-trend-category]').forEach(function (chip) {
+      var active = (chip.getAttribute('data-trend-category') || '') === (window.__trendCategory || '');
+      chip.classList.toggle('btn-primary', active);
+      chip.classList.toggle('btn-secondary', !active);
+      chip.addEventListener('click', function () {
+        window.__trendCategory = chip.getAttribute('data-trend-category') || '';
+        main.querySelectorAll('[data-trend-category]').forEach(function (c) {
+          c.classList.toggle('btn-primary', c === chip);
+          c.classList.toggle('btn-secondary', c !== chip);
+        });
+        loadTrendingRwanda({ q: youtubeInput ? youtubeInput.value : '', category: window.__trendCategory });
+      });
+    });
 
-    if (mediaTab === 'youtube') loadYoutubeMedia();
+    renderSavedTrends();
+    if (mediaTab === 'youtube') loadTrendingRwanda();
   } catch (err) {
     main.innerHTML = errorHTML(err.message);
   }
 }
 
-async function loadYoutubeMedia(query) {
-  var grid = document.getElementById('mediaYoutubeGrid');
-  var status = document.getElementById('mediaYoutubeStatus');
-  if (!grid) return;
-  if (!window.YoutubeUI) {
-    grid.innerHTML = '<div class="video-state video-state-error"><h3>YouTube helper not loaded</h3><p>Reload the page and try again.</p></div>';
+var SAVED_TRENDS_KEY = 'publistic_saved_trends';
+var STUDIO_INSPIRATION_KEY = 'publistic_studio_inspiration';
+
+document.addEventListener('click', function (event) {
+  if (currentSection !== 'media' || !event.target || !event.target.closest) return;
+  var embed = event.target.closest('[data-trend-embed]');
+  if (embed) {
+    var openId = embed.getAttribute('data-trend-embed');
+    var video = (window.__trendVideos || []).find(function (v) { return v.id === openId; }) || getSavedTrends().find(function (v) { return v.id === openId; });
+    if (video && window.YoutubeUI) window.YoutubeUI.openPlayer(video);
     return;
   }
-  var term = String(query || 'trading').trim() || 'trading';
+  var save = event.target.closest('[data-trend-save]');
+  if (save) { toggleSavedTrend(save.getAttribute('data-trend-save')); return; }
+  var remove = event.target.closest('[data-trend-remove]');
+  if (remove) { toggleSavedTrend(remove.getAttribute('data-trend-remove')); return; }
+  var use = event.target.closest('[data-trend-use]');
+  if (use) useTrendAsInspiration(use.getAttribute('data-trend-use'));
+});
+
+function getSavedTrends() {
+  try {
+    var list = JSON.parse(localStorage.getItem(SAVED_TRENDS_KEY)) || [];
+    return Array.isArray(list) ? list : [];
+  } catch (e) { return []; }
+}
+
+function getStudioInspiration() {
+  try { return JSON.parse(localStorage.getItem(STUDIO_INSPIRATION_KEY)) || null; } catch (e) { return null; }
+}
+
+function clearStudioInspiration() {
+  try { localStorage.removeItem(STUDIO_INSPIRATION_KEY); } catch (e) {}
+  if (currentSection === 'create') renderCreate();
+}
+
+function trendStatHTML(video) {
+  var fmt = window.YoutubeUI && window.YoutubeUI.formatCount ? window.YoutubeUI.formatCount : function (v) { return String(v); };
+  var views = video.viewCount != null && video.viewCount !== '' ? fmt(video.viewCount) + ' views' : 'Views unavailable';
+  var likes = video.likeCount != null && video.likeCount !== '' ? fmt(video.likeCount) + ' likes' : 'Likes unavailable';
+  return views + ' · ' + likes;
+}
+
+function trendCardHTML(video, savedMode) {
+  var id = String(video.id || '');
+  if (!id) return '';
+  var title = String(video.title || 'Video');
+  var channel = String(video.channelTitle || '');
+  var desc = String(video.description || '').replace(/\s+/g, ' ').trim().slice(0, 130);
+  var thumb = video.thumbnail || ('https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/hqdefault.jpg');
+  var url = video.url || ('https://www.youtube.com/watch?v=' + encodeURIComponent(id));
+  var saved = getSavedTrends().some(function (item) { return item.id === id; });
+  var meta = [channel, 'YouTube · RW', trendStatHTML(video)].filter(Boolean).join(' · ');
+  return '<div class="yt-card" style="display:flex;flex-direction:column">' +
+    '<div class="yt-thumb" style="position:relative">' +
+      '<button type="button" data-trend-embed="' + escAttribute(id) + '" class="yt-card-button" aria-label="Watch ' + escAttribute(title) + '">' +
+        '<img src="' + escAttribute(thumb) + '" alt="' + escAttribute(title) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'/og-default.png\'">' +
+        '<span class="yt-play" aria-hidden="true">' + (window.IconLoader ? window.IconLoader.icon('play', 'w-5 h-5') : '&#9654;') + '</span>' +
+      '</button>' +
+    '</div>' +
+    '<div class="yt-body" style="flex:1">' +
+      '<h3 class="yt-title">' + escHTML(title) + '</h3>' +
+      '<p class="yt-meta">' + escHTML(meta) + '</p>' +
+      (desc ? '<p class="yt-summary">' + escHTML(desc) + '</p>' : '') +
+      '<div class="flex flex-wrap gap-2 mt-3">' +
+        (savedMode
+          ? '<button type="button" data-trend-remove="' + escAttribute(id) + '" class="btn-secondary text-xs">Remove</button>'
+          : '<button type="button" data-trend-save="' + escAttribute(id) + '" class="btn-secondary text-xs">' + (saved ? 'Saved' : 'Save') + '</button>') +
+        '<button type="button" data-trend-use="' + escAttribute(id) + '" class="btn-primary text-xs" style="padding:6px 10px">Use as inspiration</button>' +
+        '<a href="' + escAttribute(url) + '" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs" style="padding:6px 10px">Open</a>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function renderSavedTrends() {
+  var listEl = document.getElementById('savedTrendsList');
+  if (!listEl) return;
+  var saved = getSavedTrends();
+  listEl.innerHTML = saved.length
+    ? '<div class="yt-grid">' + saved.map(function (v) { return trendCardHTML(v, true); }).join('') + '</div>'
+    : '<p class="text-sm text-gray-500">No saved ideas yet. Tap Save on any trend to keep it here.</p>';
+}
+
+function toggleSavedTrend(id) {
+  var videos = (window.__trendVideos || []).concat(getSavedTrends());
+  var video = videos.find(function (v) { return v.id === id; });
+  if (!video) return;
+  var saved = getSavedTrends();
+  var exists = saved.some(function (v) { return v.id === id; });
+  if (exists) {
+    saved = saved.filter(function (v) { return v.id !== id; });
+    dashToast('Removed from saved inspiration.', 'ok');
+  } else {
+    saved.unshift({
+      id: video.id,
+      title: video.title,
+      description: video.description,
+      channelTitle: video.channelTitle,
+      thumbnail: video.thumbnail,
+      viewCount: video.viewCount,
+      likeCount: video.likeCount,
+      url: video.url,
+      embedUrl: video.embedUrl,
+      source: video.source || 'youtube_data_api',
+      savedAt: new Date().toISOString()
+    });
+    dashToast('Saved as inspiration.', 'ok');
+  }
+  try { localStorage.setItem(SAVED_TRENDS_KEY, JSON.stringify(saved.slice(0, 40))); } catch (e) {}
+  var grid = document.getElementById('mediaYoutubeGrid');
+  if (grid && window.__trendVideos) {
+    grid.innerHTML = window.__trendVideos.map(function (v) { return trendCardHTML(v, false); }).join('');
+  }
+  renderSavedTrends();
+}
+
+function useTrendAsInspiration(id) {
+  var videos = (window.__trendVideos || []).concat(getSavedTrends());
+  var video = videos.find(function (v) { return v.id === id; });
+  if (!video) return;
+  try {
+    localStorage.setItem(STUDIO_INSPIRATION_KEY, JSON.stringify({
+      id: video.id,
+      title: video.title,
+      channelTitle: video.channelTitle,
+      url: video.url,
+      embedUrl: video.embedUrl,
+      source: 'YouTube',
+      savedAt: new Date().toISOString()
+    }));
+  } catch (e) {}
+  dashToast('Reference added to Post Creator. Create your own original caption.', 'ok');
+  showSection('create');
+}
+
+async function loadTrendingRwanda(options) {
+  var grid = document.getElementById('mediaYoutubeGrid');
+  var status = document.getElementById('mediaYoutubeStatus');
+  var input = document.getElementById('mediaYoutubeSearch');
+  if (!grid) return;
+  if (!window.YoutubeUI || !window.YoutubeUI.fetchTrending) {
+    grid.innerHTML = window.YoutubeUI
+      ? window.YoutubeUI.errorState('Trend helper not loaded')
+      : '<div class="video-state video-state-error"><h3>Trend helper not loaded</h3><p>Reload the page and try again.</p></div>';
+    return;
+  }
+  var opts = options || {};
+  var q = opts.q !== undefined ? String(opts.q).trim() : (input ? String(input.value).trim() : '');
+  var category = opts.category !== undefined ? opts.category : (window.__trendCategory || '');
   grid.innerHTML = window.YoutubeUI.skeletonGrid(6);
-  if (status) status.textContent = 'Searching YouTube for "' + term + '"...';
+  if (status) status.textContent = 'Finding ideas matched to your business in Rwanda...';
 
   try {
-    var videos = await window.YoutubeUI.fetchVideos(term, 12);
+    var data = await window.YoutubeUI.fetchTrending({ q, category, limit: 12 });
+    var videos = Array.isArray(data.videos) ? data.videos : [];
+    window.__trendVideos = videos;
+    if (input && data.query && !q) input.placeholder = data.query;
     if (!videos.length) {
-      grid.innerHTML = window.YoutubeUI.emptyState('No real videos were returned for "' + term + '". Try another search.');
-      if (status) status.textContent = '0 videos found.';
+      grid.innerHTML = window.YoutubeUI.emptyState(data.message || 'No official videos were returned. Try another search or use your own uploads.');
+      if (status) status.textContent = data.message || 'No live videos available right now.';
+      renderSavedTrends();
       return;
     }
-    grid.innerHTML = videos.map(function (video) { return window.YoutubeUI.card(video); }).join('');
-    var sourceLabel = videos.degraded
-      ? (videos.source === 'curated_fallback' ? ' from a curated fallback list.' : ' from cached results while YouTube quota is limited.')
-      : ' from YouTube.';
-    if (status) status.textContent = videos.length + ' video' + (videos.length === 1 ? '' : 's') + sourceLabel;
+    grid.innerHTML = videos.map(function (video) { return trendCardHTML(video, false); }).join('');
+    var sourceLabel = data.source === 'youtube_data_api'
+      ? 'Live YouTube results for Rwanda'
+      : data.source === 'cache'
+        ? 'Cached YouTube results'
+        : 'Cached results while YouTube quota is limited';
+    if (status) status.textContent = videos.length + ' video' + (videos.length === 1 ? '' : 's') + ' · ' + sourceLabel + ' · Query: ' + (data.query || '');
+    renderSavedTrends();
   } catch (error) {
+    window.__trendVideos = [];
     grid.innerHTML = window.YoutubeUI.errorState(error && error.message);
-    if (status) status.textContent = 'YouTube could not be reached.';
+    if (status) status.textContent = 'Trend discovery unavailable. Use saved ideas or your own uploads.';
+    renderSavedTrends();
   }
 }
 
@@ -1781,6 +1976,9 @@ function updateStudioMediaPreview() {
     html = '<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#64748b;gap:8px"><svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg><span style="font-size:12px">Select a photo or video</span></div>';
     box.classList.remove('has-video');
   }
+  if (video || image) {
+    html += '<span style="position:absolute;top:10px;right:10px;z-index:6;pointer-events:none">' + studioAvatarHTML(34,'border-2 border-white shadow') + '</span>';
+  }
   box.innerHTML = html;
 }
 
@@ -1840,6 +2038,7 @@ async function renderCreate() {
     studioVideoUrl = '';
     window.__pendingStudioImageUrl = '';
   }
+  if (editingPostId && draft.title) studioPlatforms = (draft.platforms && draft.platforms.length) ? draft.platforms.slice() : ['facebook'];
 
   var mediaList = [];
   var wallet = { balance: 0 };
@@ -1884,6 +2083,18 @@ async function renderCreate() {
     '<div class="fade-in">' +
 
       // Studio header
+      (editingPostId
+        ? '<div class="bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-3 mb-4 flex items-center justify-between gap-3"><span class="text-sm text-indigo-800 font-semibold">' + (studioLang === 'rw' ? 'Urwanya draft iriho' : 'Editing saved draft') + '</span><button type="button" onclick="cancelPostDraftEdit()" class="text-xs text-indigo-700 underline">' + (studioLang === 'rw' ? 'Hagarika' : 'Cancel') + '</button></div>'
+        : '') +
+      (getStudioInspiration()
+        ? '<div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-2">' +
+            '<div class="text-xs text-amber-900"><strong>' + (studioLang === 'rw' ? 'Inspiration (kureba gusa):' : 'Reference inspiration (view only):') + '</strong> ' +
+              '<a href="' + escAttribute(getStudioInspiration().url) + '" target="_blank" rel="noopener noreferrer" class="underline font-semibold">' + escHTML(getStudioInspiration().title || 'Open reference') + '</a>' +
+              '<span class="block text-[11px] text-amber-700 mt-0.5">' + (studioLang === 'rw' ? 'Koresha igitekerezo cyawe bwite; ntukopite cyangwa ngo usubiremo video y\'umuntu.' : 'Write your own original caption; do not copy or republish someone else’s video.') + '</span>' +
+            '</div>' +
+            '<button type="button" onclick="clearStudioInspiration()" class="text-xs text-amber-800 underline">' + (studioLang === 'rw' ? 'Siba' : 'Clear') + '</button>' +
+          '</div>'
+        : '') +
       '<div class="studio-head">' +
         '<div class="studio-biz">' +
           studioAvatarHTML(38,'biz-avatar') +
@@ -1947,7 +2158,8 @@ async function renderCreate() {
           // Media picker
           '<div class="studio-panel" style="--d:140ms">' +
             '<div class="studio-field-label"><span>' + (studioLang === 'rw' ? 'Hitamo ifoto (1)' : 'Choose photo (1)') + '</span><span class="text-blue-600 text-xs font-semibold" id="imageSelLabel">' + (studioLang === 'rw' ? 'Nta yatoranijwe' : 'None selected') + '</span></div>' +
-            '<div class="flex flex-wrap gap-2 mb-2"><label class="btn-secondary text-xs cursor-pointer" style="padding:8px 10px;display:inline-flex;gap:6px;align-items:center"><input type="file" accept="image/*" class="hidden" onchange="uploadStudioMediaFromDevice(this,\'image\')">?? ' + (studioLang==='rw'?'Shyiraho ifoto (device)':'Upload photo (device)') + '</label></div>' +
+            '<div class="text-[11px] text-gray-400 mb-2">' + (studioLang === 'rw' ? 'Ibyanditswe gusa (nta foto/video) bishoboka kuri Facebook; Instagram, TikTok na YouTube bisaba media.' : 'Text-only posts work on Facebook; Instagram, TikTok and YouTube require media.') + '</div>' +
+            '<div class="flex flex-wrap gap-2 mb-2"><label class="btn-secondary text-xs cursor-pointer" style="padding:8px 10px;display:inline-flex;gap:6px;align-items:center"><input type="file" accept="image/*" class="hidden" onchange="uploadStudioMediaFromDevice(this,\'image\')">+ ' + (studioLang==='rw'?'Shyiraho ifoto (device)':'Upload photo (device)') + '</label></div>' +
             (images.length === 0
               ? '<p class="text-gray-400 text-sm py-2">' + (studioLang === 'rw' ? 'Nta ifoto iriho. Shyiraho ifoto muri Media.' : 'No photos yet. Upload in the Media section.') + '</p>'
               : '<div class="media-pick-grid" id="imageSelector">' +
@@ -1961,7 +2173,7 @@ async function renderCreate() {
                 '</div>'
             ) +
             '<div class="studio-field-label mt-4"><span>' + (studioLang === 'rw' ? 'Hitamo video (1)' : 'Choose video (1)') + '</span><span class="text-purple-600 text-xs font-semibold" id="videoSelLabel">' + (studioLang === 'rw' ? 'Nta yatoranijwe' : 'None selected') + '</span></div>' +
-            '<div class="flex flex-wrap gap-2 mb-2"><label class="btn-secondary text-xs cursor-pointer" style="padding:8px 10px;display:inline-flex;gap:6px;align-items:center"><input type="file" accept="video/*" class="hidden" onchange="uploadStudioMediaFromDevice(this,\'video\')">?? ' + (studioLang==='rw'?'Shyiraho video (device)':'Upload video (device)') + '</label></div>' +
+            '<div class="flex flex-wrap gap-2 mb-2"><label class="btn-secondary text-xs cursor-pointer" style="padding:8px 10px;display:inline-flex;gap:6px;align-items:center"><input type="file" accept="video/*" class="hidden" onchange="uploadStudioMediaFromDevice(this,\'video\')">+ ' + (studioLang==='rw'?'Shyiraho video (device)':'Upload video (device)') + '</label></div>' +
             (videos.length === 0
               ? '<p class="text-gray-400 text-sm py-2">' + (studioLang === 'rw' ? 'Nta video iriho. Shyiraho video muri Media.' : 'No videos yet. Upload in the Media section.') + '</p>'
               : '<div class="media-pick-grid" id="videoSelector">' +
@@ -2015,11 +2227,15 @@ async function renderCreate() {
               '</button>' +
               '<button type="button" onclick="saveStudioDraftToServer()" class="studio-draft-btn" title="' + (studioLang === 'rw' ? 'Bika icyandikwa cy\'agateganyo kuri konti yawe' : 'Save draft to your account') + '">' +
                 '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>' +
-                (studioLang === 'rw' ? 'Bika Draft' : 'Save Draft') +
+                (editingPostId ? (studioLang === 'rw' ? 'Buka Draft' : 'Update Draft') : (studioLang === 'rw' ? 'Bika Draft' : 'Save Draft')) +
+              '</button>' +
+              '<button type="button" onclick="downloadPostStudioShortcut()" class="studio-schedule-btn" title="' + (studioLang === 'rw' ? 'Kuramo shortcut ya Post Creator kuri desktop' : 'Download a desktop shortcut to Post Creator') + '">' +
+                '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>' +
+                (studioLang === 'rw' ? 'Shortcut ya Desktop' : 'Desktop Shortcut') +
               '</button>' +
             '</div>' +
             '<div id="studioDraftNote" class="text-xs mt-2 hidden" style="color:#16a34a;"></div>' +
-            '<div class="text-xs text-gray-400 mt-2">' + (studioLang === 'rw' ? 'Friendly ni ubuntu. Professional = 1 RWF, Playful = 1.5 RWF. Publish fee: 50 RWF kuri post yatangajwe. Shortcuts: Ctrl+S bika draft, Ctrl+Enter post now.' : (studioLang==='fr' ? 'Friendly est gratuit. Professional = 1 RWF, Playful = 1.5 RWF. Frais de publication: 50 RWF. Raccourcis: Ctrl+S brouillon, Ctrl+Entr?e publier.' : 'Friendly is free. Professional = 1 RWF, Playful = 1.5 RWF. Publish fee: 50 RWF when published. Shortcuts: Ctrl+S save draft, Ctrl+Enter post now.')) + '</div>' +
+            '<div class="text-xs text-gray-400 mt-2">' + (studioLang === 'rw' ? 'Friendly ni ubuntu. Professional = 1 RWF, Playful = 1.5 RWF. Publish fee: 50 RWF kuri post yatangajwe. Shortcuts: Ctrl+S bika draft, Ctrl+Enter post now.' : (studioLang==='fr' ? 'Friendly est gratuit. Professional = 1 RWF, Playful = 1.5 RWF. Frais de publication: 50 RWF. Raccourcis: Ctrl+S brouillon, Ctrl+Entrée publier.' : 'Friendly is free. Professional = 1 RWF, Playful = 1.5 RWF. Publish fee: 50 RWF when published. Shortcuts: Ctrl+S save draft, Ctrl+Enter post now.')) + '</div>' +
           '</div>' +
 
           // MoMo Pay
@@ -2057,7 +2273,7 @@ async function renderCreate() {
                 '</div>' +
                 '<span class="ph-live">LIVE</span>' +
               '</div>' +
-              '<div class="phone-media" id="pvMedia"></div>' +
+              '<div class="phone-media" id="pvMedia" style="position:relative"></div>' +
               '<div class="phone-body">' +
                 '<div class="phone-caption empty-caption" id="pvCaption">' + (studioLang === 'rw' ? 'Yandika caption yawe hano... ikurikire hano kuri phone.' : 'Write your caption here... watch it live on the phone.') + '</div>' +
               '</div>' +
@@ -2083,6 +2299,14 @@ async function renderCreate() {
   // Wire the live caption input + autosave listeners
   wireStudioCaptionInput();
   wireStudioDraftAutosave();
+  if (studioImageUrl) {
+    var imgLbl = document.getElementById('imageSelLabel');
+    if (imgLbl) imgLbl.textContent = studioImageUrl.split('/').pop();
+  }
+  if (studioVideoUrl) {
+    var vidLbl = document.getElementById('videoSelLabel');
+    if (vidLbl) vidLbl.textContent = studioVideoUrl.split('/').pop();
+  }
   updateStudioMediaPreview();
   updateStudioCaptionPreview();
   updateStudioPlatformsPreview();
@@ -2445,8 +2669,13 @@ function wireStudioDraftAutosave() {
 async function saveStudioDraftToServer() {
   if (studioBusy) return;
   var title = (document.getElementById('postTitle') || {}).value || '';
-  if (!title.trim()) { alert(studioLang === 'rw' ? 'Shyiraho title mbere yo kubika draft.' : 'Enter a post title before saving the draft.'); return; }
-  if (!studioImageUrl && !studioVideoUrl) { alert(studioLang === 'rw' ? 'Hitamo nibura ifoto cyangwa video imwe.' : 'Select at least 1 image or video.'); return; }
+  var caption = (document.getElementById('postCaption') || {}).value || '';
+  var schedule = (document.getElementById('postSchedule') || {}).value || '';
+  if (!title.trim() && !caption.trim()) {
+    alert(studioLang === 'rw' ? 'Shyiraho title cyangwa caption mbere yo kubika draft.' : 'Enter a title or caption before saving the draft.');
+    return;
+  }
+  if (!title.trim()) title = caption.trim().slice(0, 200);
 
   studioBusy = true;
   setStudioBusyUI(true);
@@ -2454,22 +2683,33 @@ async function saveStudioDraftToServer() {
   if (logEl) logEl.innerHTML = '';
   studioLog(studioLang === 'rw' ? 'Bika draft...' : 'Saving draft...', 'info');
   try {
-    var res = await fetch('/api/posts', {
-      method: 'POST',
+    var body = {
+      title: title.trim(),
+      caption: caption.trim(),
+      imageUrl: studioImageUrl || null,
+      videoUrl: studioVideoUrl || null,
+      platforms: (studioPlatforms || []).slice(),
+      language: studioLang,
+      scheduledAt: schedule || null
+    };
+    var res = await fetch(editingPostId ? '/api/posts/' + editingPostId : '/api/posts', {
+      method: editingPostId ? 'PUT' : 'POST',
       headers: authHeaders(),
-      body: JSON.stringify({
-        title: title.trim(),
-        caption: (document.getElementById('postCaption') || {}).value || '',
-        imageUrl: studioImageUrl,
-        videoUrl: studioVideoUrl,
-        platforms: (studioPlatforms || []).slice(),
-        scheduledAt: null
-      })
+      body: JSON.stringify(body)
     });
     var data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Save failed');
     clearStudioDraft();
+    editingPostId = null;
     studioLog(studioLang === 'rw' ? 'Draft yabikwe! Uzayisanga muri tab ya Posts.' : 'Draft saved! Find it in the Posts tab.', 'success');
+    if (logEl && data.post && data.post.id) {
+      var editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.textContent = studioLang === 'rw' ? 'Urwanya iyi draft' : 'Edit this draft';
+      editBtn.className = 'text-xs text-indigo-600 underline ml-2';
+      editBtn.onclick = function () { editPostDraft(data.post.id); };
+      logEl.querySelector('.ap-item span').appendChild(editBtn);
+    }
   } catch (err) {
     studioLog(studioLang === 'rw' ? 'Ikosakosa: ' + friendlyError(err) : 'Error: ' + friendlyError(err), 'error');
   }
@@ -2483,9 +2723,8 @@ async function autoPostStudio(action) {
   var caption = (document.getElementById('postCaption') || {}).value || '';
   var schedule = (document.getElementById('postSchedule') || {}).value || '';
 
-  // Validation with friendly bilingual messages
-  if (!title.trim()) { alert(studioLang === 'rw' ? 'Shyiraho title ya post' : 'Enter a post title'); return; }
-  if (!studioImageUrl && !studioVideoUrl) { alert(studioLang === 'rw' ? 'Hitamo nibura ifoto cyangwa video imwe' : 'Select at least 1 image or video'); return; }
+  if (!title.trim() && !caption.trim()) { alert(studioLang === 'rw' ? 'Shyiraho title cyangwa caption' : 'Enter a post title or caption'); return; }
+  if (!title.trim()) title = caption.trim().slice(0, 200);
   if (studioPlatforms.length === 0) { alert(studioLang === 'rw' ? 'Hitamo urubuga' : 'Select at least one platform'); return; }
 
   studioBusy = true;
@@ -2499,20 +2738,25 @@ async function autoPostStudio(action) {
   var body = {
     title: title.trim(),
     caption: caption.trim(),
-    imageUrl: studioImageUrl,
-    videoUrl: studioVideoUrl,
+    imageUrl: studioImageUrl || null,
+    videoUrl: studioVideoUrl || null,
     platforms: studioPlatforms,
+    language: studioLang,
     scheduledAt: action === 'schedule' ? (schedule || null) : null
   };
 
   var done = false;
   try {
-    // Create the post
     studioLog(studioLang === 'rw' ? 'Gukora post...' : 'Creating your post...', 'info');
     await sleep(300);
-    var createRes = await fetch('/api/posts', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+    var createRes = await fetch(editingPostId ? '/api/posts/' + editingPostId : '/api/posts', {
+      method: editingPostId ? 'PUT' : 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(body)
+    });
     var createData = await createRes.json();
     if (!createRes.ok) throw new Error(createData.error || 'Create failed');
+    var postId = (createData.post && createData.post.id) || editingPostId;
 
     var platformLabel = function (p) { return channelNames[p] || (p.charAt(0).toUpperCase() + p.slice(1)); };
     var platformList = function (list) { return (list || []).map(platformLabel).join(', '); };
@@ -2535,7 +2779,7 @@ async function autoPostStudio(action) {
       done = true;
     } else {
       studioLog(studioLang === 'rw' ? 'Kohereza ...' : 'Publishing now...', 'info');
-      var pubRes = await fetch('/api/posts/' + createData.post.id + '/publish', { method: 'POST', headers: authHeaders() });
+      var pubRes = await fetch('/api/posts/' + postId + '/publish', { method: 'POST', headers: authHeaders() });
       var pubData = await pubRes.json();
       if (!pubRes.ok) throw new Error(pubData.error || 'Publish failed');
 
@@ -2563,7 +2807,10 @@ async function autoPostStudio(action) {
     studioLog(studioLang === 'rw' ? 'Ikosakosa: ' + friendlyError(err) : 'Error: ' + friendlyError(err), 'error');
   }
 
-  if (done) clearStudioDraft();
+  if (done) {
+    clearStudioDraft();
+    editingPostId = null;
+  }
 
   studioBusy = false;
   setStudioBusyUI(false);
@@ -2662,8 +2909,8 @@ async function openEngagementModal(type) {
 
   var body =
     '<div class="flex items-center justify-between mb-4">' +
-      '<h3 class="font-bold text-gray-800">' + label + ' — real engagement</h3>' +
-      '<button onclick="closeAnModal()" class="text-gray-400 hover:text-gray-600 text-xl leading-none" style="cursor:pointer">×</button>' +
+      '<h3 class="font-bold text-gray-800">' + label + ' â€” real engagement</h3>' +
+      '<button onclick="closeAnModal()" class="text-gray-400 hover:text-gray-600 text-xl leading-none" style="cursor:pointer">Ã—</button>' +
     '</div>';
 
   try {
@@ -2688,7 +2935,7 @@ async function openEngagementModal(type) {
           (p.imageUrl ? '<img src="' + escAttribute(p.imageUrl) + '" class="w-10 h-10 rounded-lg object-cover" onerror="this.style.display=\'none\'">' : '<div class="w-10 h-10 rounded-lg bg-indigo-100 flex items-center justify-center text-indigo-500"><i data-icon="image"></i></div>') +
           '<div class="flex-1 min-w-0"><p class="font-semibold text-gray-800 text-sm truncate">' + escHTML(p.title) + '</p>' +
           '<p class="text-xs text-gray-400">' + fmtNum(p.count) + ' ' + label.toLowerCase() + '</p></div>' +
-          '<span class="text-gray-300">→</span>' +
+          '<span class="text-gray-300">â†’</span>' +
         '</div>';
       }).join('') + '</div>';
     }
@@ -2758,19 +3005,19 @@ async function openPostAnalytics(postId) {
       '</div>';
     }
 
-    var likersBlock = '<p class="font-bold text-gray-800 text-sm mb-2">🧡 Abakunzi (' + fmtNum(likesData.count || (post && post.likes) || 0) + ')</p>' +
+    var likersBlock = '<p class="font-bold text-gray-800 text-sm mb-2">ðŸ§¡ Abakunzi (' + fmtNum(likesData.count || (post && post.likes) || 0) + ')</p>' +
       (likers.length === 0
         ? '<p class="text-xs text-gray-400 mb-3">Nta muntu wakunze iyi posti.</p>'
         : '<div class="mb-3">' + likers.map(function (l) { return '<div class="an-liker">' + anAvatarHTML(l) + '<span class="text-sm font-semibold text-gray-700">' + escHTML(l.name) + '</span></div>'; }).join('') + '</div>');
 
-    var commentsBlock = '<p class="font-bold text-gray-800 text-sm mb-2">💬 Ibyo abantu banditse (' + fmtNum(comments.length) + ')</p>' +
+    var commentsBlock = '<p class="font-bold text-gray-800 text-sm mb-2">ðŸ’¬ Ibyo abantu banditse (' + fmtNum(comments.length) + ')</p>' +
       (comments.length === 0
         ? '<p class="text-xs text-gray-400 mb-3">Nta bisobanuro byanditswe.</p>'
         : '<div class="space-y-2 mb-3">' + comments.map(function (c) {
             return '<div class="an-comment"><div class="flex items-center gap-2 mb-1">' + anAvatarHTML(c.user, 24) + '<span class="text-xs font-bold text-gray-700">' + escHTML(c.user ? (c.user.businessName || c.user.name) : '?') + '</span></div><p class="text-sm text-gray-600">' + escHTML(c.text || '') + '</p></div>';
           }).join('') + '</div>');
 
-    var repostsBlock = '<p class="font-bold text-gray-800 text-sm mb-2">🔁 Abasangije (' + fmtNum(repostsData.count || 0) + ')</p>' +
+    var repostsBlock = '<p class="font-bold text-gray-800 text-sm mb-2">ðŸ” Abasangije (' + fmtNum(repostsData.count || 0) + ')</p>' +
       (reposters.length === 0
         ? '<p class="text-xs text-gray-400 mb-3">Nta wabasanze iyi posti.</p>'
         : '<div class="mb-3">' + reposters.map(function (r) { return '<div class="an-liker">' + anAvatarHTML(r) + '<span class="text-sm font-semibold text-gray-700">' + escHTML(r.name) + '</span></div>'; }).join('') + '</div>');
@@ -2779,7 +3026,7 @@ async function openPostAnalytics(postId) {
       '<div class="flex items-center justify-between mb-3">' +
         '<div class="min-w-0"><h3 class="font-bold text-gray-800 truncate">' + escHTML((post && post.title) || 'Post Details') + '</h3>' +
         '<p class="text-xs text-gray-400">Imikorere nyayo (engagements)</p></div>' +
-        '<button onclick="closeAnModal()" class="text-gray-400 hover:text-gray-600 text-xl leading-none ml-3" style="cursor:pointer">×</button>' +
+        '<button onclick="closeAnModal()" class="text-gray-400 hover:text-gray-600 text-xl leading-none ml-3" style="cursor:pointer">Ã—</button>' +
       '</div>' +
       mediaHTML +
       metaRow +
@@ -3074,10 +3321,10 @@ async function renderSocial() {
       window.history.replaceState({}, '', '/dashboard#social');
     }
 
-    var platforms = ['facebook', 'instagram', 'tiktok', 'youtube', 'whatsapp'];
+var platforms = ['facebook', 'instagram', 'tiktok', 'youtube', 'whatsapp'];
     var platformNames = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', whatsapp: 'WhatsApp' };
 
-    function statNum(v) { return v == null ? '—' : Number(v).toLocaleString(); }
+    function statNum(v) { return v == null ? 'â€”' : Number(v).toLocaleString(); }
     var connectedStats = platforms.filter(function (pl) { return liveStats[pl]; });
     var statsBlock = '';
     if (connectedStats.length) {
@@ -3104,7 +3351,7 @@ async function renderSocial() {
               return '<div class="flex justify-between text-sm"><span class="text-gray-500">' + r[0] + '</span><span class="font-semibold text-gray-800">' + r[1] + '</span></div>';
             }).join('') + '</div>' +
             (recent.length ? '<div class="mt-3 pt-3 border-t" style="border-color:#f1f5f9">' + recent.map(function (p) {
-              return '<div class="text-xs text-gray-600 mb-1 flex justify-between gap-2"><span class="truncate">' + escHTML(p.message || '(no caption)') + '</span><span class="text-gray-400 flex-shrink-0">' + statNum(p.likes) + ' likes</span></div>';
+              return '<div class="text-xs text-gray-600 mb-1 flex justify-between gap-1"><span class="truncate">' + escHTML(p.message || '(no caption)') + '</span><span class="text-gray-400 flex-shrink-0">' + statNum(p.likes) + ' likes</span></div>';
             }).join('') + '</div>' : '') +
             '<p class="text-[10px] text-gray-400 mt-3">source: ' + escHTML(s.source || '') + '</p>' +
           '</div>';
@@ -3112,11 +3359,59 @@ async function renderSocial() {
         '</div></div>';
     }
 
-    main.innerHTML =
+    var socialAccounts = accounts || [];
+    var socialStatus = {};
+
+    ['facebook', 'instagram', 'tiktok', 'youtube', 'whatsapp'].forEach(function (pl) {
+      var acc = socialAccounts.find(function (a) { return a.platform === pl; });
+      var isConnected = acc && acc.isConnected;
+      var provider = providers[pl] || {};
+      var configured = pl === 'whatsapp' || pl === 'youtube' ? true : provider.configured === true;
+      var missing = Array.isArray(provider.missing) ? provider.missing.join(', ') : '';
+
+      if (isConnected) {
+        socialStatus[pl] = {
+          status: 'connected',
+          name: acc.accountName || '',
+          profileUrl: acc.profileUrl || '',
+          color: 'green'
+        };
+      } else if (configured) {
+        socialStatus[pl] = {
+          status: 'connected',
+          name: platformNames[pl],
+          profileUrl: '',
+          color: 'blue'
+        };
+      } else {
+        socialStatus[pl] = {
+          status: 'not_connected',
+          name: platformNames[pl],
+          profileUrl: '',
+          color: 'gray'
+        };
+      }
+    });
+
+main.innerHTML =
       '<div class="fade-in">' +
         '<h1 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2"><i data-icon="share"></i> Social Media Accounts</h1>' +
         banner +
-        '<p class="text-gray-500 mb-6">Hujisha social media accounts zawe kugira ngo uposte mu buryo bw\'ikoranabuhanga. Facebook, Instagram na TikTok bikoresha OAuth; YouTube na WhatsApp bikoresha connection y\'into/URL.</p>' +
+        '<div class="mb-6" id="socialConnectionStatus">' +
+        Object.entries(socialStatus).map(function (entry) {
+          var platform = entry[0];
+          var status = entry[1];
+          var name = status.name,
+            profileUrl = status.profileUrl,
+            color = status.color;
+          return '<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium" style="background:' + (color === 'green' ? '#d1fae5' : color === 'blue' ? '#bfdbfe' : '#f3f4f6') + ';color:' + (color === 'green' ? '#059669' : color === 'blue' ? '#1d4ed8' : '#6b7280') + '">' +
+            '<span class="w-2 h-2 rounded-full" style="background:' + color + '"></span>' +
+            '<span>' + name + '</span>' +
+            profileUrl ? (' <button type="button" data-channel-url="' + profileUrl + '" onclick="copyChannelLink(this)" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-600 hover:border-brand-300 hover:text-brand-700" aria-label="Copy ' + name + ' channel link" title="Copy link"><i data-icon="link"></i><span class="pb-copy-label">Copy Link</span></button>') : '' +
+          '</div>';
+        }).join('') +
+        '</div>' +
+        '<p class="text-gray-500 mb-6" data-i18n>hujisha social media accounts zawe kugira ngo uposte mu buryo bw\'ikoranabuhanga. Facebook, Instagram na TikTok bikoresha OAuth; YouTube na WhatsApp bikoresha connection y\'into/URL.</p>' +
         '<div class="grid md:grid-cols-2 gap-4">' +
           platforms.map(function (pl) {
             var acc = accounts.find(function (a) { return a.platform === pl; });
@@ -3138,7 +3433,7 @@ async function renderSocial() {
             var channelPicture = safeChannelImage((connected && acc.profilePic) || livePicture);
             var image = connected && channelPicture
               ? '<img src="' + escHTML(channelPicture) + '" alt="' + escHTML(acc.accountName || platformNames[pl]) + ' channel image" class="w-full h-full object-cover" onerror="this.style.display=\'none\'">'
-              : (connected && pl === 'youtube' ? youtubeChannelFrameHTML() : platformLogoHTML(pl, 24));
+              : platformLogoHTML(pl, 24);
             var channelUrl = connected && acc.profileUrl ? acc.profileUrl : '';
             var channelBlock = channelUrl
               ? '<div class="mt-3 flex items-center gap-2 flex-wrap" data-i18n-skip>' +
@@ -3962,7 +4257,7 @@ async function renderProducts() {
                 ['facebook', 'instagram', 'tiktok', 'youtube', 'whatsapp'].map(function (channel) {
                   var connected = (window.__productConnectedChannels || []).indexOf(channel) !== -1;
                   return '<button type="button" data-channel="' + channel + '" onclick="toggleProductChannel(this)" ' +
-                    'title="' + (connected ? 'Connected and ready' : 'Not connected — connect in Social Media first') + '" ' +
+                    'title="' + (connected ? 'Connected and ready' : 'Not connected â€” connect in Social Media first') + '" ' +
                     'class="p-channel-chip px-3 py-1.5 rounded-lg text-xs font-bold border" style="' + (connected ? '' : 'opacity:.45;') + '">' +
                     channelNames[channel] +
                   '</button>';
@@ -4093,7 +4388,7 @@ function showProductPublishSummary(publish) {
     parts.push('Failed: ' + failed.join(' | '));
   }
   var hasProblem = (publish.failed && publish.failed.length) || (publish.skipped && publish.skipped.length);
-  dashToast(parts.join(' · ') || 'Publishing finished.', hasProblem ? 'err' : 'ok');
+  dashToast(parts.join(' Â· ') || 'Publishing finished.', hasProblem ? 'err' : 'ok');
 }
 
 function resetProductMedia() {
@@ -5010,3 +5305,4 @@ if (requireAuth()) {
 
   showSection(sectionFromHash());
 }
+

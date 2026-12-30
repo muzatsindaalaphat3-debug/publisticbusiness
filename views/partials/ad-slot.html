@@ -1,0 +1,12 @@
+<!-- AdSense Ad Slot -->
+<!-- Usage: <%- include('partials/ad-slot', { adClient: '< publisher ID >', adSlot: 'a123abc456defg', size: '728x90' }) %> -->
+<% var clientId = adClient || '';
+   if (clientId && adSlot) { %>
+<div class="adsbygoogle"
+     data-ad-client="<%= clientId %>"
+     data-ad-slot="<%= adSlot %>"
+     data-ad-format="autorate"
+     data-full-width-responsive="true"
+     style="display: block;">
+</div>
+<% } %>

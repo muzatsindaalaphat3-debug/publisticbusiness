@@ -30,6 +30,28 @@ function emitToUser(userId, event, payload) {
   }
 }
 
+function emitNotification(userId, notification) {
+  // Supported notification types
+  const validTypes = [
+    'new_order',
+    'new_like',
+    'new_comment',
+    'new_message',
+    'publishing_failure',
+    'publishing_success',
+    'subscription_update',
+    'payment_event',
+    'withdrawal_update'
+  ];
+
+  if (!validTypes.includes(notification.type)) {
+    console.error(`[SOCKET] Invalid notification type: ${notification.type}`);
+    return false;
+  }
+
+  return emitToUser(userId, `notification:${notification.type}`, notification);
+}
+
 function emitToUsers(userIds, event, payload) {
   if (!Array.isArray(userIds)) return 0;
   let sent = 0;
@@ -39,4 +61,4 @@ function emitToUsers(userIds, event, payload) {
   return sent;
 }
 
-module.exports = { setSocketServer, getSocketServer, userRoom, emitToUser, emitToUsers };
+module.exports = { setSocketServer, getSocketServer, userRoom, emitToUser, emitToUsers, emitNotification };

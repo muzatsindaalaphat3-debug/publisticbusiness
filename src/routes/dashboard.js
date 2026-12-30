@@ -104,15 +104,18 @@ async function countDashboardStats(userId) {
     prisma.notification.count({ where: { userId, read: false } })
   ]);
 
-  const count = (rows) => (rows.length ? Number(rows[0].count) : 0);
-  const likes = Number(postLikes) || 0;
-  const comments = Number(postComments) || 0;
-  const reposts = Number(postReposts) || 0;
+  const postLikeCount = postIds.length ? Number(postLikes) : 0;
+  const postCommentCount = postIds.length ? Number(postComments) : 0;
+  const postRepostCount = postIds.length ? Number(postReposts) : 0;
+
+  const likes = postLikeCount;
+  const comments = postCommentCount;
+  const reposts = postRepostCount;
 
   return {
     pendingOrders: Number(pendingOrders) || 0,
-    followers: count(followerRows),
-    productComments: count(productCommentRows),
+    followers: Number(followerRows[0]?.count) || 0,
+    productComments: Number(productCommentRows[0]?.count) || 0,
     postLikes: likes,
     postComments: comments,
     postReposts: reposts,
@@ -121,7 +124,6 @@ async function countDashboardStats(userId) {
     unreadNotifications: Number(unread) || 0
   };
 }
-
 function dashboardDayKey(date) {
   return new Date(date).toISOString().slice(0, 10);
 }

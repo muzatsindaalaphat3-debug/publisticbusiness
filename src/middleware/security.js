@@ -1,4 +1,4 @@
-// ============================================
+﻿// ============================================
 // SECURITY MIDDLEWARE
 //   - Secure HTTP headers
 //   - In-memory rate limiting (no extra dependency)
@@ -131,8 +131,20 @@ function corsOptionsDelegate(req, callback) {
   return callback(null, { origin: false });
 }
 
+
+function csrfOriginGuard(req, res, next) {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return next();
+  const origin = String(req.headers.origin || '').replace(/\/+$/, '');
+  if (!origin) return next();
+  const allowed = buildAllowedOrigins(req);
+  const ok = allowed.has(origin) || (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin));
+  if (!ok) return res.status(403).json({ success: false, error: 'Invalid request origin', code: 'CSRF_ORIGIN' });
+  return next();
+}
 module.exports = {
   securityHeaders,
   createRateLimiter,
   corsOptionsDelegate
 };
+

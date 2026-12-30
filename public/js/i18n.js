@@ -151,7 +151,85 @@ window.I18n = (function() {
       'joblog.employee': 'Umukozi',
       'joblog.publisher': 'Uwatangaza Akazi',
 
+      // Extended navigation and footer
+      'nav.marketplace': 'Isoko',
+      'nav.spotlight': 'Ibyamamare',
+      'nav.videos': 'Amashusho',
+      'nav.findEmployee': 'Shakisha Umuntu',
+      'nav.signUp': 'Iyandikishe',
+      'nav.logIn': 'Kwinjira',
+      'footer.youtube': 'YouTube',
+      'footer.joblog': 'JobLog',
+      'footer.madeForRwanda': 'Yakorewe abacuruzi bo mu Rwanda',
+      'dash.groupMain': 'Iby' + "'" + 'ibanze',
+      'dash.groupCreate': 'Kurema',
+      'dash.groupSellGrow': 'Kugurisha no Gukura',
+      'dash.groupWalletCommunity': 'Wallet n’Abaturage',
+      'dash.groupSupport': 'Ubufasha',
+      'dash.postStudio': 'Studio y’Iposti',
+      'dash.posterCreator': 'Kurema Amafoto',
+      'dash.orders': 'Ibihindwanwa',
+      'dash.analytics': 'Ibarura',
+      'dash.referrals': 'Abatumirwa',
+      'dash.friends': 'Inshuti',
+      'dash.feed': 'Ikirere',
+      'dash.findEmployee': 'Shakisha Umuntu',
+      'dash.sellerDashboard': 'Ikibaho cy’Umucuruzi',
+      'dash.clientHub': 'Ikibaho cy’Umukiriya',
+      'dash.myOrders': 'Ibihindwanwa byanjye',
+      'dash.adminPanel': 'Ikibaho cy’Admin',
+
+      // Videos
+      'videos.eyebrow': 'Amashusho',
+      'videos.title': 'Reba, Wige, Ukure',
+      'videos.subtitle': 'Amashusho y’ubucuruzi n’ubwungani aturuka kuri YouTube, hamwe n’icyubahiro cy’abayakoze.',
+      'videos.searchPlaceholder': 'Shakisha amashusho (urugero: trading)...',
+      'videos.search': 'Shakisha',
+      'videos.quick.forex': 'Forex',
+      'videos.quick.crypto': 'Crypto',
+      'videos.quick.business': 'Ubucuruzi',
+      'videos.quick.risk': 'Gucunga Ibiza',
+      'videos.trending': 'Amashusho Acyenewe',
+      'videos.trendingSubtitle': 'Amashusho mashya kandi afite abareba benshi ku bucuruzi, forex na crypto.',
+      'videos.follow': 'Kurikira',
+      'videos.share': 'Sangira',
+      'videos.linkCopied': 'Isano ykopiwe',
+      'videos.copyFailed': 'Ntushobora gukoporora isano',
+      'videos.all': 'Amashusho Yose',
+      'videos.openYoutube': 'Fungura kuri YouTube',
+      'videos.loading': 'Birimo gupakira...',
+      'videos.empty': 'Nta mashusho yabonetse kuri “{q}”. Gerageza andi magambo.',
+      'videos.noTrending': 'Nta mashusho acyenewe yabonetse ubu.',
+      'videos.error': 'YouTube ntiboneka',
+      'videos.tryAgain': 'Ongera ugerageze',
+      'videos.watch': 'Reba kandi',
+      'videos.related': 'Amashusho afitanye isano',
+      'videos.moreFrom': 'Ibindi biva kuri {channel}',
+      'videos.searchResults': 'Ibisubizo by’ishakisha',
+      'videos.forQuery': 'Amashusho ya “{q}”',
+      'videos.unavailable': 'Iyi video ntiboneka',
+      'videos.unavailableDesc': 'Ntushobora gupakira iyi video kuri YouTube. Ishema n’uburenganzira biri kwa nyirayo.',
+      'videos.views': 'abarebye',
+      'videos.likes': 'bakunze',
+      'videos.noDescription': 'Nta bisobanuro byatanzwe n’uwakoze iyi video.',
+      'videos.copyLink': 'Koporora isano',
+      'videos.shareTitle': 'Publistic Business - Amashusho',
+      'videos.shareText': 'Reba amashusho y’ubucuruzi kuri Publistic Business',
+
+      // Flyer studio
+      'flyer.mediaTitle': 'Amafoto yo mu bubiko',
+      'flyer.mediaHint': 'Hitamo ifoto y’ibicuruzwa yashyizweho kugira ngo ukore flyer ya AI.',
+      'flyer.choosePhoto': 'Hitamo ifoto',
+      'flyer.uploadPhoto': 'Ohereza ifoto',
+      'flyer.uploading': 'Birimo kohereza...',
+      'flyer.aiFlyer': 'AI Flyer (kugeza ubu ubuntu)',
+      'flyer.aiFlyerHint': 'Hindura caption n’umutwe ukoresheje ifoto watoranije.',
+      'flyer.aiFlyerDone': 'AI Flyer yateguwe.',
+      'flyer.aiFlyerFailed': 'AI Flyer ntiyakunze. Ongera ugerageze.',
+      'flyer.noMedia': 'Nta mafoto mu bubiko. Ohereza ifoto cyangwa ubanze ushyireho ibicuruzwa.',
+
       // Common
+
       'common.save': 'Bika',
       'common.cancel': 'Hagarika',
       'common.delete': 'Siba',
@@ -318,7 +396,85 @@ window.I18n = (function() {
       'joblog.employee': 'Employee',
       'joblog.publisher': 'Publisher',
 
+      // Extended navigation and footer
+      'nav.marketplace': 'Marketplace',
+      'nav.spotlight': 'Spotlight',
+      'nav.videos': 'Videos',
+      'nav.findEmployee': 'Find Employee',
+      'nav.signUp': 'Sign Up',
+      'nav.logIn': 'Login',
+      'footer.youtube': 'YouTube',
+      'footer.joblog': 'JobLog',
+      'footer.madeForRwanda': 'Built for Rwandan merchants',
+      'dash.groupMain': 'Main',
+      'dash.groupCreate': 'Create',
+      'dash.groupSellGrow': 'Sell & Grow',
+      'dash.groupWalletCommunity': 'Wallet & Community',
+      'dash.groupSupport': 'Support',
+      'dash.postStudio': 'Post Studio',
+      'dash.posterCreator': 'Poster Creator',
+      'dash.orders': 'Orders',
+      'dash.analytics': 'Analytics',
+      'dash.referrals': 'Referrals',
+      'dash.friends': 'Friends',
+      'dash.feed': 'Feed',
+      'dash.findEmployee': 'Find Employee',
+      'dash.sellerDashboard': 'Seller Dashboard',
+      'dash.clientHub': 'Client Hub',
+      'dash.myOrders': 'My Orders',
+      'dash.adminPanel': 'Admin Panel',
+
+      // Videos
+      'videos.eyebrow': 'Video',
+      'videos.title': 'Watch, Learn, Grow',
+      'videos.subtitle': 'Business and trading videos from YouTube, with full credit and rights kept by their creators.',
+      'videos.searchPlaceholder': 'Search videos (for example: trading)...',
+      'videos.search': 'Search',
+      'videos.quick.forex': 'Forex',
+      'videos.quick.crypto': 'Crypto',
+      'videos.quick.business': 'Business',
+      'videos.quick.risk': 'Risk Management',
+      'videos.trending': 'Trending Videos',
+      'videos.trendingSubtitle': 'Fresh and popular videos about business, forex, and crypto.',
+      'videos.follow': 'Follow',
+      'videos.share': 'Share',
+      'videos.linkCopied': 'Link copied',
+      'videos.copyFailed': 'Could not copy the link',
+      'videos.all': 'All Videos',
+      'videos.openYoutube': 'Open on YouTube',
+      'videos.loading': 'Loading...',
+      'videos.empty': 'No real videos were returned for “{q}”. Try another search.',
+      'videos.noTrending': 'No trending videos are available right now.',
+      'videos.error': 'YouTube unavailable',
+      'videos.tryAgain': 'Try again',
+      'videos.watch': 'Keep watching',
+      'videos.related': 'Related videos',
+      'videos.moreFrom': 'More from {channel}',
+      'videos.searchResults': 'Search results',
+      'videos.forQuery': 'Videos for “{q}”',
+      'videos.unavailable': 'Video unavailable',
+      'videos.unavailableDesc': 'We could not load this video from YouTube. Creator credit and rights stay with the original channel.',
+      'videos.views': 'views',
+      'videos.likes': 'likes',
+      'videos.noDescription': 'No description provided by the creator.',
+      'videos.copyLink': 'Copy link',
+      'videos.shareTitle': 'Publistic Business - Videos',
+      'videos.shareText': 'Watch business videos on Publistic Business',
+
+      // Flyer studio
+      'flyer.mediaTitle': 'Media Photos',
+      'flyer.mediaHint': 'Choose an uploaded product photo to create an AI flyer.',
+      'flyer.choosePhoto': 'Choose photo',
+      'flyer.uploadPhoto': 'Upload photo',
+      'flyer.uploading': 'Uploading...',
+      'flyer.aiFlyer': 'AI Flyer (free tone)',
+      'flyer.aiFlyerHint': 'Refresh the caption and headline using the photo you selected.',
+      'flyer.aiFlyerDone': 'AI Flyer is ready.',
+      'flyer.aiFlyerFailed': 'AI Flyer failed. Please try again.',
+      'flyer.noMedia': 'No media photos yet. Upload one or add product media first.',
+
       // Common
+
       'common.save': 'Save',
       'common.cancel': 'Cancel',
       'common.delete': 'Delete',
@@ -456,6 +612,84 @@ window.I18n = (function() {
       'joblog.workType': 'Type de travail',
       'joblog.employee': 'Employe',
       'joblog.publisher': 'Editeur',
+
+      // Extended navigation and footer
+      'nav.marketplace': 'Marche',
+      'nav.spotlight': 'A la une',
+      'nav.videos': 'Videos',
+      'nav.findEmployee': 'Trouver un employe',
+      'nav.signUp': "S'inscrire",
+      'nav.logIn': 'Connexion',
+      'footer.youtube': 'YouTube',
+      'footer.joblog': 'JobLog',
+      'footer.madeForRwanda': 'Pour les commerces rwandais',
+      'dash.groupMain': 'Principal',
+      'dash.groupCreate': 'Creer',
+      'dash.groupSellGrow': 'Vendre et Grandir',
+      'dash.groupWalletCommunity': 'Portefeuille et Communaute',
+      'dash.groupSupport': 'Assistance',
+      'dash.postStudio': 'Studio de Publication',
+      'dash.posterCreator': 'Createur d’Affiches',
+      'dash.orders': 'Commandes',
+      'dash.analytics': 'Analyses',
+      'dash.referrals': 'Parrainages',
+      'dash.friends': 'Amis',
+      'dash.feed': 'Fil',
+      'dash.findEmployee': 'Trouver un employe',
+      'dash.sellerDashboard': 'Tableau du Vendeur',
+      'dash.clientHub': 'Espace Client',
+      'dash.myOrders': 'Mes Commandes',
+      'dash.adminPanel': 'Panneau Admin',
+
+      // Videos
+      'videos.eyebrow': 'Video',
+      'videos.title': 'Regardez, Apprenez, Grandissez',
+      'videos.subtitle': 'Videos d’affaires et de trading de YouTube, avec credit et droits conserves par leurs createurs.',
+      'videos.searchPlaceholder': 'Rechercher des videos (exemple: trading)...',
+      'videos.search': 'Rechercher',
+      'videos.quick.forex': 'Forex',
+      'videos.quick.crypto': 'Crypto',
+      'videos.quick.business': 'Business',
+      'videos.quick.risk': 'Gestion du risque',
+      'videos.trending': 'Videos Populaires',
+      'videos.trendingSubtitle': 'Videos fraiches et populaires sur le business, le forex et la crypto.',
+      'videos.follow': 'Suivre',
+      'videos.share': 'Partager',
+      'videos.linkCopied': 'Lien copie',
+      'videos.copyFailed': 'Impossible de copier le lien',
+      'videos.all': 'Toutes les Videos',
+      'videos.openYoutube': 'Ouvrir sur YouTube',
+      'videos.loading': 'Chargement...',
+      'videos.empty': 'Aucune video reelle trouvee pour “{q}”. Essayez une autre recherche.',
+      'videos.noTrending': 'Aucune video populaire disponible pour le moment.',
+      'videos.error': 'YouTube indisponible',
+      'videos.tryAgain': 'Reessayer',
+      'videos.watch': 'Continuer',
+      'videos.related': 'Videos similaires',
+      'videos.moreFrom': 'Plus de {channel}',
+      'videos.searchResults': 'Resultats de recherche',
+      'videos.forQuery': 'Videos pour “{q}”',
+      'videos.unavailable': 'Video indisponible',
+      'videos.unavailableDesc': 'Impossible de charger cette video depuis YouTube. Le credit et les droits restent avec le createur.',
+      'videos.views': 'vues',
+      'videos.likes': 'j’aime',
+      'videos.noDescription': 'Aucune description fournie par le createur.',
+      'videos.copyLink': 'Copier le lien',
+      'videos.shareTitle': 'Publistic Business - Videos',
+      'videos.shareText': 'Regardez des videos d’affaires sur Publistic Business',
+
+      // Flyer studio
+      'flyer.mediaTitle': 'Photos des medias',
+      'flyer.mediaHint': 'Choisissez une photo de produit telechargee pour creer un flyer IA.',
+      'flyer.choosePhoto': 'Choisir la photo',
+      'flyer.uploadPhoto': 'Telecharger une photo',
+      'flyer.uploading': 'Telechargement...',
+      'flyer.aiFlyer': 'Flyer IA (ton gratuit)',
+      'flyer.aiFlyerHint': 'Actualisez la legende et le titre avec la photo choisie.',
+      'flyer.aiFlyerDone': 'Le flyer IA est pret.',
+      'flyer.aiFlyerFailed': 'Le flyer IA a echoue. Reessayez.',
+      'flyer.noMedia': 'Aucune photo de media. Telechargez-en une ou ajoutez d’abord des medias produits.',
+
       'common.save': 'Enregistrer',
       'common.cancel': 'Annuler',
       'common.delete': 'Supprimer',
@@ -521,29 +755,67 @@ window.I18n = (function() {
     return dict[key] || translations.rw[key] || fallback || key;
   }
 
+  function tf(key, vars, fallback) {
+    let value = t(key, fallback);
+    if (vars) Object.keys(vars).forEach(name => {
+      value = value.replace(new RegExp('\\{' + name + '\\}', 'g'), String(vars[name]));
+    });
+    return value;
+  }
+
+  let mutationObserver = null;
+  function observerOptions() {
+    return { childList: true, subtree: true, characterData: true };
+  }
+
+  function applyI18nToElement(el) {
+    if (!el || !el.getAttribute || el.closest('[data-i18n-skip]')) return;
+    const leaf = !el.children.length || ['INPUT', 'TEXTAREA'].includes(el.tagName);
+    if (!leaf) return;
+    const textKey = el.getAttribute('data-i18n');
+    if (textKey) {
+      const value = t(textKey);
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+        if (el.placeholder !== value) el.placeholder = value;
+      } else if (el.textContent !== value) el.textContent = value;
+    }
+    const placeholderKey = el.getAttribute('data-i18n-placeholder');
+    if (placeholderKey) {
+      const value = t(placeholderKey);
+      if (el.placeholder !== value) el.placeholder = value;
+    }
+    const titleKey = el.getAttribute('data-i18n-title');
+    if (titleKey) {
+      const value = t(titleKey);
+      if (el.title !== value) el.title = value;
+    }
+  }
+
+  function translateScope(scope) {
+    const root = scope || document;
+    if (mutationObserver) mutationObserver.disconnect();
+    autoMarkText(root);
+    applyI18nToElement(root);
+    if (root.querySelectorAll) root.querySelectorAll('*').forEach(applyI18nToElement);
+    if (mutationObserver && document.body) mutationObserver.observe(document.body, observerOptions());
+  }
+
+  function startDynamicI18n() {
+    if (mutationObserver || typeof MutationObserver === 'undefined' || !document.body) return;
+    let timer;
+    mutationObserver = new MutationObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => translateScope(document), 80);
+    });
+    mutationObserver.observe(document.body, observerOptions());
+  }
+
   function setLang(lang) {
     if (translations[lang]) {
       currentLang = lang;
       localStorage.setItem('lang', lang);
       document.documentElement.lang = lang === 'rw' ? 'rw-RW' : lang;
-      autoMarkText(document);
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        if (el.closest('[data-i18n-skip]')) return;
-        const key = el.getAttribute('data-i18n');
-        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
-          el.placeholder = t(key);
-        } else {
-          el.textContent = t(key);
-        }
-      });
-      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-        if (el.closest('[data-i18n-skip]')) return;
-        el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
-      });
-      document.querySelectorAll('[data-i18n-title]').forEach(el => {
-        if (el.closest('[data-i18n-skip]')) return;
-        el.title = t(el.getAttribute('data-i18n-title'));
-      });
+      translateScope(document);
       document.dispatchEvent(new CustomEvent('pb:languagechange', { detail: { lang: currentLang } }));
     }
   }
@@ -563,25 +835,11 @@ window.I18n = (function() {
       ).join('') + '</div>';
   }
 
-  function autoMountLangSwitcher() {
-    try {
-      if (document.querySelector('.lang-switcher')) return;
-      var host = document.getElementById('langSwitcherMount') || document.querySelector('[data-lang-switcher]') || null;
-      if (!host) {
-        host = document.createElement('div');
-        host.id = 'langSwitcherMount';
-        host.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:9999;background:rgba(255,255,255,.96);border:1px solid #e5e7eb;border-radius:999px;padding:4px 6px;box-shadow:0 8px 24px rgba(0,0,0,.12);backdrop-filter:blur(6px)';
-        document.body.appendChild(host);
-      }
-      initLangSwitcher(host);
-    } catch (e) {}
-  }
-
   function applyStoredLang() {
-    try { autoMountLangSwitcher(); setLang(currentLang); autoMountLangSwitcher(); } catch {}
+    try { startDynamicI18n(); setLang(currentLang); } catch {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyStoredLang);
   else applyStoredLang();
-  window.addEventListener('pb:languagechange', function(){ try{ autoMountLangSwitcher(); }catch(e){} });
-  return { t, setLang, getLang, initLangSwitcher, applyStoredLang, autoMarkText };
+  window.addEventListener('pb:languagechange', function(){ try{ startDynamicI18n(); }catch(e){} });
+  return { t, tf, setLang, getLang, initLangSwitcher, applyStoredLang, autoMarkText, translateScope };
 })();

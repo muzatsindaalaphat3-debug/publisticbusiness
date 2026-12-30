@@ -27,8 +27,8 @@
             <svg class="icon-light" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M4.22 4.22l2.12 2.12m11.32 11.32 2.12 2.12M1 12h3m16 0h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
             <svg class="icon-dark" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
-          <a href="/client" class="text-white/80 hover:text-white text-sm font-semibold hidden sm:block">Back to Marketplace</a>
-          <a data-joblog-link href="/joblog" class="text-white/80 hover:text-white text-sm font-semibold hidden sm:block">Find Employee</a>
+          <a href="/client" class="text-white/80 hover:text-white text-sm font-semibold hidden sm:block" data-i18n="nav.marketplace">Marketplace</a>
+          <a data-joblog-link href="/joblog" class="text-white/80 hover:text-white text-sm font-semibold hidden sm:block" data-i18n="nav.findEmployee">Find Employee</a>
           <div id="helpNavAuth" class="flex items-center gap-2"></div>
         </div>
       </div>
@@ -38,11 +38,11 @@
   <header class="launch-nav text-white">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <p class="text-xs font-bold uppercase tracking-[0.2em] text-white/60 mb-2">Support documentation</p>
-      <h1 class="text-3xl md:text-4xl font-extrabold">Ukeneye ubufasha? Turi hano.</h1>
-      <p class="text-white/75 mt-3 max-w-2xl">Search buyer and seller guides, chat with Publistic AI, contact the support team, or open a ticket. This page only shows help resources.</p>
+      <h1 class="text-3xl md:text-4xl font-extrabold" data-i18n-skip>Ukeneye ubufasha? Turi hano.</h1>
+      <p class="text-white/75 mt-3 max-w-2xl" data-i18n-skip>Search buyer and seller guides, chat with Publistic AI, contact the support team, or open a ticket. This page only shows help resources.</p>
       <div class="relative mt-6 max-w-2xl">
         <i data-icon="search" class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
-        <input id="helpFaqSearch" type="search" oninput="filterHelpFaqs()" placeholder="Shakisha ikibazo cyangwa inyandiko y'ubufasha..." class="w-full pl-12 pr-4 py-3.5 rounded-xl text-slate-900 shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-500/70">
+        <input id="helpFaqSearch" type="search" oninput="filterHelpFaqs()" data-i18n-placeholder="client.search" placeholder="Shakisha ikibazo cyangwa inyandiko y'ubufasha..." class="w-full pl-12 pr-4 py-3.5 rounded-xl text-slate-900 shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-500/70">
       </div>
     </div>
   </header>

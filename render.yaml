@@ -12,12 +12,20 @@ services:
       mountPath: /data
       sizeGB: 1
     envVars:
+      - key: NODE_VERSION
+        value: "22.24.0"
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        value: file:/data/prod.db
+        value: postgresql://postgres:password@db.internal:5432/publistic_prod
       - key: JWT_SECRET
         generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CALLBACK_URL
+        sync: false
       - key: SESSION_SECRET
         generateValue: true
       - key: TOKEN_ENCRYPTION_KEY
@@ -39,6 +47,16 @@ services:
       - key: XAI_MODEL
         value: grok-3-mini
       - key: GROQ_API_KEY
+        sync: false
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        sync: false
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASS
+        sync: false
+      - key: EMAIL_FROM
         sync: false
       - key: FACEBOOK_APP_ID
         sync: false

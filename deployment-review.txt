@@ -1,0 +1,174 @@
+diff --git a/package.json b/package.json
+index d9c32e5..feb0292 100644
+--- a/package.json
++++ b/package.json
+@@ -4,7 +4,7 @@
+   "description": "Publistic Business - AI-powered social media automation for Rwandan small businesses",
+   "main": "src/index.js",
+   "engines": {
+-    "node": ">=18.18.0"
++    "node": ">=22.0.0 <23.0.0"
+   },
+   "scripts": {
+     "start": "node src/index.js",
+@@ -15,7 +15,7 @@
+     "db:studio": "prisma studio",
+     "db:seed": "node prisma/seed.js",
+     "postinstall": "prisma generate",
+-    "test": "node --test test",
++    "test": "node --test test/*.test.js",
+     "test:api": "node api-test.js"
+   },
+   "dependencies": {
+@@ -30,17 +30,17 @@
+     "ejs": "^3.1.10",
+     "express": "^4.21.0",
+     "express-session": "^1.18.0",
++    "google-auth-library": "^11.4.1",
+     "jsonwebtoken": "^9.0.2",
+     "multer": "^1.4.5-lts.1",
+     "node-cron": "^4.6.0",
+     "node-fetch": "^2.7.0",
+-    "nodemailer": "^9.0.6",
+-    "socket.io": "^4.8.3",
+-    "uuid": "^10.0.0"
++    "nodemailer": "^10.6.8",
++    "socket.io": "^4.8.3"
+   },
+   "devDependencies": {
+     "autoprefixer": "^10.4.0",
+-    "nodemon": "^3.1.4",
++    "nodemon": "^3.1.11",
+     "postcss": "^8.4.0",
+     "prisma": "^5.19.0",
+     "tailwindcss": "^3.4.0"
+diff --git a/prisma/schema.prisma b/prisma/schema.prisma
+index e64807a..8c305d6 100644
+--- a/prisma/schema.prisma
++++ b/prisma/schema.prisma
+@@ -37,6 +37,7 @@ model User {
+   username     String?
+   workType     String? // "unskilled" | "skilled" | "experienced" (JobLog employee)
+   role         String  @default("SELLER") // "ADMIN" | "SELLER" | "CLIENT"
++  verificationId String? // Admin account verification ID required for bootstrap
+   status       String  @default("VERIFIED") // "UNVERIFIED" | "VERIFIED"
+   isActive     Boolean @default(true)
+   isPaused     Boolean @default(false) // paused when subscription expires or balance <= 0
+diff --git a/prisma/seed.js b/prisma/seed.js
+index 11af778..e657650 100644
+--- a/prisma/seed.js
++++ b/prisma/seed.js
+@@ -13,8 +13,9 @@ const prisma = require('../src/prisma');
+ async function main() {
+   console.log('[SEED] Seeding Publistic Business database...\n');
+ 
+-  // Create demo seller
+-  const hashedPassword = await bcrypt.hash('demo123', 12);
++  // Create demo seller (dev/test seed only; existing accounts are never overwritten)
++  const demoPassword = process.env.DEMO_SEED_PASSWORD || 'DemoPass123!';
++  const hashedPassword = await bcrypt.hash(demoPassword, 12);
+ 
+   const demoUser = await prisma.user.upsert({
+     where: { email: 'demo@publistic.rw' },
+@@ -42,23 +43,26 @@ async function main() {
+     }
+   });
+ 
+-  console.log('[OK] Demo user created:', demoUser.name, '(' + demoUser.email + ')');
+-  console.log('   Password: demo123');
++  console.log('[OK] Demo user ready:', demoUser.name, '(' + demoUser.email + ')');
++  console.log(process.env.DEMO_SEED_PASSWORD ? '   Password: (from DEMO_SEED_PASSWORD)' : '   Password: DemoPass123! (dev seed default)');
+   console.log('   Wallet: 5000 RWF\n');
+ 
+-  // Create admin. Set ADMIN_PASSWORD for a known value; otherwise a random
+-  // development password is generated and printed once.
++  // Create admin. Set ADMIN_PASSWORD for a known value. In non-production
++  // environments without ADMIN_PASSWORD, use a documented dev-only default so
++  // local tests can authenticate; production must set ADMIN_PASSWORD explicitly.
++  // Existing accounts are never overwritten.
++  const devDefaultAdminPassword = process.env.NODE_ENV === 'production' ? null : 'AdminPass123!';
+   const generatedAdminPassword = process.env.ADMIN_PASSWORD
+     ? null
+-    : crypto.randomBytes(12).toString('base64url');
++    : (devDefaultAdminPassword || crypto.randomBytes(12).toString('base64url'));
+   const adminPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD || generatedAdminPassword, 12);
+ 
+   const admin = await prisma.user.upsert({
+-    where: { email: 'admin@publistic.rw' },
++    where: { email: 'publisticbusiness@gmail.com' },
+     update: {},
+     create: {
+       name: 'Admin',
+-      email: 'admin@publistic.rw',
++      email: 'publisticbusiness@gmail.com',
+       phone: '0700000000',
+       password: adminPassword,
+       role: 'ADMIN',
+@@ -73,9 +77,13 @@ async function main() {
+   });
+ 
+   console.log('[OK] Admin created:', admin.name, '(' + admin.email + ')');
+-  console.log(generatedAdminPassword
+-    ? '   Generated password (save it now): ' + generatedAdminPassword + '\n'
+-    : '   Password: the value of ADMIN_PASSWORD\n');
++  if (process.env.ADMIN_PASSWORD) {
++    console.log('   Password: (from ADMIN_PASSWORD)\n');
++  } else if (process.env.NODE_ENV === 'production') {
++    console.log('   Generated password (save it now): ' + generatedAdminPassword + '\n');
++  } else {
++    console.log('   Password: ' + generatedAdminPassword + ' (dev seed default; set ADMIN_PASSWORD to override)\n');
++  }
+ 
+   // Create sample posts
+   const samplePosts = [
+@@ -110,6 +118,7 @@ async function main() {
+   // System Settings (Footer + Global + Daily rate)
+   // ============================================
+   const systemSettings = [
++    ['job_approval_required', 'false', 'If true, new job listings require admin approval before becoming visible'],
+     ['DAILY_SUBSCRIPTION_RATE', '0', 'Legacy daily rate (disabled; monthly plans are used)'],
+     ['footer_about', 'Urubuga rw\'ikoranabuhanga rufasha abacuruzi bato mu Rwanda kohereza kuri social media no kumenyekanisha ibicuruzwa byabo ku mbuga nkoranyambaga.', 'Amakuru yerekeye urubuga muri footer'],
+     ['footer_phone', '+250 788 546 895', 'Telefone iri muri footer'],
+diff --git a/render.yaml b/render.yaml
+index cae5301..52cf63c 100644
+--- a/render.yaml
++++ b/render.yaml
+@@ -12,12 +12,20 @@ services:
+       mountPath: /data
+       sizeGB: 1
+     envVars:
++      - key: NODE_VERSION
++        value: "22.24.0"
+       - key: NODE_ENV
+         value: production
+       - key: DATABASE_URL
+-        value: file:/data/prod.db
++        value: postgresql://postgres:password@db.internal:5432/publistic_prod
+       - key: JWT_SECRET
+         generateValue: true
++      - key: GOOGLE_CLIENT_ID
++        sync: false
++      - key: GOOGLE_CLIENT_SECRET
++        sync: false
++      - key: GOOGLE_CALLBACK_URL
++        sync: false
+       - key: SESSION_SECRET
+         generateValue: true
+       - key: TOKEN_ENCRYPTION_KEY
+@@ -40,6 +48,16 @@ services:
+         value: grok-3-mini
+       - key: GROQ_API_KEY
+         sync: false
++      - key: EMAIL_HOST
++        sync: false
++      - key: EMAIL_PORT
++        sync: false
++      - key: EMAIL_USER
++        sync: false
++      - key: EMAIL_PASS
++        sync: false
++      - key: EMAIL_FROM
++        sync: false
+       - key: FACEBOOK_APP_ID
+         sync: false
+       - key: FACEBOOK_APP_SECRET

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#0a0f24">
+  <%- include('partials/seo-head.html', { seo: seo }) %>
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="/js/font-loader.js" defer></script>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/auth.css">
+</head>
+<body>
+  <div class="auth-page">
+    <aside class="auth-side">
+      <a href="/" class="auth-brand">
+        <span class="auth-brand-mark"><i data-icon="megaphone"></i></span>
+        <span>Publistic<em> Business</em></span>
+      </a>
+      <div>
+        <span class="auth-kicker">Google sign-up</span>
+        <h1>Your Google email is verified. Add a Rwandan phone number to finish.</h1>
+        <p class="lede">We use your verified Google identity instead of a password. Your phone number keeps the account local and unique.</p>
+      </div>
+      <div class="auth-side-foot">
+        Need help? <a href="mailto:publistic.rw">publistic.rw</a>
+      </div>
+    </aside>
+
+    <main class="auth-body">
+      <div class="auth-form-wrap">
+        <div class="auth-mobile-brand">
+          <a href="/" class="auth-brand"><span>Publistic<em> Business</em></span></a>
+        </div>
+        <h2>Finish with Google</h2>
+        <div id="alertBox" class="auth-alert hidden" role="alert" aria-live="polite"></div>
+
+        <form id="googleRegisterForm" novalidate>
+          <div class="form-section">
+            <div class="field">
+              <label for="googleName">Name</label>
+              <input type="text" id="googleName" disabled>
+            </div>
+            <div class="field">
+              <label for="googleEmail">Verified email</label>
+              <input type="email" id="googleEmail" disabled>
+            </div>
+            <div class="field">
+              <label for="googlePhone">Telefone <span class="hint">(078, 079, 072 or 073)</span></label>
+              <div class="input-wrap">
+                <input type="tel" id="googlePhone" autocomplete="tel" placeholder="078XXXXXXX" required>
+              </div>
+              <p class="msg" id="googlePhoneMsg"></p>
+            </div>
+          </div>
+
+          <div class="role-grid">
+            <button type="button" id="googleRoleSeller" class="role-card active" aria-pressed="true">Seller</button>
+            <button type="button" id="googleRoleClient" class="role-card" aria-pressed="false">Buyer</button>
+          </div>
+
+          <div id="googleSellerFields" class="form-section">
+            <div class="field">
+              <label for="googleBusinessName">Business name</label>
+              <input type="text" id="googleBusinessName" autocomplete="organization" placeholder="Jane's Fashion Store">
+            </div>
+            <div class="field">
+              <label for="googleBusinessType">Business type</label>
+              <select id="googleBusinessType">
+                <option value="">Choose one</option>
+                <option value="fashion">Fashion</option>
+                <option value="food">Food</option>
+                <option value="electronics">Electronics</option>
+                <option value="beauty">Beauty</option>
+                <option value="agriculture">Agriculture</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="googleClientFields" class="interests hidden">
+            <span class="section-label">What do you like to buy?</span>
+            <div id="googleInterestChips">
+              <button type="button" data-inter="food" class="interest-chip">Food</button>
+              <button type="button" data-inter="fashion" class="interest-chip">Fashion</button>
+              <button type="button" data-inter="electronics" class="interest-chip">Electronics</button>
+              <button type="button" data-inter="beauty" class="interest-chip">Beauty</button>
+              <button type="button" data-inter="agriculture" class="interest-chip">Agriculture</button>
+              <button type="button" data-inter="other" class="interest-chip">Other</button>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="field">
+              <label for="googleLocation">Location</label>
+              <input type="text" id="googleLocation" autocomplete="address-level2" placeholder="Kigali, Rwanda">
+            </div>
+          </div>
+
+          <button type="submit" id="googleRegisterBtn" class="auth-submit">Finish registration</button>
+        </form>
+        <p class="auth-foot">Need a password account instead? <a href="/register" class="auth-link">Use the normal form</a></p>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/fetch-guard.js"></script>
+  <script src="/js/user-ui.js"></script>
+  <script src="/js/icons.js"></script>
+  <script>
+    (function () {
+      var alertBox = document.getElementById('alertBox');
+      var nameEl = document.getElementById('googleName');
+      var emailEl = document.getElementById('googleEmail');
+      var phoneEl = document.getElementById('googlePhone');
+      var selectedRole = 'SELLER';
+      var interests = [];
+
+      function showAlert(message, type) {
+        alertBox.textContent = message;
+        alertBox.className = 'auth-alert ' + (type === 'error' ? 'error' : 'success');
+      }
+
+      function validPhone(value) {
+        return /^(?:\+?250)?0?(?:78|79|72|73)\d{7}$/.test(String(value || '').replace(/[\s\-()]/g, ''));
+      }
+
+      fetch('/api/auth/google/signup-data', { credentials: 'include' })
+        .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+        .then(function (res) {
+          if (!res.ok) {
+            showAlert(res.data.error || 'Google sign-up expired.', 'error');
+            return;
+          }
+          nameEl.value = res.data.name;
+          emailEl.value = res.data.email;
+        })
+        .catch(function () { showAlert('Server unavailable. Start again.', 'error'); });
+
+      function selectRole(role) {
+        selectedRole = role;
+        var seller = document.getElementById('googleRoleSeller');
+        var client = document.getElementById('googleRoleClient');
+        seller.classList.toggle('active', role === 'SELLER');
+        client.classList.toggle('active', role === 'CLIENT');
+        seller.setAttribute('aria-pressed', role === 'SELLER');
+        client.setAttribute('aria-pressed', role === 'CLIENT');
+        document.getElementById('googleSellerFields').classList.toggle('hidden', role !== 'SELLER');
+        document.getElementById('googleClientFields').classList.toggle('hidden', role !== 'CLIENT');
+      }
+
+      document.getElementById('googleRoleSeller').addEventListener('click', function () { selectRole('SELLER'); });
+      document.getElementById('googleRoleClient').addEventListener('click', function () { selectRole('CLIENT'); });
+      Array.prototype.forEach.call(document.querySelectorAll('#googleInterestChips .interest-chip'), function (chip) {
+        chip.addEventListener('click', function () {
+          var value = chip.getAttribute('data-inter');
+          var index = interests.indexOf(value);
+          if (index >= 0) interests.splice(index, 1);
+          else interests.push(value);
+          chip.classList.toggle('active', index < 0);
+        });
+      });
+
+      document.getElementById('googleRegisterForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!validPhone(phoneEl.value)) {
+          document.getElementById('googlePhoneMsg').textContent = 'Enter a valid Rwandan mobile number.';
+          return;
+        }
+        var btn = document.getElementById('googleRegisterBtn');
+        btn.disabled = true;
+        btn.textContent = 'Finishing...';
+        fetch('/api/auth/google/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            phone: phoneEl.value,
+            role: selectedRole,
+            businessName: document.getElementById('googleBusinessName').value,
+            businessType: document.getElementById('googleBusinessType').value,
+            location: document.getElementById('googleLocation').value,
+            interests: interests.join(',')
+          })
+        })
+          .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              btn.disabled = false;
+              btn.textContent = 'Finish registration';
+              showAlert(res.data.error || 'Could not finish registration.', 'error');
+              return;
+            }
+            window.location.href = res.data.redirect || '/dashboard';
+          })
+          .catch(function () {
+            btn.disabled = false;
+            btn.textContent = 'Finish registration';
+            showAlert('Server unavailable. Try again.', 'error');
+          });
+      });
+    })();
+  </script>
+</body>
+</html>

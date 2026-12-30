@@ -1,5 +1,6 @@
 const { getPublicBaseUrl, toAbsoluteUrl, DEFAULT_PUBLIC_BASE_URL } = require('./publicUrl');
 const { isSafeMediaReference } = require('./validate');
+const { isAdSenseConfigured, generateScriptTag } = require('./adsense');
 
 const SITE_NAME = 'Publistic Business';
 const DEFAULT_TITLE = 'Publistic Business - Publish Your Business To The World';
@@ -58,6 +59,7 @@ function build(req, options) {
   const canonical = absolute(opts.canonical || requestPath, base);
   const image = absolute(opts.image || DEFAULT_IMAGE, base);
   const structured = opts.jsonLd == null ? null : (Array.isArray(opts.jsonLd) ? opts.jsonLd : [opts.jsonLd]);
+  const adsenseScript = generateScriptTag();
 
   return {
     title,
@@ -72,7 +74,8 @@ function build(req, options) {
     locale: 'rw_RW',
     twitterCard: opts.twitterCard || 'summary_large_image',
     robots: opts.robots || 'index, follow, max-image-preview:large',
-    jsonLd: structured && structured.length ? safeJsonLd(structured.length === 1 ? structured[0] : structured) : ''
+    jsonLd: structured && structured.length ? safeJsonLd(structured.length === 1 ? structured[0] : structured) : '',
+    adsense: adsenseScript
   };
 }
 

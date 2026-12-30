@@ -23,12 +23,12 @@
           <span class="text-xl font-bold">Publistic Business</span>
         </a>
         <div class="flex items-center gap-2 sm:gap-4">
-          <a href="/client" class="text-white/80 hover:text-white transition text-sm font-semibold hidden sm:block">Marketplace</a>
-          <a href="/spotlight" class="text-white/80 hover:text-white transition text-sm font-semibold hidden sm:block">Spotlight</a>
-          <a data-joblog-link href="/joblog" class="text-white/80 hover:text-white transition text-sm font-semibold hidden sm:block">Find Employee</a>
-          <a href="/videos" class="text-white font-bold text-sm bg-white/15 rounded-lg px-3 py-2">Videos</a>
-          <a href="/login" class="text-white/80 hover:text-white transition text-sm hidden md:block">Login</a>
-          <a href="/register" class="px-4 py-2 bg-white text-brand-700 hover:bg-brand-50 rounded-lg font-semibold transition shadow text-sm">Sign Up</a>
+          <a href="/client" class="text-white/80 hover:text-white transition text-sm font-semibold hidden sm:block" data-i18n="nav.marketplace">Marketplace</a>
+          <a href="/spotlight" class="text-white/80 hover:text-white transition text-sm font-semibold hidden sm:block" data-i18n="nav.spotlight">Spotlight</a>
+          <a data-joblog-link href="/joblog" class="text-white/80 hover:text-white transition text-sm font-semibold hidden sm:block" data-i18n="nav.findEmployee">Find Employee</a>
+          <a href="/videos" class="text-white font-bold text-sm bg-white/15 rounded-lg px-3 py-2" data-i18n="nav.videos">Videos</a>
+          <a href="/login" class="text-white/80 hover:text-white transition text-sm hidden md:block" data-i18n="nav.login">Login</a>
+          <a href="/register" class="px-4 py-2 bg-white text-brand-700 hover:bg-brand-50 rounded-lg font-semibold transition shadow text-sm" data-i18n="nav.signUp">Sign Up</a>
         </div>
       </div>
     </div>
@@ -39,22 +39,22 @@
       <div class="video-hero-copy">
         <span class="video-eyebrow">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.8 4.7 12 4.7 12 4.7s-5.8 0-7.6.5a2.8 2.8 0 0 0-2 2A29.5 29.5 0 0 0 2 12a29.5 29.5 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.8.5 7.6.5 7.6.5s5.8 0 7.6-.5a2.8 2.8 0 0 0 2-2A29.5 29.5 0 0 0 22 12a29.5 29.5 0 0 0-.4-4.8zM10 15.5v-7l6 3.5-6 3.5z"/></svg>
-          Live from YouTube
+          <span data-i18n="videos.eyebrow">Video</span>
         </span>
-        <h1 id="videosTitle">Learn trading from real creators</h1>
-        <p id="videosSubtitle">Search real YouTube videos about trading, markets and growing a business. Every video links back to its original creator.</p>
+        <h1 id="videosTitle" data-i18n="videos.title">Watch, Learn, Grow</h1>
+        <p id="videosSubtitle" data-i18n="videos.subtitle">Business and trading videos from YouTube, with full credit and rights kept by their creators.</p>
         <form id="videoSearchForm" class="video-search" role="search">
-          <input id="videoSearchInput" type="search" name="q" placeholder="Search trading videos..." autocomplete="off" aria-label="Search trading videos">
+          <input id="videoSearchInput" type="search" name="q" data-i18n-placeholder="videos.searchPlaceholder" placeholder="Search videos (for example: trading)..." autocomplete="off" aria-label="Search videos">
           <button type="submit" class="btn-primary">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z"/></svg>
-            Search
+            <span data-i18n="videos.search">Search</span>
           </button>
         </form>
         <div class="video-quick-links" id="videoQuickLinks">
-          <button type="button" data-query="forex trading for beginners">Forex for beginners</button>
-          <button type="button" data-query="crypto trading basics">Crypto basics</button>
-          <button type="button" data-query="small business growth Rwanda">Business growth</button>
-          <button type="button" data-query="risk management trading">Risk management</button>
+          <button type="button" data-query="forex trading for beginners" data-i18n="videos.quick.forex">Forex</button>
+          <button type="button" data-query="crypto trading basics" data-i18n="videos.quick.crypto">Crypto</button>
+          <button type="button" data-query="small business growth Rwanda" data-i18n="videos.quick.business">Business</button>
+          <button type="button" data-query="risk management trading" data-i18n="videos.quick.risk">Risk Management</button>
         </div>
       </div>
       <div class="video-hero-art" aria-hidden="true">
@@ -70,9 +70,9 @@
       <div class="video-player-head">
         <a href="/videos" class="video-back-link">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-          All videos
+          <span data-i18n="videos.all">All Videos</span>
         </a>
-        <a id="videoExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="video-external-link">Open on YouTube</a>
+        <a id="videoExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="video-external-link" data-i18n="videos.openYoutube">Open on YouTube</a>
       </div>
       <div class="video-player-grid">
         <div class="video-player-shell">
@@ -87,13 +87,28 @@
       </div>
     </section>
 
+    <section class="video-section" id="trendingSection">
+      <div class="video-section-head">
+        <div>
+          <p class="video-section-eyebrow" id="trendingEyebrow" data-i18n="videos.trending">Trending Videos</p>
+          <h2 id="trendingTitle" data-i18n="videos.trending">Trending Videos</h2>
+          <p class="text-sm text-slate-500 mt-1" id="trendingSubtitle" data-i18n="videos.trendingSubtitle">Fresh and popular videos about business, forex, and crypto.</p>
+        </div>
+      </div>
+      <div id="trendingVideoGrid" class="yt-grid" aria-live="polite">
+        <div class="video-skeleton"></div>
+        <div class="video-skeleton"></div>
+        <div class="video-skeleton"></div>
+      </div>
+    </section>
+
     <section class="video-section">
       <div class="video-section-head">
         <div>
-          <p class="video-section-eyebrow" id="gridEyebrow">Curated results</p>
-          <h2 id="gridTitle">Trading videos</h2>
+          <p class="video-section-eyebrow" id="gridEyebrow" data-i18n="videos.searchResults">Search results</p>
+          <h2 id="gridTitle" data-i18n="videos.all">All Videos</h2>
         </div>
-        <span id="videoCount" class="video-count">Loading...</span>
+        <span id="videoCount" class="video-count" data-i18n="videos.loading">Loading...</span>
       </div>
       <div id="videoGrid" class="yt-grid" aria-live="polite">
         <div class="video-skeleton"></div>
@@ -117,12 +132,12 @@
         <div class="flex gap-3 mt-4" id="footerSocial"></div>
       </div>
       <div>
-        <h4 class="footer-heading">Explore</h4>
-        <a href="/client" class="footer-link">Marketplace</a>
-        <a href="/videos" class="footer-link">Trading videos</a>
-        <a href="/spotlight" class="footer-link">Spotlight</a>
-        <a data-joblog-link href="/joblog" class="footer-link">JobLog - Find Employee</a>
-        <a href="/register" class="footer-link">Start selling</a>
+        <h4 class="footer-heading" data-i18n="footer.links">Explore</h4>
+        <a href="/client" class="footer-link" data-i18n="nav.marketplace">Marketplace</a>
+        <a href="/videos" class="footer-link" data-i18n="nav.videos">Videos</a>
+        <a href="/spotlight" class="footer-link" data-i18n="nav.spotlight">Spotlight</a>
+        <a data-joblog-link href="/joblog" class="footer-link" data-i18n="footer.joblog">JobLog</a>
+        <a href="/register" class="footer-link" data-i18n="nav.signUp">Sign Up</a>
       </div>
       <div>
         <h4 class="footer-heading">Contact</h4>

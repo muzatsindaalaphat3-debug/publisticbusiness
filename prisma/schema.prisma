@@ -37,6 +37,7 @@ model User {
   username     String?
   workType     String? // "unskilled" | "skilled" | "experienced" (JobLog employee)
   role         String  @default("SELLER") // "ADMIN" | "SELLER" | "CLIENT"
+  verificationId String? // Admin account verification ID required for bootstrap
   status       String  @default("VERIFIED") // "UNVERIFIED" | "VERIFIED"
   isActive     Boolean @default(true)
   isPaused     Boolean @default(false) // paused when subscription expires or balance <= 0

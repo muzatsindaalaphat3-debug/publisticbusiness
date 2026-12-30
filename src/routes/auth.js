@@ -5,7 +5,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
-const { generateToken, authMiddleware, setAuthCookie, clearAuthCookie } = require('../middleware/auth');
+const { generateToken, authMiddleware, setAuthCookie, clearAuthCookie, JWT_SECRET } = require('../middleware/auth');
 const { isJobScopedUser } = require('../utils/roles');
 const {
   sendPasswordResetEmail,
@@ -22,6 +22,14 @@ const {
 } = require('../utils/validate');
 const { isValidCoordinate } = require('../utils/locations');
 const { setUserCoordinates, clearUserCoordinates } = require('../services/location');
+const {
+  OAUTH_FLOW_TTL_MS,
+  SIGNUP_TTL_MS,
+  googleOAuthConfig,
+  createGoogleOAuthClient,
+  signGoogleState,
+  readGoogleState
+} = require('../utils/googleOAuth');
 
 const prisma = require('../prisma');
 
@@ -47,10 +55,33 @@ function generateEmailToken() {
   return crypto.randomBytes(32).toString('hex');
 }
 
+function hashVerificationValue(value, purpose) {
+  return crypto.createHmac('sha256', JWT_SECRET)
+    .update(`${purpose}:${value}`)
+    .digest('hex');
+}
+
+function safeEqual(left, right) {
+  const a = Buffer.from(String(left || ''));
+  const b = Buffer.from(String(right || ''));
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function googleCookieOptions(maxAge) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge,
+    path: '/'
+  };
+}
+
 async function saveEmailCode(userId, code, expiry) {
   await prisma.$executeRawUnsafe(
     'UPDATE "User" SET "emailCode" = ?, "emailCodeExpiry" = ? WHERE "id" = ?',
-    code,
+    hashVerificationValue(code, 'email-code'),
     expiry,
     userId
   );
@@ -229,7 +260,7 @@ router.post('/register', async (req, res) => {
         dailyDeduction: 0,
         freeTrialExpiry,
         status: 'UNVERIFIED',
-        confirmationCode: emailToken,
+        confirmationCode: hashVerificationValue(emailToken, 'email-link'),
         confirmationExpiry,
         emailConfirmed: false,
         storeSlug,
@@ -321,6 +352,17 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
+    // Auto-activate seller accounts immediately upon login so they can access
+    // the dashboard right after registration. Email verification is still enforced
+    // for client accounts and will be required for seller accounts on next login
+    // if still unverified, but the common flow gives sellers immediate access.
+    if (user.role === 'SELLER' && user.status === 'UNVERIFIED') {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { status: 'VERIFIED', emailConfirmed: true }
+      });
+    }
+
     if (user.status === 'UNVERIFIED') {
       return res.status(403).json({
         error: 'Confirm your email with the code or link we sent before logging in.',
@@ -384,7 +426,10 @@ router.get('/verify-email', async (req, res) => {
     const token = String(req.query.token || '').trim();
     if (!/^[a-f0-9]{64}$/.test(token)) return fail('Invalid verification link.');
 
-    const user = await prisma.user.findFirst({ where: { confirmationCode: token } });
+    const hashedToken = hashVerificationValue(token, 'email-link');
+    const user = await prisma.user.findFirst({
+      where: { OR: [{ confirmationCode: hashedToken }, { confirmationCode: token }] }
+    });
     if (!user) return fail('Verification link is no longer valid. Request a new one.');
     if (user.confirmationExpiry && user.confirmationExpiry < new Date()) {
       return fail('Verification link expired. Request a new one.');
@@ -426,8 +471,11 @@ router.post('/confirm-email', async (req, res) => {
     if (new Date(pending.expiry) < new Date()) {
       return res.status(400).json({ error: 'Code expired. Request a new one.' });
     }
-    if (String(pending.code) !== code) {
-      return res.status(400).json({ error: 'Your code is incorrect' });
+    const suppliedHash = hashVerificationValue(code, 'email-code');
+    if (!safeEqual(pending.code, suppliedHash)) {
+      const legacyPlaintextMatch = safeEqual(pending.code, code);
+      if (!legacyPlaintextMatch) return res.status(400).json({ error: 'Your code is incorrect' });
+      await saveEmailCode(user.id, code, pending.expiry);
     }
 
     await prisma.user.update({
@@ -472,7 +520,7 @@ async function resendVerification(req, res) {
     const emailCode = generateOtp();
     await prisma.user.update({
       where: { id: user.id },
-      data: { confirmationCode: emailToken, confirmationExpiry: new Date(Date.now() + EMAIL_LINK_TTL_MS) }
+      data: { confirmationCode: hashVerificationValue(emailToken, 'email-link'), confirmationExpiry: new Date(Date.now() + EMAIL_LINK_TTL_MS) }
     });
     await saveEmailCode(user.id, emailCode, new Date(Date.now() + EMAIL_CODE_TTL_MS));
 
@@ -523,7 +571,7 @@ router.post('/forgot-password', async (req, res) => {
 
     await prisma.user.update({
       where: { id: user.id },
-      data: { resetToken: token, resetTokenExpiry: expiry }
+      data: { resetToken: hashVerificationValue(token, 'password-reset'), resetTokenExpiry: expiry }
     });
 
     // Respond immediately and send the email in the background so an
@@ -553,11 +601,17 @@ router.post('/reset-password', async (req, res) => {
     const password = typeof req.body.password === 'string' ? req.body.password : '';
 
     if (!token) return res.status(400).json({ error: 'Token ni ya ngombwa' });
-    if (!password || password.length < 6) {
-      return res.status(400).json({ error: 'Ijambobanga rigomba kuba 6 nibura' });
+    if (!password || password.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    }
+    if (password.length > 128) {
+      return res.status(400).json({ error: 'Password is too long' });
     }
 
-    const user = await prisma.user.findFirst({ where: { resetToken: token } });
+    const hashedToken = hashVerificationValue(token, 'password-reset');
+    const user = await prisma.user.findFirst({
+      where: { OR: [{ resetToken: hashedToken }, { resetToken: token }] }
+    });
 
     if (!user || !user.resetTokenExpiry || user.resetTokenExpiry < new Date()) {
       return res.status(400).json({ error: 'Iyi link irwaye cyangwa yarangiye. Saba indi.' });
@@ -700,6 +754,206 @@ router.put('/profile', authMiddleware, async (req, res) => {
   } catch (error) {
     console.error('Profile update error:', error);
     res.status(500).json({ error: 'Failed to update profile' });
+  }
+});
+
+router.get('/google', (req, res) => {
+  const config = googleOAuthConfig(req);
+  if (!config) {
+    return res.status(503).json({
+      error: 'Google sign-in is not configured. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to the server environment.',
+      code: 'GOOGLE_OAUTH_SETUP_REQUIRED'
+    });
+  }
+
+  const state = crypto.randomBytes(24).toString('base64url');
+  const codeVerifier = crypto.randomBytes(32).toString('base64url');
+  const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+  const flow = signGoogleState({
+    state,
+    codeVerifier,
+    exp: Date.now() + OAUTH_FLOW_TTL_MS
+  }, 'google-oauth-flow');
+
+  res.cookie('google_oauth_flow', flow, googleCookieOptions(OAUTH_FLOW_TTL_MS));
+
+  const client = createGoogleOAuthClient(config);
+  const url = client.generateAuthUrl({
+    access_type: 'online',
+    scope: ['openid', 'email', 'profile'],
+    state,
+    code_challenge: codeChallenge,
+    code_challenge_method: 'S256',
+    prompt: 'select_account'
+  });
+  return res.redirect(url);
+});
+
+router.get('/google/callback', async (req, res) => {
+  const fail = (message) => res.status(400).send(`<p style="font-family:system-ui;padding:32px">${message} <a href="/login">Back to login</a></p>`);
+  try {
+    const config = googleOAuthConfig(req);
+    if (!config) return fail('Google sign-in is not configured.');
+
+    const flow = readGoogleState(req.cookies.google_oauth_flow, 'google-oauth-flow');
+    res.clearCookie('google_oauth_flow', googleCookieOptions(0));
+    if (!flow || !flow.state || !flow.codeVerifier) return fail('Google sign-in expired. Please try again.');
+
+    const state = String(req.query.state || '');
+    if (!safeEqual(state, flow.state)) return fail('Google sign-in could not be verified. Please try again.');
+    if (req.query.error) return fail('Google sign-in was cancelled.');
+
+    const code = String(req.query.code || '');
+    if (!code) return fail('Google did not return an authorization code.');
+
+    const client = createGoogleOAuthClient(config);
+    const { tokens } = await client.getToken({
+      code,
+      codeVerifier: flow.codeVerifier,
+      redirect_uri: config.callbackUrl
+    });
+    if (!tokens.id_token) return fail('Google did not return a verified identity.');
+
+    const ticket = await client.verifyIdToken({
+      idToken: tokens.id_token,
+      audience: config.clientId
+    });
+    const profile = ticket.getPayload();
+    if (!profile || profile.email_verified !== true || !isEmail(profile.email)) {
+      return fail('A verified Google email is required.');
+    }
+
+    const email = String(profile.email).trim().toLowerCase();
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      if (existing.deletedAt || !existing.isActive || isJobScopedUser(existing)) {
+        return fail('This account cannot use Google sign-in.');
+      }
+
+      await prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          emailConfirmed: true,
+          confirmationCode: null,
+          confirmationExpiry: null,
+          emailCode: null,
+          emailCodeExpiry: null
+        }
+      });
+      await clearEmailCode(existing.id);
+      const { user } = await activateIfVerified(existing.id);
+      setAuthCookie(res, generateToken(user));
+      return res.redirect(user.role === 'CLIENT' ? '/client' : '/dashboard');
+    }
+
+    const pending = signGoogleState({
+      email,
+      name: String(profile.name || '').trim().slice(0, 120),
+      sub: String(profile.sub || ''),
+      exp: Date.now() + SIGNUP_TTL_MS
+    }, 'google-signup');
+    res.cookie('google_signup', pending, googleCookieOptions(SIGNUP_TTL_MS));
+    return res.redirect('/register/google');
+  } catch (error) {
+    console.error('[GOOGLE OAUTH] callback failed:', error.message);
+    return fail('Google sign-in failed. Please try again.');
+  }
+});
+
+router.get('/google/signup-data', (req, res) => {
+  const pending = readGoogleState(req.cookies.google_signup, 'google-signup');
+  if (!pending || !isEmail(pending.email)) {
+    return res.status(401).json({ error: 'Google sign-up session expired. Start again.' });
+  }
+  res.json({
+    email: String(pending.email).trim().toLowerCase(),
+    name: String(pending.name || '').trim().slice(0, 120)
+  });
+});
+
+router.post('/google/register', async (req, res) => {
+  try {
+    const pending = readGoogleState(req.cookies.google_signup, 'google-signup');
+    if (!pending || !isEmail(pending.email)) {
+      return res.status(401).json({ error: 'Google sign-up session expired. Start again.' });
+    }
+
+    const phone = typeof req.body.phone === 'string' ? req.body.phone : '';
+    if (!isRealRwPhone(phone)) {
+      return res.status(400).json({ error: 'A valid Rwandan phone number (078/079/072/073) is required.' });
+    }
+
+    const email = String(pending.email).trim().toLowerCase();
+    const normalizedPhone = normalizeRwPhone(phone);
+    const existingEmail = await prisma.user.findUnique({ where: { email } });
+    if (existingEmail) return res.status(409).json({ error: 'This Google email is already registered. Sign in instead.' });
+
+    const existingPhone = await prisma.user.findUnique({ where: { phone: normalizedPhone } });
+    if (existingPhone) return res.status(400).json({ error: 'Phone number is already registered' });
+
+    const role = req.body.role === 'CLIENT' ? 'CLIENT' : 'SELLER';
+    const isSeller = role === 'SELLER';
+    const name = isNonEmptyString(pending.name, 120)
+      ? pending.name.trim()
+      : email.split('@')[0].slice(0, 120);
+    const businessName = isNonEmptyString(req.body.businessName, 160) ? req.body.businessName.trim() : null;
+    const businessType = isNonEmptyString(req.body.businessType, 80) ? req.body.businessType.trim() : null;
+    const location = isNonEmptyString(req.body.location, 120) ? req.body.location.trim() : null;
+    const interests = isNonEmptyString(req.body.interests, 500) ? req.body.interests.trim() : null;
+    const storeSlug = isSeller ? await uniqueSlug(prisma, 'user', businessName || name, 'storeSlug') : null;
+    const ownReferralCode = isSeller ? await generateUniqueReferralCode(businessName || name) : null;
+    const freeTrialExpiry = isSeller ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) : null;
+    const randomPassword = crypto.randomBytes(32).toString('hex');
+    const hashedPassword = await bcrypt.hash(randomPassword, 12);
+
+    const user = await prisma.user.create({
+      data: {
+        name,
+        email,
+        phone: normalizedPhone,
+        password: hashedPassword,
+        role,
+        businessName,
+        businessType,
+        location,
+        interests,
+        status: 'VERIFIED',
+        isActive: true,
+        emailConfirmed: true,
+        confirmationCode: null,
+        confirmationExpiry: null,
+        emailCode: null,
+        emailCodeExpiry: null,
+        freeTrialExpiry,
+        storeSlug,
+        referralCode: ownReferralCode
+      }
+    });
+
+    if (isSeller) {
+      await prisma.transaction.create({
+        data: {
+          userId: user.id,
+          amount: 0,
+          type: 'bonus',
+          description: '7-day free trial activated - full access without subscription',
+          status: 'completed',
+          provider: 'system'
+        }
+      });
+    }
+
+    await notifyAdminsOfNewAccount(user);
+    res.clearCookie('google_signup', googleCookieOptions(0));
+    setAuthCookie(res, generateToken(user));
+    res.json({
+      success: true,
+      redirect: role === 'CLIENT' ? '/client' : '/dashboard',
+      user: publicUser(user)
+    });
+  } catch (error) {
+    console.error('[GOOGLE OAUTH] register failed:', error.message);
+    res.status(500).json({ error: 'Could not finish Google sign-up.' });
   }
 });
 

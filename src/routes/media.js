@@ -16,7 +16,7 @@ const {
 
 const prisma = require('../prisma');
 const { emitToUser } = require('../socket/hub');
-const { searchTradingVideos, getVideoDetails } = require('../services/youtube');
+const { searchTradingVideos, searchRwandaVideos, getVideoDetails } = require('../services/youtube');
 
 // Public YouTube routes. These are intentionally registered before the
 // seller-only middleware so buyers, sellers and admins all see real videos.
@@ -58,6 +58,105 @@ router.get('/youtube-video/:id', async (req, res) => {
 
 // ALL routes below require seller/admin role
 router.use(authMiddleware, sellerMiddleware);
+
+const CATEGORY_KEYWORDS = {
+  clothing: 'fashion boutique clothing style',
+  fashion: 'fashion boutique clothing style',
+  apparel: 'fashion boutique clothing style',
+  electronics: 'electronics gadgets tech reviews',
+  technology: 'electronics gadgets tech reviews',
+  cosmetics: 'beauty skincare makeup',
+  beauty: 'beauty skincare makeup',
+  food: 'Rwandan food cooking local recipes',
+  grocery: 'Rwandan food cooking local recipes',
+  agriculture: 'Rwanda farming agriculture',
+  furniture: 'home decor furniture interior',
+  crafts: 'handmade crafts Rwanda artisans',
+  general: 'Rwanda small business marketing'
+};
+
+function categoryFor(value) {
+  const raw = String(value || '').toLowerCase().trim();
+  if (!raw) return 'general';
+  for (const [key, words] of Object.entries(CATEGORY_KEYWORDS)) {
+    if (key !== 'general' && raw.includes(key)) return words;
+  }
+  return raw.split(/[^a-z0-9]+/).filter(Boolean).slice(0, 3).join(' ') || CATEGORY_KEYWORDS.general;
+}
+
+function buildTrendingQuery(user, products, requestedCategory, requestedQuery) {
+  const explicit = String(requestedQuery || '').trim().slice(0, 100);
+  if (explicit) return explicit;
+
+  const category = String(requestedCategory || '').trim().toLowerCase();
+  const categoryMap = {
+    fashion: CATEGORY_KEYWORDS.fashion,
+    electronics: CATEGORY_KEYWORDS.electronics,
+    beauty: CATEGORY_KEYWORDS.beauty,
+    food: CATEGORY_KEYWORDS.food,
+    general: CATEGORY_KEYWORDS.general
+  };
+  const categoryTerm = categoryMap[category] || categoryFor(user && user.businessType);
+
+  const seen = new Set();
+  const productTerms = (products || [])
+    .map((p) => String(p.name || '').trim())
+    .filter((name) => {
+      const key = name.toLowerCase();
+      if (!name || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 2);
+
+  const parts = [categoryTerm];
+  if (productTerms.length) parts.push(productTerms.join(' '));
+  parts.push('Rwanda');
+  if (user && user.location && /kigali/i.test(String(user.location))) parts.push('Kigali');
+
+  return parts.join(' ').replace(/\s+/g, ' ').slice(0, 100);
+}
+
+router.get('/trending-rwanda', async (req, res) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.userId },
+      select: { businessType: true, location: true, businessName: true }
+    });
+    const products = await prisma.product.findMany({
+      where: { userId: req.userId, isAvailable: true },
+      orderBy: { createdAt: 'desc' },
+      take: 6,
+      select: { name: true, category: true }
+    });
+    const limit = Math.min(Math.max(Number(req.query.limit) || 12, 1), 25);
+    const query = buildTrendingQuery(user, products, req.query.category, req.query.q);
+    const videos = await searchRwandaVideos(query, { regionCode: 'RW', limit });
+    const source = videos.source || 'youtube_data_api';
+    res.set('Cache-Control', 'private, max-age=60');
+    res.json({
+      success: true,
+      query,
+      platform: 'YouTube',
+      regionCode: 'RW',
+      personalizedFor: {
+        businessName: (user && user.businessName) || null,
+        businessType: (user && user.businessType) || null,
+        location: (user && user.location) || null,
+        productTerms: products.slice(0, 3).map((p) => p.name)
+      },
+      videos,
+      count: videos.length,
+      source,
+      degraded: Boolean(videos.degraded),
+      message: videos.message || null
+    });
+  } catch (error) {
+    const code = error && error.code ? error.code : null;
+    const status = code === 'NOT_CONFIGURED' ? 503 : code === 'YOUTUBE_QUOTA_EXCEED' ? 403 : 502;
+    res.status(status).json({ error: error.message || 'Failed to load trending content', code });
+  }
+});
 
 const ALLOWED_MEDIA_MIME = [
   'image/jpeg', 'image/png', 'image/gif', 'image/webp',

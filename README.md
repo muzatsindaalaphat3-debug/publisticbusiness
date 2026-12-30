@@ -115,7 +115,7 @@ Go to: **http://localhost:3000**
 | Account | Email | Password |
 |---------|-------|----------|
 | Seller | demo@publistic.rw | demo123 |
-| Admin | admin@publistic.rw | Set `ADMIN_PASSWORD` before running the seed, or use the generated password printed once by `node prisma/seed.js` |
+| Admin | admin@publistic.rw | Set `******` before running the seed, or use the generated password printed once by `node prisma/seed.js` |
 
 In production, create the first admin through `POST /api/admin/bootstrap` using
 `ADMIN_BOOTSTRAP_SECRET` instead of running the demo seed.
@@ -226,5 +226,3 @@ MIT License - Free to use and modify
 
 Built with ❤️ for Rwandan Small Businesses
 website link : https://DOMAIN-YAWE.com
-#   p u b l i s t i c b u s i n e s s  
- 

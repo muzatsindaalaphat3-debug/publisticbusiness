@@ -248,7 +248,7 @@ async function renewWithPaypack(subscription, user, plan, now = new Date()) {
     providerResponse = await paypack.cashin({
       number: normalizeRwandanPhone(user.phone),
       amount: plan.priceRwf,
-      environment: 'production',
+      environment: paypack.PAYPACK_ENV,
       reference
     });
   } catch (err) {

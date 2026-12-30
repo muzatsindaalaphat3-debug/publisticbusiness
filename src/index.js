@@ -1,4 +1,4 @@
-// ============================================
+﻿// ============================================
 // PUBLICTIC BUSINESS - Main Server
 // ============================================
 const path = require('path');
@@ -15,12 +15,17 @@ const cookieParser = require('cookie-parser');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
 
-const { securityHeaders, createRateLimiter, corsOptionsDelegate } = require('./middleware/security');
+const { securityHeaders, createRateLimiter, corsOptionsDelegate, csrfOriginGuard } = require('./middleware/security');
 const compression = require('./middleware/compression');
 const { authMiddleware, requireRole, JWT_SECRET } = require('./middleware/auth');
 const { ensureDefaultPlans } = require('./services/plans');
 const { getVideoDetails } = require('./services/youtube');
 const { getPublicBaseUrl } = require('./utils/publicUrl');
+const posterCreatorRouter = require('./routes/posterCreator');
+const voiceOverRouter = require('./routes/voiceOver');
+const onboardingRouter = require('./routes/onboarding');
+const trendingRouter = require('./routes/trending');
+const notificationsRouter = require('./routes/notifications');
 const {
   build: buildSeo,
   text: seoText,
@@ -58,6 +63,8 @@ app.use(compression);
 app.use('/api/auth', createRateLimiter({ name: 'auth', windowMs: 60 * 1000, max: 30 }));
 app.use('/api/ai', createRateLimiter({ name: 'ai', windowMs: 60 * 1000, max: 40 }));
 app.use('/api/payments', createRateLimiter({ name: 'payments', windowMs: 60 * 1000, max: 60 }));
+app.use('/api/upload', createRateLimiter({ name: 'upload', windowMs: 60 * 1000, max: 40 }));
+app.use('/api/youtube', createRateLimiter({ name: 'youtube', windowMs: 60 * 1000, max: 60 }));
 app.use('/api', createRateLimiter({ name: 'api', windowMs: 60 * 1000, max: 300 }));
 
 // --- Health checks (no auth, no throttling) ---
@@ -151,7 +158,6 @@ app.use('/api/referrals', require('./routes/referrals'));
 app.use('/api/support', require('./routes/support'));
 app.use('/api/store', require('./routes/store'));
 app.use('/api/ai', require('./routes/ai'));
-app.use('/api/banners', require('./routes/banners'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/products', require('./routes/products'));
 app.use('/api/client', require('./routes/client'));
@@ -164,6 +170,11 @@ app.use('/api/upload', require('./routes/upload'));
 app.use('/api/friends', require('./routes/friends'));
 app.use('/api/interactions', require('./routes/interactions'));
 app.use('/api/system', require('./routes/status'));
+app.use('/api/poster-creator', posterCreatorRouter);
+app.use('/api/voice-over', voiceOverRouter);
+app.use('/api/onboarding', onboardingRouter);
+app.use('/api/trending', trendingRouter);
+app.use('/api/notifications', notificationsRouter);
 
 // --- Page routes ---
 app.use('/', require('./routes/seo'));
@@ -215,6 +226,15 @@ app.get('/register', (req, res) => {
     title: 'Iyandikishe - Publistic Business',
     description: 'Fungura konte kuri Publistic Business ugurishe cyangwa ugure ibicuruzwa byawe.',
     canonical: `${getPublicBaseUrl(req)}/register`
+  });
+});
+
+app.get('/register/google', (req, res) => {
+  renderSeoPage(req, res, 'google-register', {
+    title: 'Google Registration - Publistic Business',
+    description: 'Finish your verified Google registration.',
+    canonical: `${getPublicBaseUrl(req)}/register/google`,
+    robots: 'noindex, follow'
   });
 });
 

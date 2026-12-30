@@ -13,8 +13,9 @@ const prisma = require('../src/prisma');
 async function main() {
   console.log('[SEED] Seeding Publistic Business database...\n');
 
-  // Create demo seller
-  const hashedPassword = await bcrypt.hash('demo123', 12);
+  // Create demo seller (dev/test seed only; existing accounts are never overwritten)
+  const demoPassword = process.env.DEMO_SEED_PASSWORD || 'DemoPass123!';
+  const hashedPassword = await bcrypt.hash(demoPassword, 12);
 
   const demoUser = await prisma.user.upsert({
     where: { email: 'demo@publistic.rw' },
@@ -42,23 +43,26 @@ async function main() {
     }
   });
 
-  console.log('[OK] Demo user created:', demoUser.name, '(' + demoUser.email + ')');
-  console.log('   Password: demo123');
+  console.log('[OK] Demo user ready:', demoUser.name, '(' + demoUser.email + ')');
+  console.log(process.env.DEMO_SEED_PASSWORD ? '   Password: (from DEMO_SEED_PASSWORD)' : '   Password: DemoPass123! (dev seed default)');
   console.log('   Wallet: 5000 RWF\n');
 
-  // Create admin. Set ADMIN_PASSWORD for a known value; otherwise a random
-  // development password is generated and printed once.
+  // Create admin. Set ADMIN_PASSWORD for a known value. In non-production
+  // environments without ADMIN_PASSWORD, use a documented dev-only default so
+  // local tests can authenticate; production must set ADMIN_PASSWORD explicitly.
+  // Existing accounts are never overwritten.
+  const devDefaultAdminPassword = process.env.NODE_ENV === 'production' ? null : 'AdminPass123!';
   const generatedAdminPassword = process.env.ADMIN_PASSWORD
     ? null
-    : crypto.randomBytes(12).toString('base64url');
+    : (devDefaultAdminPassword || crypto.randomBytes(12).toString('base64url'));
   const adminPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD || generatedAdminPassword, 12);
 
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@publistic.rw' },
+    where: { email: 'publisticbusiness@gmail.com' },
     update: {},
     create: {
       name: 'Admin',
-      email: 'admin@publistic.rw',
+      email: 'publisticbusiness@gmail.com',
       phone: '0700000000',
       password: adminPassword,
       role: 'ADMIN',
@@ -73,9 +77,13 @@ async function main() {
   });
 
   console.log('[OK] Admin created:', admin.name, '(' + admin.email + ')');
-  console.log(generatedAdminPassword
-    ? '   Generated password (save it now): ' + generatedAdminPassword + '\n'
-    : '   Password: the value of ADMIN_PASSWORD\n');
+  if (process.env.ADMIN_PASSWORD) {
+    console.log('   Password: (from ADMIN_PASSWORD)\n');
+  } else if (process.env.NODE_ENV === 'production') {
+    console.log('   Generated password (save it now): ' + generatedAdminPassword + '\n');
+  } else {
+    console.log('   Password: ' + generatedAdminPassword + ' (dev seed default; set ADMIN_PASSWORD to override)\n');
+  }
 
   // Create sample posts
   const samplePosts = [
@@ -110,6 +118,7 @@ async function main() {
   // System Settings (Footer + Global + Daily rate)
   // ============================================
   const systemSettings = [
+    ['job_approval_required', 'false', 'If true, new job listings require admin approval before becoming visible'],
     ['DAILY_SUBSCRIPTION_RATE', '0', 'Legacy daily rate (disabled; monthly plans are used)'],
     ['footer_about', 'Urubuga rw\'ikoranabuhanga rufasha abacuruzi bato mu Rwanda kohereza kuri social media no kumenyekanisha ibicuruzwa byabo ku mbuga nkoranyambaga.', 'Amakuru yerekeye urubuga muri footer'],
     ['footer_phone', '+250 788 546 895', 'Telefone iri muri footer'],

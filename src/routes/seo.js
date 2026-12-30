@@ -54,6 +54,23 @@ function urlEntry(base, entry) {
   ].filter(Boolean).join('\n');
 }
 
+router.get('/ads.txt', (req, res) => {
+  const base = getPublicBaseUrl(req) || DEFAULT_PUBLIC_BASE_URL;
+  if (process.env.ADSENSE_ENABLED && process.env.ADSENSE_ENABLED === 'true' && process.env.ADSENSE_CLIENT_ID) {
+    // Only output ads.txt when AdSense is explicitly configured with a valid publisher ID
+    // Do not invent or fabricate publisher IDs or Google seller information
+    const adsTxt = [
+      `google.com, ${process.env.ADSENSE_CLIENT_ID}, DIRECT`
+    ].join('\n');
+    res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=86400');
+    res.status(200).type('text/plain').send(adsTxt);
+  } else {
+    // When AdSense is not configured, return empty ads.txt
+    // Do not invent publisher ID or Google seller information
+    res.status(200).type('text/plain').send('');
+  }
+});
+
 router.get('/robots.txt', (req, res) => {
   const base = getPublicBaseUrl(req) || DEFAULT_PUBLIC_BASE_URL;
   const lines = [

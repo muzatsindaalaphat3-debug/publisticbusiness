@@ -1,5 +1,5 @@
 <title><%= seo.title %></title>
-<link rel="canonical" href="<%= seo.canonical || 'https://DOMAIN-YAWE.com/' %>">
+<link rel="canonical" href="<%= seo.canonical || 'http://localhost:3000/' %>">
 <meta name="description" content="<%= seo.description %>">
 <meta name="keywords" content="<%= seo.keywords %>">
 <meta name="robots" content="<%= seo.robots %>">
@@ -8,12 +8,25 @@
 <meta property="og:locale" content="<%= seo.locale %>">
 <meta property="og:title" content="<%= seo.title %>">
 <meta property="og:description" content="<%= seo.description %>">
-<meta property="og:url" content="<%= seo.canonical || 'https://DOMAIN-YAWE.com/' %>">
-<meta property="og:image" content="<%= seo.image || 'https://DOMAIN-YAWE.com/og-default.png' %>">
+<meta property="og:url" content="<%= seo.canonical || 'http://localhost:3000/' %>">
+<meta property="og:image" content="<%= seo.image || 'http://localhost:3000/og-default.png' %>">
 <meta property="og:image:alt" content="<%= seo.imageAlt %>">
 <meta name="twitter:card" content="<%= seo.twitterCard %>">
 <meta name="twitter:title" content="<%= seo.title %>">
 <meta name="twitter:description" content="<%= seo.description %>">
-<meta name="twitter:image" content="<%= seo.image || 'https://DOMAIN-YAWE.com/og-default.png' %>">
-<meta name="twitter:url" content="<%= seo.canonical || 'https://DOMAIN-YAWE.com/' %>">
+<meta name="twitter:image" content="<%= seo.image || 'http://localhost:3000/og-default.png' %>">
+<meta name="twitter:url" content="<%= seo.canonical || 'http://localhost:3000/' %>">
 <% if (seo.jsonLd) { %><script type="application/ld+json"><%- seo.jsonLd %></script><% } %>
+
+<!-- Google AdSense - loaded only when configured -->
+<% if (process.env.ADSENSE_ENABLED && process.env.ADSENSE_ENABLED === 'true' && process.env.ADSENSE_CLIENT_ID) { %>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+<ins class="adsbygoogle"
+     style="display:block; text-align:center;"
+     data-ad-client="<%= process.env.ADSENSE_CLIENT_ID %>"
+     data-ad-slot="0"
+     data-ad-format="autorate"></ins>
+<script>
+  (adsbygoogle = window.adsbygoogle || []).push({});
+</script>
+<% } %>

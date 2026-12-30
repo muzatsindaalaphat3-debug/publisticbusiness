@@ -2,14 +2,14 @@
   'use strict';
 
   const API = '/api/media/youtube-trading';
+  const TRENDING_API = '/api/media/trending-rwanda';
   const VIDEO_API = '/api/media/youtube-video';
   const SOCIAL = [
+    { key: 'social_youtube', icon: 'youtube', label: 'YouTube' },
     { key: 'social_facebook', icon: 'facebook', label: 'Facebook' },
     { key: 'social_instagram', icon: 'instagram', label: 'Instagram' },
     { key: 'social_tiktok', icon: 'tiktok', label: 'TikTok' },
-    { key: 'social_youtube', icon: 'youtube', label: 'YouTube' },
-    { key: 'social_whatsapp', icon: 'whatsappLogo', label: 'WhatsApp' },
-    { key: 'social_twitter', icon: 'twitter', label: 'X' }
+    { key: 'social_linkedin', icon: 'linkedin', label: 'LinkedIn' }
   ];
 
   function esc(value) {
@@ -132,6 +132,19 @@
     videos.source = data.source || null;
     videos.degraded = Boolean(data.degraded);
     return videos;
+  }
+
+  async function fetchTrending(options) {
+    const opts = options || {};
+    const params = new URLSearchParams();
+    if (opts.q) params.set('q', String(opts.q).slice(0, 100));
+    if (opts.category) params.set('category', String(opts.category).slice(0, 40));
+    params.set('limit', String(Math.min(Math.max(Number(opts.limit) || 12, 1), 25)));
+    const headers = {};
+    const token = localStorage.getItem('token');
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const response = await fetch(`${TRENDING_API}?${params.toString()}`, { credentials: 'same-origin', headers });
+    return parseResponse(response);
   }
 
   async function fetchVideo(id) {
@@ -260,6 +273,7 @@
     emptyState,
     errorState,
     fetchVideos,
+    fetchTrending,
     fetchVideo,
     renderFooterSocial,
     openPlayer,

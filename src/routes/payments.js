@@ -27,7 +27,7 @@ const KNOWN_PAYPACK_STATUSES = new Set([
 ]);
 // Live Paypack cash-in: the USSD/mobile-money prompt is sent by Paypack
 // immediately, without ever redirecting the user off Publistic Business.
-const PAYPACK_CASHIN_ENVIRONMENT = 'production';
+const PAYPACK_CASHIN_ENVIRONMENT = paypack.PAYPACK_ENV;
 
 // Legacy day pass tiers kept for existing customers. New customers use the
 // monthly plans in /api/subscriptions.
@@ -207,13 +207,6 @@ router.post('/checkout', authMiddleware, async (req, res) => {
       environment: PAYPACK_CASHIN_ENVIRONMENT,
       reference: checkoutReference
     });
-    await audit({
-      actorId: req.userId,
-      action: 'payment.cashin_initiated',
-      targetType: 'Transaction',
-      targetId: paypackReference,
-      metadata: { amount: numericAmount, reference: checkoutReference, phone: normalizedPhone }
-    });
   } catch (err) {
     console.error('[PAYMENTS] Paypack cash-in failed:', err.message);
     const actionable = ['PAYPACK_NUMBER_NOT_APPROVED', 'PAYPACK_MERCHANT_BALANCE', 'PAYPACK_AUTH_FAILED'];
@@ -224,6 +217,17 @@ router.post('/checkout', authMiddleware, async (req, res) => {
   }
 
   const paypackReference = paypackResult.reference || paypackResult.ref || checkoutReference;
+  try {
+    await audit({
+      actorId: req.userId,
+      action: 'payment.cashin_initiated',
+      targetType: 'Transaction',
+      targetId: paypackReference,
+      metadata: { amount: numericAmount, reference: checkoutReference, phone: normalizedPhone }
+    });
+  } catch (err) {
+    console.error('[PAYMENTS] cash-in audit failed:', err.message);
+  }
   try {
     const transaction = await recordPendingCashin({
       userId: targetUserId,

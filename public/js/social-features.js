@@ -984,11 +984,13 @@
   function feedMediaHTML(p) {
     var img = p.imageUrl || '';
     var vid = p.videoUrl || '';
+    var u = p.user || p.author || {};
+    var overlay = '<span class="pbs-media-avatar" style="position:absolute;top:10px;right:10px;z-index:2;pointer-events:none">' + avatarHTML({ avatar: u.avatar, name: u.name }, 34) + '</span>';
     if (vid) {
-      return '<video class="pbs-feed-media" src="' + esc(vid) + '" controls preload="metadata" playsinline poster="' + esc(img) + '"></video>';
+      return '<div style="position:relative">' + overlay + '<video class="pbs-feed-media" src="' + esc(vid) + '" controls preload="metadata" playsinline poster="' + esc(img) + '"></video></div>';
     }
     if (img) {
-      return '<img class="pbs-feed-media" src="' + esc(img) + '" loading="lazy" alt="' + esc(p.title || '') + '" onerror="this.style.display=\'none\'">';
+      return '<div style="position:relative">' + overlay + '<img class="pbs-feed-media" src="' + esc(img) + '" loading="lazy" alt="' + esc(p.title || '') + '" onerror="this.style.display=\'none\'"></div>';
     }
     return '';
   }

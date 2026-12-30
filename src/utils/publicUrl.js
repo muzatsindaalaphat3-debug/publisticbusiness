@@ -4,7 +4,7 @@
 // only accept absolute, publicly reachable HTTPS URLs - never "/uploads/x.jpg".
 // ============================================
 
-const DEFAULT_PUBLIC_BASE_URL = 'https://DOMAIN-YAWE.com';
+const DEFAULT_PUBLIC_BASE_URL = 'http://localhost:3000';
 
 function firstConfiguredBase() {
   const candidates = [

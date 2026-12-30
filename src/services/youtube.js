@@ -261,6 +261,66 @@ async function searchTradingVideos(query, maxResults) {
   }
 }
 
+async function videoStatistics(ids) {
+  const map = {};
+  if (!Array.isArray(ids) || !ids.length) return map;
+  try {
+    const data = await youtubeGet('videos', { part: 'statistics', id: ids.join(',') });
+    for (const item of (Array.isArray(data.items) ? data.items : [])) {
+      if (item && item.id) map[item.id] = item.statistics || {};
+    }
+  } catch (err) {
+    return map;
+  }
+  return map;
+}
+
+async function searchRwandaVideos(query, options = {}) {
+  const q = normalizeKeyword(query);
+  const limit = Math.min(Math.max(Number(options.limit) || 12, 1), 25);
+  const regionCode = /^[A-Z]{2}$/.test(String(options.regionCode || 'RW')) ? String(options.regionCode) : 'RW';
+  const cacheKey = `rwanda:${regionCode}:${q}`;
+  const cached = cacheGet(cacheKey);
+  if (cached !== null) return taggedVideos(cached.slice(0, limit), 'cache');
+
+  try {
+    const data = await youtubeGet('search', {
+      part: 'snippet',
+      q,
+      type: 'video',
+      maxResults: '25',
+      order: 'relevance',
+      regionCode,
+      safeSearch: 'moderate'
+    });
+    const items = Array.isArray(data.items) ? data.items : [];
+    const ids = items.map((item) => item && item.id && item.id.videoId).filter(Boolean);
+    const stats = await videoStatistics(ids);
+    const videos = items
+      .map((item) => normalizeVideo({
+        id: item.id && item.id.videoId,
+        snippet: item.snippet,
+        statistics: stats[item.id && item.id.videoId] || null
+      }))
+      .filter((video) => video && video.id);
+
+    cacheSet(cacheKey, videos, SEARCH_CACHE_TTL_MS);
+    return taggedVideos(videos.slice(0, limit), 'youtube_data_api');
+  } catch (error) {
+    if (error && (error.code === 'YOUTUBE_QUOTA_EXCEED' || error.code === 'YOUTUBE_RATE_LIMIT')) {
+      const stale = cachePeek(cacheKey);
+      if (Array.isArray(stale) && stale.length) return taggedVideos(stale.slice(0, limit), 'cache_fallback');
+    }
+    const source = error && error.code === 'NOT_CONFIGURED' ? 'not_configured' : 'api_unavailable';
+    const result = taggedVideos([], source);
+    result.degraded = true;
+    result.message = error && error.code === 'NOT_CONFIGURED'
+      ? 'YouTube Data API is not configured. Add YOUTUBE_API_KEY to enable live Rwanda trend discovery.'
+      : 'YouTube could not be reached right now. Try again later or use your own uploads for inspiration.';
+    return result;
+  }
+}
+
 async function searchChannelVideos(channelId, maxResults) {
   const id = String(channelId || '').trim();
   if (!id) return [];
@@ -330,6 +390,7 @@ module.exports = {
   isConfigured,
   oauthAccessToken,
   searchTradingVideos,
+  searchRwandaVideos,
   searchChannelVideos,
   getVideoDetails,
   checkYouTube,

@@ -34,6 +34,7 @@ const {
   jobRole
 } = require('../src/utils/roles');
 const { buildIncomingWarning, REASON_MESSAGES } = require('../src/utils/incomingWarnings');
+const { signGoogleState, readGoogleState } = require('../src/utils/googleOAuth');
 
 const {
   RWANDA_LOCATIONS,
@@ -530,9 +531,23 @@ test('no SMS gateway service is part of account verification', () => {
   assert.throws(() => require('../src/services/sms'), /Cannot find module/);
 });
 
+test('Google OAuth state is signed, purpose-bound and expiring', () => {
+  withEnv({ JWT_SECRET: 'test-jwt-secret-long-enough-1234567890' }, () => {
+    const token = signGoogleState({ state: 'nonce', codeVerifier: 'verifier', exp: Date.now() + 60000 }, 'google-oauth-flow');
+    const parsed = readGoogleState(token, 'google-oauth-flow');
+    assert.equal(parsed.state, 'nonce');
+    assert.equal(parsed.codeVerifier, 'verifier');
+    assert.equal(readGoogleState(token, 'google-signup'), null);
+    assert.equal(readGoogleState(token.slice(0, -1) + 'x', 'google-oauth-flow'), null);
+  });
+});
+
 test('email code confirmation rejects incorrect codes and only activates on match', () => {
   const src = fs.readFileSync(path.resolve(__dirname, '../src/routes/auth.js'), 'utf8');
-  assert.match(src, /if \(String\(pending\.code\) !== code\) \{\s*return res\.status\(400\)\.json\(\{ error: 'Your code is incorrect' \}\);/);
+  assert.match(src, /hashVerificationValue\(code, 'email-code'\)/);
+  assert.match(src, /safeEqual\(pending\.code, suppliedHash\)/);
+  assert.match(src, /confirmationCode: hashVerificationValue\(emailToken, 'email-link'\)/);
+  assert.match(src, /resetToken: hashVerificationValue\(token, 'password-reset'\)/);
   assert.match(src, /const \{ activated, user: current \} = await activateIfVerified\(user\.id\);/);
   assert.match(src, /response\.activated = true;/);
 });

@@ -11,7 +11,7 @@
 //   XAI_API_KEY         xAI key ("xai-...")
 //   XAI_MODEL           default: grok-3-mini (e.g. grok-3, grok-2-latest)
 //   XAI_BASE_URL        optional override (default https://api.x.ai/v1)
-//   GROQ_API_KEY        Groq key ("gsk_...")
+//   GROQ_API_KEY        Groq key ("process.env.GROQ_API_KEY")
 //   GROQ_MODEL          default: openai/gpt-oss-20b
 //   GROQ_BASE_URL       optional override
 //   GROK_API_KEY        legacy alias. Keys starting with "xai-" are treated as

@@ -1,97 +1,117 @@
-// ============================================
-// NOTIFICATIONS ROUTES - Bell icon across all pages
-// Real seller alerts for product likes, orders,
-// chats, replies and admin actions.
-// ============================================
 const express = require('express');
+const jwt = require('jsonwebtoken');
 const router = express.Router();
 const { authMiddleware } = require('../middleware/auth');
-
 const prisma = require('../prisma');
 
-function parseLimit(value, fallback, max) {
-  const n = parseInt(value, 10);
-  if (isNaN(n) || n < 1) return fallback;
-  return Math.min(n, max);
-}
+router.use(authMiddleware);
 
-// GET /api/notifications - List my notifications
-router.get('/', authMiddleware, async (req, res) => {
+// GET /api/notifications - Get user's notifications
+router.get('/', async (req, res) => {
   try {
-    const all = String(req.query.all || '') === '1' || String(req.query.all) === 'true';
-    const limit = all ? 200 : parseLimit(req.query.limit, 30, 100);
-    const offset = Math.max(0, parseInt(req.query.offset, 10) || 0);
+    const userId = req.userId;
 
-    const [notifications, unread, total] = await Promise.all([
-      prisma.notification.findMany({
-        where: { userId: req.userId },
-        orderBy: { createdAt: 'desc' },
-        take: limit,
-        skip: offset
-      }),
-      prisma.notification.count({
-        where: { userId: req.userId, read: false }
-      }),
-      prisma.notification.count({ where: { userId: req.userId } })
-    ]);
+    const notifications = await prisma.notification.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      select: {
+        id: true,
+        type: true,
+        title: true,
+        message: true,
+        read: true,
+        link: true,
+        createdAt: true
+      }
+    });
 
-    res.json({ success: true, notifications, unread, total, limit, offset });
+    const unreadCount = await prisma.notification.count({
+      where: { userId, read: false }
+    });
+
+    res.json({
+      success: true,
+      notifications,
+      unreadCount
+    });
   } catch (error) {
-    console.error('Notifications error:', error);
+    console.error('[NOTIFICATIONS] Failed to fetch notifications:', error);
     res.status(500).json({ error: 'Failed to fetch notifications' });
   }
 });
 
-// PUT /api/notifications/:id/read - Mark one as read
-router.put('/:id/read', authMiddleware, async (req, res) => {
+// POST /api/notifications - Create a new notification
+router.post('/', async (req, res) => {
   try {
-    await prisma.notification.updateMany({
-      where: { id: req.params.id, userId: req.userId },
+    const { userId, type, title, message, link } = req.body || {};
+
+    if (!userId) {
+      return res.status(400).json({ error: 'User ID is required' });
+    }
+
+    if (!type) {
+      return res.status(400).json({ error: 'Notification type is required' });
+    }
+
+    const notification = await prisma.notification.create({
+      data: {
+        userId,
+        type,
+        title: title || '',
+        message: message || '',
+        link: link || null,
+        read: false
+      }
+    });
+
+    // Emit real-time notification to the user
+    const { emitNotification } = require('../socket/hub');
+    emitNotification(userId, {
+      id: notification.id,
+      type: notification.type,
+      title: notification.title,
+      message: notification.message,
+      link: notification.link,
+      createdAt: notification.createdAt
+    });
+
+    res.json({
+      success: true,
+      notification
+    });
+  } catch (error) {
+    console.error('[NOTIFICATIONS] Failed to create notification:', error);
+    res.status(500).json({ error: 'Failed to create notification' });
+  }
+});
+
+// PUT /api/notifications/:id - Mark notification as read
+router.put('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.userId;
+
+    const notification = await prisma.notification.findFirst({
+      where: { id, userId }
+    });
+
+    if (!notification) {
+      return res.status(404).json({ error: 'Notification not found' });
+    }
+
+    const updated = await prisma.notification.update({
+      where: { id },
       data: { read: true }
     });
-    res.json({ success: true });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to update notification' });
-  }
-});
 
-// PUT /api/notifications/read-all - Mark all as read
-router.put('/read-all', authMiddleware, async (req, res) => {
-  try {
-    await prisma.notification.updateMany({
-      where: { userId: req.userId, read: false },
-      data: { read: true }
+    res.json({
+      success: true,
+      notification: updated
     });
-    res.json({ success: true });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to update notifications' });
-  }
-});
-
-// DELETE /api/notifications/:id - Delete one notification
-router.delete('/:id', authMiddleware, async (req, res) => {
-  try {
-    const result = await prisma.notification.deleteMany({
-      where: { id: req.params.id, userId: req.userId }
-    });
-    if (!result.count) return res.status(404).json({ error: 'Notification not found' });
-    res.json({ success: true });
-  } catch (error) {
-    console.error('Delete notification error:', error);
-    res.status(500).json({ error: 'Failed to delete notification' });
-  }
-});
-
-// DELETE /api/notifications - Clear all my notifications
-router.delete('/', authMiddleware, async (req, res) => {
-  try {
-    const result = await prisma.notification.deleteMany({
-      where: { userId: req.userId }
-    });
-    res.json({ success: true, deleted: result.count });
-  } catch (error) {
-    console.error('Clear notifications error:', error);
-    res.status(500).json({ error: 'Failed to clear notifications' });
+    console.error('[NOTIFICATIONS] Failed to mark as read:', error);
+    res.status(500).json({ error: 'Failed to mark notification as read' });
   }
 });
 

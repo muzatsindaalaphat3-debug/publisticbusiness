@@ -29,6 +29,9 @@ const TIKTOK_USER_URL = 'https://open.tiktokapis.com/v2/user/info/?fields=open_i
 const PLATFORMS = new Set(['facebook', 'instagram', 'tiktok', 'whatsapp', 'youtube']);
 const MANUAL_ONLY = new Set(['whatsapp', 'youtube']);
 
+const STATS_CACHE = new Map();
+const STATS_TTL = 30000; // 30 seconds
+
 function safeYouTubeImage(value) {
   const url = String(value || '').trim();
   if (!url || url.length > 2000) return null;
@@ -163,14 +166,23 @@ async function saveAccount({ userId, platform, accountId, accountName, accessTok
 router.get('/status', (req, res) => {
   const facebook = providerConfig('facebook');
   const tiktok = providerConfig('tiktok');
+  const youtube = providerConfig('youtube');
+  const whatsappMissing = [];
+  if (!process.env.WHATSAPP_TOKEN) whatsappMissing.push('WHATSAPP_TOKEN');
+  if (!process.env.WHATSAPP_PHONE_NUMBER_ID) whatsappMissing.push('WHATSAPP_PHONE_NUMBER_ID');
   res.json({
     success: true,
     providers: {
       facebook: { ...facebook, oauth: true, label: 'Facebook / Instagram' },
       instagram: { ...facebook, oauth: true, label: 'Instagram' },
       tiktok: { ...tiktok, oauth: true, label: 'TikTok' },
-      whatsapp: { configured: true, oauth: false, label: 'WhatsApp (share link)' },
-      youtube: { configured: true, oauth: false, label: 'YouTube (channel link)' }
+      whatsapp: { configured: whatsappMissing.length === 0, missing: whatsappMissing, oauth: false, label: 'WhatsApp (share link)' },
+      youtube: {
+        ...youtube,
+        oauth: false,
+        publishConfigured: Boolean(process.env.YOUTUBE_CLIENT_ID && process.env.YOUTUBE_CLIENT_SECRET),
+        label: 'YouTube (channel link)'
+      }
     }
   });
 });
@@ -429,7 +441,11 @@ router.get('/oauth/facebook/callback', async (req, res) => {
       }
     }
 
-    return res.redirect('/dashboard?social=connected#social');
+    const connected = connectionResults.filter((item) => item.endsWith(': connected'));
+    if (connected.length === 0) {
+      return fail(connectionResults.join('; ') || 'No Facebook or Instagram account was connected.');
+    }
+    return res.redirect(`/dashboard?social=connected&details=${encodeURIComponent(connectionResults.join('; '))}#social`);
   } catch (error) {
     console.error('[SOCIAL] Facebook OAuth error:', error.message);
     return fail('Facebook connection failed. Please try again.');
@@ -605,9 +621,79 @@ router.post('/disconnect', async (req, res) => {
   }
 });
 
-// Shared helper for the legacy direct-post endpoints.
+async function refreshExpiredToken(account, platform) {
+  const currentToken = account.accessToken ? decryptToken(account.accessToken) : null;
+  const storedRefresh = account.refreshToken ? decryptToken(account.refreshToken) : null;
+  let updated = null;
+
+  try {
+    if (platform === 'facebook' || platform === 'instagram') {
+      const appId = process.env.FACEBOOK_APP_ID;
+      const appSecret = process.env.FACEBOOK_APP_SECRET;
+      if (!appId || !appSecret || !currentToken) return null;
+      const url = new URL(`${GRAPH}/oauth/access_token`);
+      url.searchParams.set('grant_type', 'fb_exchange_token');
+      url.searchParams.set('client_id', appId);
+      url.searchParams.set('client_secret', appSecret);
+      url.searchParams.set('fb_exchange_token', currentToken);
+      const res = await fetch(url.toString(), { method: 'GET' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.access_token) return null;
+      updated = {
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token || storedRefresh,
+        expiresAt: data.expires_in ? new Date(Date.now() + Number(data.expires_in) * 1000) : null
+      };
+    } else if (platform === 'tiktok') {
+      if (!storedRefresh || !process.env.TIKTOK_CLIENT_KEY || !process.env.TIKTOK_CLIENT_SECRET) return null;
+      const res = await fetch(TIKTOK_TOKEN_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          client_key: process.env.TIKTOK_CLIENT_KEY,
+          client_secret: process.env.TIKTOK_CLIENT_SECRET,
+          grant_type: 'refresh_token',
+          refresh_token: storedRefresh
+        }).toString()
+      });
+      const data = await res.json().catch(() => ({}));
+      const token = data.data && data.data.access_token ? data.data : data;
+      if (!res.ok || !token.access_token) return null;
+      updated = {
+        accessToken: token.access_token,
+        refreshToken: token.refresh_token || storedRefresh,
+        expiresAt: token.expires_in ? new Date(Date.now() + Number(token.expires_in) * 1000) : null
+      };
+    } else if (platform === 'youtube') {
+      const { oauthAccessToken } = require('../services/youtube');
+      const accessToken = await oauthAccessToken();
+      if (!accessToken) return null;
+      updated = {
+        accessToken,
+        refreshToken: storedRefresh || process.env.YOUTUBE_REFRESH_TOKEN || process.env.YOUTUBE_REFRESHk_TOKEN || null,
+        expiresAt: new Date(Date.now() + 3500 * 1000)
+      };
+    }
+  } catch (error) {
+    console.error(`[SOCIAL] ${platform} token refresh failed:`, error.message);
+    return null;
+  }
+
+  if (!updated) return null;
+  await prisma.socialAccount.update({
+    where: { id: account.id },
+    data: {
+      accessToken: encryptToken(updated.accessToken),
+      refreshToken: updated.refreshToken ? encryptToken(updated.refreshToken) : null,
+      expiresAt: updated.expiresAt,
+      isConnected: true
+    }
+  });
+  return { ...account, expiresAt: updated.expiresAt, tokenValue: updated.accessToken };
+}
+
 async function directPublish(req, platform) {
-  const account = await prisma.socialAccount.findFirst({
+  let account = await prisma.socialAccount.findFirst({
     where: { userId: req.userId, platform, isConnected: true }
   });
   if (!account || !account.accessToken) {
@@ -616,13 +702,29 @@ async function directPublish(req, platform) {
     throw err;
   }
 
+  let accessToken = account.tokenValue || decryptToken(account.accessToken);
+  if (account.expiresAt && new Date(account.expiresAt).getTime() <= Date.now() + 5 * 60 * 1000) {
+    const refreshed = await refreshExpiredToken(account, platform);
+    if (!refreshed) {
+      await prisma.socialAccount.update({
+        where: { id: account.id },
+        data: { isConnected: false, accessToken: null, refreshToken: null }
+      });
+      const err = new Error(`${platform} access token expired. Reconnect your account in Social Media.`);
+      err.status = 401;
+      throw err;
+    }
+    account = refreshed;
+    accessToken = refreshed.tokenValue;
+  }
+
   const result = await publishToPlatform(platform, {
     caption: sanitizeText(req.body.caption, 5000),
     imageUrl: req.body.imageUrl,
     videoUrl: req.body.videoUrl
   }, {
     phone: req.body.phone,
-    accessToken: decryptToken(account.accessToken),
+    accessToken,
     pageId: platform === 'facebook' ? account.accountId : undefined,
     igUserId: platform === 'instagram' ? account.accountId : undefined
   });
@@ -635,25 +737,99 @@ async function directPublish(req, platform) {
   return result;
 }
 
-// POST /api/social/post-to-facebook - legacy direct publish
-router.post('/post-to-facebook', async (req, res) => {
+// POST /api/social/post - Publish a post to selected platforms
+router.post('/post', async (req, res) => {
   try {
-    const result = await directPublish(req, 'facebook');
-    res.json({ success: true, postId: result.postId, url: result.url || null });
+    const { caption, imageUrl, videoUrl, platforms } = req.body || {};
+    const platformList = Array.isArray(platforms) ? platforms : [String(platforms || '').toLowerCase()];
+
+    if (!caption && !imageUrl && !videoUrl) {
+      return res.status(400).json({ error: 'Post must have at least a caption, image, or video' });
+    }
+    if (!platformList || platformList.length === 0) {
+      return res.status(400).json({ error: 'At least one platform must be selected' });
+    }
+
+    const results = [];
+    for (const platform of platformList) {
+      try {
+        // Check if account is connected
+        const account = await prisma.socialAccount.findFirst({
+          where: { userId: req.userId, platform, isConnected: true }
+        });
+        if (!account || !account.accessToken) {
+          results.push({
+            platform,
+            status: 'error',
+            error: `${platform} account is not connected. Connect it in the Social Media page first.`
+          });
+          continue;
+        }
+
+        // Refresh token if needed
+        let accessToken = account.tokenValue || decryptToken(account.accessToken);
+        if (account.expiresAt && new Date(account.expiresAt).getTime() <= Date.now() + 5 * 60 * 1000) {
+          const refreshed = await refreshExpiredToken(account, platform);
+          if (!refreshed) {
+            results.push({
+              platform,
+              status: 'error',
+              error: `${platform} access token expired. Reconnect your account.`
+            });
+            continue;
+          }
+          accessToken = refreshed.tokenValue;
+          account = refreshed;
+        }
+
+        // Publish to platform
+        const result = await publishToPlatform(platform, {
+          caption: sanitizeText(caption, 5000),
+          imageUrl,
+          videoUrl
+        }, {
+          phone: req.body.phone,
+          accessToken,
+          pageId: platform === 'facebook' ? account.accountId : undefined,
+          igUserId: platform === 'instagram' ? account.accountId : undefined
+        });
+
+        if (!isPublished(result)) {
+          results.push({
+            platform,
+            status: result.status || 'error',
+            error: result.error || `Could not publish to ${platform}.`
+          });
+        } else {
+          results.push({
+            platform,
+            status: 'posted',
+            postId: result.postId,
+            url: result.url || null
+          });
+        }
+      } catch (platformError) {
+        results.push({
+          platform,
+          status: 'error',
+          error: platformError.message || `Failed to publish to ${platform}`
+        });
+      }
+    }
+
+    res.json({
+      success: true,
+      results,
+      posted: results.filter(r => r.status === 'posted').length,
+      failed: results.filter(r => r.status === 'error').length
+    });
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message || 'Failed to post to Facebook' });
+    console.error('[SOCIAL] Post error:', error.message);
+    res.status(500).json({ error: 'Failed to publish post' });
   }
 });
 
-// POST /api/social/post-to-instagram - legacy direct publish
-router.post('/post-to-instagram', async (req, res) => {
-  try {
-    const result = await directPublish(req, 'instagram');
-    res.json({ success: true, postId: result.postId, url: result.url || null });
-  } catch (error) {
-    res.status(error.status || 500).json({ error: error.message || 'Failed to post to Instagram' });
-  }
-});
+// POST /api/social/post-to-facebook - legacy direct publish
 
 // ============================================
 // REAL SOCIAL STATS - fetched live from the
@@ -848,6 +1024,18 @@ async function fetchYouTubeStats(account) {
 // GET /api/social/stats - live stats for every connected platform
 router.get('/stats', async (req, res) => {
   try {
+    const cacheKey = `stats-${req.userId}`;
+    const cached = STATS_CACHE.get(cacheKey);
+    if (cached && Date.now() - cached.at < STATS_TTL) {
+      res.json({
+        success: true,
+        stats: cached.stats,
+        errors: cached.errors,
+        fetchedAt: cached.fetchedAt
+      });
+      return;
+    }
+
     const accounts = await prisma.socialAccount.findMany({
       where: { userId: req.userId, isConnected: true }
     });
@@ -887,12 +1075,22 @@ router.get('/stats', async (req, res) => {
       }
     }));
 
-    res.json({
+    const result = {
       success: true,
       stats,
       errors,
       fetchedAt: new Date().toISOString()
+    };
+
+    STATS_CACHE.set(cacheKey, {
+      ...result,
+      at: Date.now(),
+      stats,
+      errors
     });
+
+    res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    res.json(result);
   } catch (error) {
     console.error('[SOCIAL] stats failed:', error.message);
     res.status(500).json({ error: 'Failed to fetch social stats' });

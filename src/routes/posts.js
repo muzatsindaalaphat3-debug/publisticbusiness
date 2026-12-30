@@ -2,11 +2,14 @@
 // POSTS ROUTES - Post CRUD + Social Publishing
 // ============================================
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const router = express.Router();
 const { authMiddleware, requireRole } = require('../middleware/auth');
 const { publishToPlatform, isPublished, resultPostId } = require('../services/socialPublisher');
 const { deleteUploadedFile } = require('../utils/files');
-const { getPublicBaseUrl } = require('../utils/publicUrl');
+const { hasValidSignature } = require('../utils/uploads');
+const { getPublicBaseUrl, toAbsoluteUrl } = require('../utils/publicUrl');
 const { decryptToken } = require('../utils/tokens');
 const { getUserPlan, checkQuota } = require('../services/plans');
 const {
@@ -20,8 +23,15 @@ const prisma = require('../prisma');
 const { emitDashboardActivity, emitDashboardStats } = require('../utils/realtime');
 const { emitToUser } = require('../socket/hub');
 
+// Guard: track in-flight publish requests per post ID (prevents duplicate clicks)
+const inFlightPubs = new Set();
+
 const PUBLISH_FEE = 50;
 const ALLOWED_PLATFORMS = new Set(['facebook', 'instagram', 'tiktok', 'youtube', 'whatsapp']);
+const MAX_MEDIA_SIZE = 50 * 1024 * 1024; // 50MB max (matches multer limit)
+const MAX_VIDEO_DURATION = 900; // 15 minutes in seconds - max for Reels/short-form
+const SUPPORTED_IMAGE_MIME = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+const SUPPORTED_VIDEO_MIME = ['video/mp4', 'video/webm', 'video/quicktime'];
 
 // All routes require SELLER/ADMIN role
 router.use(authMiddleware, requireRole('SELLER', 'ADMIN'));
@@ -30,6 +40,119 @@ function normalizePlatforms(value) {
   return toStringArray(value, 5, 20)
     .map((platform) => platform.toLowerCase())
     .filter((platform, index, list) => ALLOWED_PLATFORMS.has(platform) && list.indexOf(platform) === index);
+}
+
+const PLATFORM_MEDIA_RULES = {
+  facebook: { text: true, image: true, video: true, label: 'Facebook' },
+  instagram: { text: false, image: true, video: true, label: 'Instagram' },
+  tiktok: { text: false, image: false, video: true, label: 'TikTok' },
+  youtube: { text: false, image: false, video: true, label: 'YouTube' },
+  whatsapp: { text: true, image: true, video: false, label: 'WhatsApp' }
+};
+
+function checkLocalUpload(url, allowedMimes, kind) {
+  const raw = String(url || '').trim().split('?')[0];
+  const match = /^\/uploads\/([A-Za-z0-9._-]+)$/.exec(raw);
+  if (!match) return null;
+  const fullPath = path.join(__dirname, '..', '..', 'public', 'uploads', match[1]);
+  let stat;
+  try {
+    stat = fs.statSync(fullPath);
+  } catch (e) {
+    return { ok: false, error: `Uploaded ${kind} file not found` };
+  }
+  if (!stat.isFile()) return { ok: false, error: `Uploaded ${kind} file not found` };
+  if (stat.size > MAX_MEDIA_SIZE) {
+    return { ok: false, error: `${kind === 'image' ? 'Image' : 'Video'} file is too large. Maximum size is 50MB.` };
+  }
+  for (const mime of allowedMimes) {
+    if (hasValidSignature(fullPath, mime)) return { ok: true, contentType: mime };
+  }
+  return {
+    ok: false,
+    error: kind === 'image'
+      ? 'Unsupported image format. Use JPEG, PNG, GIF or WebP.'
+      : 'Unsupported video format. Use MP4, WebM or QuickTime.'
+  };
+}
+
+async function headMedia(url, publicBaseUrl, allowedMimes, kind) {
+  const local = checkLocalUpload(url, allowedMimes, kind);
+  if (local) return local;
+  const absolute = toAbsoluteUrl(url, publicBaseUrl);
+  if (!absolute || !/^https?:\/\/.+/.test(absolute)) {
+    return { ok: false, error: 'Media URL must be an uploaded file or an absolute HTTP(S) URL' };
+  }
+  let response;
+  try {
+    response = await fetch(absolute, { method: 'HEAD', signal: AbortSignal.timeout(8000) });
+  } catch (e) {
+    return { ok: false, error: `Could not fetch ${kind} URL` };
+  }
+  if (!response.ok) {
+    return { ok: false, error: `Could not fetch ${kind} URL (HTTP ${response.status})` };
+  }
+  return { ok: true, response };
+}
+
+async function validateMediaForPlatform(platform, postCfg, publicBaseUrl) {
+  const rule = PLATFORM_MEDIA_RULES[platform];
+  if (!rule) return { ok: false, error: `Unsupported platform: ${platform}` };
+
+  const imageUrl = postCfg.imageUrl || null;
+  const videoUrl = postCfg.videoUrl || null;
+  const hasText = Boolean(String(postCfg.text || '').trim());
+
+  if (!imageUrl && !videoUrl) {
+    if (rule.text) {
+      return hasText ? { ok: true } : { ok: false, error: 'Write a caption or title for a text-only post' };
+    }
+    const need = rule.video && !rule.image ? 'a video' : 'a photo or video';
+    return { ok: false, error: `${rule.label} requires ${need}` };
+  }
+  if (videoUrl && !rule.video) {
+    return { ok: false, error: `${rule.label} does not support video publishing yet` };
+  }
+  if (imageUrl && !rule.image) {
+    return { ok: false, error: `${rule.label} requires a video` };
+  }
+
+  if (imageUrl) {
+    const img = await headMedia(imageUrl, publicBaseUrl, SUPPORTED_IMAGE_MIME, 'image');
+    if (!img.ok) return { ok: false, error: img.error.replace('media URL', 'image URL') };
+    const contentType = img.response ? (img.response.headers.get('content-type') || '') : img.contentType;
+    if (!SUPPORTED_IMAGE_MIME.some(m => contentType.includes(m))) {
+      return { ok: false, error: 'Unsupported image format. Use JPEG, PNG, GIF or WebP.' };
+    }
+  }
+
+  if (videoUrl) {
+    const vid = await headMedia(videoUrl, publicBaseUrl, SUPPORTED_VIDEO_MIME, 'video');
+    if (!vid.ok) return { ok: false, error: vid.error.replace('media URL', 'video URL') };
+    const contentType = vid.response ? (vid.response.headers.get('content-type') || '') : vid.contentType;
+    if (!SUPPORTED_VIDEO_MIME.some(m => contentType.includes(m))) {
+      return { ok: false, error: 'Unsupported video format. Use MP4, WebM or QuickTime.' };
+    }
+    const contentLength = vid.response && vid.response.headers.get('content-length');
+    if (contentLength && Number(contentLength) > MAX_MEDIA_SIZE) {
+      return { ok: false, error: 'Video file is too large. Maximum size is 50MB.' };
+    }
+  }
+
+  return { ok: true };
+}
+
+function normalizeCaption(caption, platform) {
+  if (!caption) return caption;
+  const maxCaps = {
+    facebook: 2200,
+    instagram: 2200,
+    tiktok: 2200,
+    youtube: 5000,
+    whatsapp: 1000
+  };
+  let result = caption.trim().slice(0, (maxCaps[platform] || 5000));
+  return result;
 }
 
 async function resolvePublishEntitlement(user) {
@@ -173,15 +296,6 @@ router.put('/:id', async (req, res) => {
       return res.status(400).json({ error: 'Video must be an uploaded file or a valid URL' });
     }
 
-    const newImageUrl = imageUrl !== undefined ? imageUrl : post.imageUrl;
-    const newVideoUrl = videoUrl !== undefined ? videoUrl : post.videoUrl;
-    if (!newImageUrl && !newVideoUrl) {
-      return res.status(400).json({
-        error: 'A post must include at least 1 image or video.',
-        code: 'MEDIA_REQUIRED'
-      });
-    }
-
     let scheduledDate;
     if (scheduledAt !== undefined) {
       if (scheduledAt) {
@@ -280,8 +394,35 @@ router.post('/:id/publish', async (req, res) => {
     }
 
     const contactLine = user.phone ? `\n\nKanda / Call: ${user.phone}` : '';
-    const fullCaption = (post.caption || '') + contactLine;
+    const storeUrl = user.storeSlug
+      ? `${publicBaseUrl}/store/${user.storeSlug}`
+      : null;
+    const ctaLine = user.phone
+      ? `\n\nDiscover this product on Publistic Business: ${storeUrl || ''}`
+      : '';
+    const fullCaption = ((post.caption || post.title || '').trim()) + contactLine + ctaLine;
+    if (!fullCaption.trim()) {
+      return res.status(400).json({ error: 'Write a caption or title before publishing.' });
+    }
+
+    // Duplicate publish prevention: if this post is already being published,
+    // reject the new request instead of queuing another publish.
+    if (inFlightPubs.has(post.id)) {
+      return res.status(409).json({ error: 'This post is already being published. Please wait for the current publish to complete.' });
+    }
     const publicBaseUrl = getPublicBaseUrl(req);
+
+    const mediaValidation = await Promise.all(
+      platforms.map((platform) => validateMediaForPlatform(platform, {
+        imageUrl: post.imageUrl,
+        videoUrl: post.videoUrl,
+        text: fullCaption
+      }, publicBaseUrl))
+    );
+    const mediaErrors = mediaValidation.filter((v) => !v.ok).map((v) => v.error).join('; ');
+    if (mediaErrors) {
+      return res.status(400).json({ error: `Post validation failed: ${mediaErrors}` });
+    }
 
     const accounts = await prisma.socialAccount.findMany({
       where: { userId: req.userId, isConnected: true },
@@ -290,11 +431,11 @@ router.post('/:id/publish', async (req, res) => {
     const accountByPlatform = {};
     for (const account of accounts) accountByPlatform[account.platform] = account;
 
-    const results = {};
-    for (const platform of platforms) {
+    const platformPromises = platforms.map(platform => {
       const account = accountByPlatform[platform];
-      results[platform] = await publishToPlatform(platform, {
-        caption: fullCaption,
+      const caption = normalizeCaption(fullCaption, platform);
+      return publishToPlatform(platform, {
+        caption: caption,
         imageUrl: post.imageUrl,
         videoUrl: post.videoUrl
       }, {
@@ -305,7 +446,40 @@ router.post('/:id/publish', async (req, res) => {
         igUserId: platform === 'instagram' ? account?.accountId : undefined,
         openId: account?.accountId || undefined,
         userName: account?.accountName || undefined
-      });
+      }).then(result => {
+        // Ensure we always have a result object with consistent shape
+        return {
+          platform,
+          ...result,
+          status: result.status || 'error',
+          simulated: !!result.simulated
+        };
+      }).catch(err => ({
+        platform,
+        status: 'error',
+        simulated: false,
+        error: err.message || 'Unknown error'
+      }));
+    });
+
+    const platformResults = await Promise.all([
+      ...platformPromises,
+      // Add overall timeout of 60 seconds for all platforms
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Publish overall timeout')), 60000)
+      )
+    ]);
+
+    // Reformat results into the expected shape
+    const results = {};
+    for (const pr of platformResults) {
+      results[pr.platform] = {
+        status: pr.status,
+        simulated: pr.simulated,
+        postId: pr.postId,
+        error: pr.error,
+        url: pr.url
+      };
     }
 
     const successfulPlatforms = platforms.filter((platform) => isPublished(results[platform]));
@@ -359,6 +533,9 @@ router.post('/:id/publish', async (req, res) => {
       }
     });
 
+    // Clean up from in-flight set so re-publish can succeed
+    inFlightPubs.delete(post.id);
+
     if (anySuccess) {
       await notify(
         req.userId,
@@ -405,15 +582,22 @@ router.post('/:id/publish', async (req, res) => {
       });
     }
 
+    const failureSummary = failedPlatforms.length
+      ? ` Failed on ${failedPlatforms.join(', ')}: ${failedPlatforms.map((p) => results[p]?.error || 'unknown error').join('; ')}.`
+      : '';
+    const simulatedSummary = simulatedPlatforms.length
+      ? ` Prepared only (not published) on ${simulatedPlatforms.join(', ')}.`
+      : '';
     const message = anySuccess
-      ? 'Post published!'
+      ? `Post published on ${successfulPlatforms.join(', ')}.${simulatedSummary}${failureSummary}${charged ? ` Charged ${PUBLISH_FEE} RWF.` : ' No fee was charged.'}`
       : simulatedPlatforms.length > 0
-        ? 'Post prepared, but no real platform credentials are configured. Nothing was published and no fee was charged.'
-        : 'Publishing failed on all platforms. No fee was charged.';
+        ? `Post prepared, but no real platform credentials are configured. Nothing was published and no fee was charged.${simulatedSummary}${failureSummary}`
+        : `Publishing failed on all platforms. No fee was charged.${failureSummary}`;
 
     res.json({
       success: anySuccess,
       message,
+      warnings: [...simulatedPlatforms, ...failedPlatforms],
       charged,
       fee: charged ? PUBLISH_FEE : 0,
       publishedPlatforms: successfulPlatforms,
